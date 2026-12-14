@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="draw.io">
+  <diagram name="订单成交后开户跟进" id="order-account-follow-biz">
+    <mxGraphModel dx="720" dy="895" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="895" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="spacer" value="" style="fillColor=none;strokeColor=none;opacity=0;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="720" height="855" as="geometry"/></mxCell>
+        <mxCell id="title" value="&lt;b&gt;订单成交后开户跟进&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=16;fontColor=#333333;" vertex="1" parent="1"><mxGeometry x="60" y="30" width="600" height="36" as="geometry"/></mxCell>
+        <mxCell id="n_start" value="开始" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="315" y="85" width="90" height="44" as="geometry"/></mxCell>
+        <mxCell id="n_step1" value="&lt;b&gt;① 订单成交且开单前未开户&lt;/b&gt;&lt;br&gt;仅「开单前未开户」的客户进入开户池，用于开户跟进" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="160" y="165" width="400" height="78" as="geometry"/></mxCell>
+        <mxCell id="n_step2" value="&lt;b&gt;② 新工作台-销售工作台-我的开户池&lt;/b&gt;&lt;br&gt;展示历史需开户数据：待开户 + 开单前未开户但现已开户" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="160" y="283" width="400" height="78" as="geometry"/></mxCell>
+        <mxCell id="n_step3" value="&lt;b&gt;③ 筛选与开户跟进&lt;/b&gt;&lt;br&gt;按阶段/原因等筛选，对待开户客户继续跟进" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="160" y="401" width="400" height="78" as="geometry"/></mxCell>
+        <mxCell id="n_step4" value="&lt;b&gt;④ 开户客户详情&lt;/b&gt;&lt;br&gt;记录开户阶段、PTrade、说明" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="160" y="519" width="400" height="78" as="geometry"/></mxCell>
+        <mxCell id="n_step5" value="&lt;b&gt;⑤ 状态更新&lt;/b&gt;&lt;br&gt;跟进至已开户后仍保留在池中（历史数据可见）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="160" y="637" width="400" height="78" as="geometry"/></mxCell>
+        <mxCell id="n_end" value="结束" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="315" y="775" width="90" height="44" as="geometry"/></mxCell>
+        <mxCell id="note1" value="&lt;b&gt;注意&lt;/b&gt;&lt;br&gt;入池条件：开单前未开户" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="20" y="200" width="120" height="80" as="geometry"/></mxCell>
+        <mxCell id="note2" value="&lt;b&gt;注意&lt;/b&gt;&lt;br&gt;我的开户池含待开户与已开户历史，不只看待开户" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="20" y="350" width="120" height="80" as="geometry"/></mxCell>
+        <mxCell id="e_start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_start" target="n_step1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_s1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_step1" target="n_step2" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_s2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_step2" target="n_step3" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_s3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_step3" target="n_step4" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_s4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_step4" target="n_step5" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_end" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_step5" target="n_end" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,35 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+actor 用户
+participant "在途监控页面" as P
+participant "业务服务" as S
+participant "外部轨迹来源" as E
+database "数据存储" as D
+
+E -> S: 上报位置或节点事件
+activate S
+S -> D: 记录事件并更新展示
+deactivate S
+
+用户 -> P: 打开在途详情
+activate P
+P -> S: 查询轨迹与时间轴
+activate S
+S -> D: 读取事件记录
+D --> S: 返回事件列表
+S --> P: 返回展示数据
+deactivate S
+P --> 用户: 展示轨迹与时间轴
+deactivate P
+
+用户 -> P: 手工登记节点
+activate P
+P -> S: 提交节点与凭证
+activate S
+S -> D: 写入人工事件
+D --> S: 返回结果
+S --> P: 返回登记结果
+deactivate S
+P --> 用户: 提示登记成功或失败原因
+deactivate P
+@enduml

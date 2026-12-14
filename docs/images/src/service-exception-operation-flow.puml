@@ -1,0 +1,12 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+title 客服与异常用户操作
+
+start
+:按单号查询运单;
+:查看时间轴与附件;
+:创建异常单;
+:分派处理并记录过程;
+:关闭异常单;
+stop
+@enduml

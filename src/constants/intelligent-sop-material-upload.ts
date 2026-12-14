@@ -1,0 +1,18 @@
+/** 素材库 / 子任务发送：上传说明（原型 Mock） */
+
+export const MATERIAL_SENSITIVE_HINT = '请不要使用黄暴等敏感词'
+
+export const INTELLI_MATERIAL_IMAGE_UPLOAD_HINT = [
+  '支持扩展名：.jpg, .png, .jpeg, 大小不超过 7 MB',
+  MATERIAL_SENSITIVE_HINT
+].join('\n')
+
+export const INTELLI_MATERIAL_VIDEO_UPLOAD_HINT = [
+  '支持扩展名：.mp4, 大小不超过 20 MB',
+  MATERIAL_SENSITIVE_HINT
+].join('\n')
+
+export const INTELLI_MATERIAL_FILE_UPLOAD_HINT = [
+  '支持扩展名：.pdf, .doc, .docx, .xls, .xlsx, .ppt, .pptx, 大小不超过 20 MB',
+  MATERIAL_SENSITIVE_HINT
+].join('\n')

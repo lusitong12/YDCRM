@@ -1,0 +1,17 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+title 在途监控用户操作
+
+start
+:打开在途列表或地图视图;
+:查看车辆与运单状态;
+if (节点未自动更新?) then (手工)
+  :登记节点或签收并上传凭证;
+else (仅查看)
+  :核对轨迹与时间轴;
+endif
+if (发现异常?) then (登记)
+  :创建或关联异常单;
+endif
+stop
+@enduml

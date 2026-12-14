@@ -1,0 +1,16 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+title 运单中心用户操作
+
+start
+:进入运单列表;
+:选择新建、导入或查看同步结果;
+:保存或完成导入校验;
+:打开运单详情查看时间轴;
+if (需要调整且有权限?) then (是)
+  :编辑允许修改项或发起取消;
+else (否)
+  :结束当前操作;
+endif
+stop
+@enduml

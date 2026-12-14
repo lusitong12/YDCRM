@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="draw.io">
+  <diagram name="作业体系（调研校准）业务闭环" id="homework-six-step-flow">
+    <mxGraphModel dx="1280" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="940" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- 透明占位：容器(30,30,1280,820) → 最右1310、最底850，再加30 -->
+        <mxCell id="spacer" value="" style="fillColor=none;strokeColor=none;opacity=0;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="1340" height="880" as="geometry"/>
+        </mxCell>
+
+        <!-- 外层容器 1280×820；左标签80 + 6×200=1280；标题30 + 阶段头30 + 4×190=820 -->
+        <mxCell id="container" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=14;fontStyle=1;" value="作业体系（调研校准）业务闭环" vertex="1">
+          <mxGeometry x="30" y="30" width="1280" height="820" as="geometry"/>
+        </mxCell>
+
+        <!-- 左上角填充块：角色 startSize80 × 阶段头30 -->
+        <mxCell id="corner" parent="container" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;fontSize=1;" value="" vertex="1">
+          <mxGeometry x="0" y="30" width="80" height="30" as="geometry"/>
+        </mxCell>
+
+        <!-- 纵向阶段泳道（六步从左到右）：x=80 起，宽200×6=1200 -->
+        <mxCell id="phase_bank" parent="container" style="swimlane;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=11;fontStyle=1;" value="1.题库" vertex="1">
+          <mxGeometry x="80" y="30" width="200" height="790" as="geometry"/>
+        </mxCell>
+        <mxCell id="phase_paper" parent="container" style="swimlane;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=11;fontStyle=1;" value="2.组卷/组作业" vertex="1">
+          <mxGeometry x="280" y="30" width="200" height="790" as="geometry"/>
+        </mxCell>
+        <mxCell id="phase_pub" parent="container" style="swimlane;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=11;fontStyle=1;" value="3.发布作业" vertex="1">
+          <mxGeometry x="480" y="30" width="200" height="790" as="geometry"/>
+        </mxCell>
+        <mxCell id="phase_submit" parent="container" style="swimlane;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=11;fontStyle=1;" value="4.学员提交" vertex="1">
+          <mxGeometry x="680" y="30" width="200" height="790" as="geometry"/>
+        </mxCell>
+        <mxCell id="phase_grade" parent="container" style="swimlane;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=11;fontStyle=1;" value="5.批改作业" vertex="1">
+          <mxGeometry x="880" y="30" width="200" height="790" as="geometry"/>
+        </mxCell>
+        <mxCell id="phase_guide" parent="container" style="swimlane;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=11;fontStyle=1;" value="6.策略指导" vertex="1">
+          <mxGeometry x="1080" y="30" width="200" height="790" as="geometry"/>
+        </mxCell>
+
+        <!-- 横向角色泳道：startSize=80 与纵向阶段起始X对齐；y=60 起，高190×4=760 -->
+        <mxCell id="lane_ops" parent="container" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=80;fontSize=11;fontStyle=1;" value="教学运营" vertex="1">
+          <mxGeometry y="60" width="1280" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_teacher" parent="container" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=80;fontSize=11;fontStyle=1;" value="老师/直播" vertex="1">
+          <mxGeometry y="250" width="1280" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_stu" parent="container" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=80;fontSize=11;fontStyle=1;" value="学员" vertex="1">
+          <mxGeometry y="440" width="1280" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_advisor" parent="container" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=80;fontSize=11;fontStyle=1;" value="产品顾问" vertex="1">
+          <mxGeometry y="630" width="1280" height="190" as="geometry"/>
+        </mxCell>
+
+        <!-- ========== 节点（全部 parent=container）========== -->
+        <!-- 1.题库  col x=80~280，教学运营 y=60~250 -->
+        <mxCell id="n_start" parent="container" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" value="开始" vertex="1">
+          <mxGeometry x="155" y="85" width="50" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_bank" parent="container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" value="&lt;b&gt;题库&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#666&quot;&gt;按课次维护题目（题会改）&lt;br&gt;绑定三星套系课/种草期/理念期&lt;/font&gt;" vertex="1">
+          <mxGeometry x="100" y="130" width="160" height="72" as="geometry"/>
+        </mxCell>
+
+        <!-- 2.组卷/组作业  col x=280~480，教学运营 -->
+        <mxCell id="n_paper" parent="container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" value="&lt;b&gt;组卷/组作业&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#666&quot;&gt;组问卷或实操截图作业&lt;br&gt;如第2/4节回测截图、第7节选择题&lt;/font&gt;" vertex="1">
+          <mxGeometry x="300" y="130" width="160" height="72" as="geometry"/>
+        </mxCell>
+
+        <!-- 3.发布作业  col x=480~680：三种发放 -->
+        <mxCell id="n_pub_wx" parent="container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=11;fontStyle=2;align=center;verticalAlign=middle;" value="&lt;b&gt;微信定时发放&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#666&quot;&gt;如种草期第4天中午&lt;/font&gt;" vertex="1">
+          <mxGeometry x="500" y="130" width="160" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_pub_live" parent="container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" value="&lt;b&gt;直播间问卷&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#666&quot;&gt;直播中发放问卷&lt;/font&gt;" vertex="1">
+          <mxGeometry x="500" y="285" width="160" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_pub_oral" parent="container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=11;fontStyle=2;align=center;verticalAlign=middle;" value="&lt;b&gt;课堂老师口述&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#666&quot;&gt;口头布置作业要求&lt;/font&gt;" vertex="1">
+          <mxGeometry x="500" y="360" width="160" height="52" as="geometry"/>
+        </mxCell>
+
+        <!-- 4.学员提交  col x=680~880，学员 y=440~630：目标系统 vs 现状微信 -->
+        <mxCell id="n_submit_sys" parent="container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" value="&lt;b&gt;系统提交（目标）&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#666&quot;&gt;学员在系统内作答/上传并提交&lt;/font&gt;" vertex="1">
+          <mxGeometry x="700" y="470" width="160" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_submit_wx" parent="container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=11;fontStyle=2;align=center;verticalAlign=middle;" value="&lt;b&gt;微信发给顾问（现状）&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#666&quot;&gt;回测截图/问卷结果发顾问&lt;/font&gt;" vertex="1">
+          <mxGeometry x="700" y="554" width="160" height="56" as="geometry"/>
+        </mxCell>
+
+        <!-- 5.批改作业  col x=880~1080，产品顾问 y=630~820 -->
+        <mxCell id="n_grade" parent="container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" value="&lt;b&gt;产品顾问人工批改&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#666&quot;&gt;选择题截图也不能自动判&lt;br&gt;按答案做差异化回复&lt;br&gt;回测收益率达标（如＞300%）触发奖励&lt;/font&gt;" vertex="1">
+          <mxGeometry x="900" y="660" width="160" height="96" as="geometry"/>
+        </mxCell>
+
+        <!-- 6.策略指导  col x=1080~1280，产品顾问 -->
+        <mxCell id="n_strategy" parent="container" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" value="&lt;b&gt;根据作业进行策略指导&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#666&quot;&gt;了解客户情况、解决问题&lt;br&gt;给出下一步跟进策略&lt;/font&gt;" vertex="1">
+          <mxGeometry x="1100" y="660" width="160" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_end" parent="container" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="结束" vertex="1">
+          <mxGeometry x="1155" y="770" width="50" height="30" as="geometry"/>
+        </mxCell>
+
+        <!-- ========== 连线（全部 parent=container，锚点完整）========== -->
+        <!-- 开始 → 题库 -->
+        <mxCell id="e_start_bank" edge="1" parent="container" source="n_start" target="n_bank" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- 题库 → 组卷 -->
+        <mxCell id="e_bank_paper" edge="1" parent="container" source="n_bank" target="n_paper" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- 组卷 → 微信定时（右） -->
+        <mxCell id="e_paper_pubwx" edge="1" parent="container" source="n_paper" target="n_pub_wx" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.35;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;" value="发放">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- 组卷 → 直播间问卷（下） -->
+        <mxCell id="e_paper_publive" edge="1" parent="container" source="n_paper" target="n_pub_live" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="380" y="311"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 组卷 → 课堂口述（右侧下行再入） -->
+        <mxCell id="e_paper_puboral" edge="1" parent="container" source="n_paper" target="n_pub_oral" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="480" y="184"/>
+              <mxPoint x="480" y="386"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 微信定时 → 系统提交（目标） -->
+        <mxCell id="e_pubwx_sys" edge="1" parent="container" source="n_pub_wx" target="n_submit_sys" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=10;" value="目标">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="158"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 微信定时 → 微信发顾问（现状） -->
+        <mxCell id="e_pubwx_wx" edge="1" parent="container" source="n_pub_wx" target="n_submit_wx" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=1;fontSize=10;" value="现状">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="580" y="582"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 直播间问卷 → 系统提交 -->
+        <mxCell id="e_publive_sys" edge="1" parent="container" source="n_pub_live" target="n_submit_sys" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- 课堂口述 → 微信发顾问（现状线下） -->
+        <mxCell id="e_puboral_wx" edge="1" parent="container" source="n_pub_oral" target="n_submit_wx" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=1;fontSize=10;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- 系统提交 → 批改 -->
+        <mxCell id="e_sys_grade" edge="1" parent="container" source="n_submit_sys" target="n_grade" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="980" y="500"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 微信发顾问 → 批改 -->
+        <mxCell id="e_wx_grade" edge="1" parent="container" source="n_submit_wx" target="n_grade" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=1;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- 批改通过 → 策略指导 -->
+        <mxCell id="e_grade_strategy" edge="1" parent="container" source="n_grade" target="n_strategy" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontSize=10;" value="通过">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- 批改驳回 → 系统提交（回流重做） -->
+        <mxCell id="e_grade_reject" edge="1" parent="container" source="n_grade" target="n_submit_sys" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;dashed=1;fontSize=10;" value="驳回/重做">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="980" y="620"/>
+              <mxPoint x="870" y="620"/>
+              <mxPoint x="870" y="515"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 策略指导 → 结束 -->
+        <mxCell id="e_strategy_end" edge="1" parent="container" source="n_strategy" target="n_end" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

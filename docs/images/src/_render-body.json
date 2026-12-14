@@ -1,0 +1,5 @@
+{
+    "content":  "@startuml\nskinparam backgroundColor #FFFFFF\ntitle 运单中心用户操作\n\nstart\n:进入运单列表;\n:选择新建、导入或查看同步结果;\n:保存或完成导入校验;\n:打开运单详情查看时间轴;\nif (需要调整且有权限?) then (是)\n  :编辑允许修改项或发起取消;\nelse (否)\n  :结束当前操作;\nendif\nstop\n@enduml\n",
+    "format":  "png",
+    "type":  "plantuml"
+}

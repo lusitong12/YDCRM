@@ -1,0 +1,12 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+title 系统管理用户操作
+
+start
+:维护组织与用户;
+:配置角色与权限;
+:维护对接密钥与通知地址;
+:配置枚举与原因码;
+:查看操作审计与基础报表;
+stop
+@enduml

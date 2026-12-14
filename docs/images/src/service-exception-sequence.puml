@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+actor 客服
+participant "客服页面" as P
+participant "业务服务" as S
+database "数据存储" as D
+
+客服 -> P: 输入单号查询
+activate P
+P -> S: 查询运单与事件
+activate S
+S -> D: 检索运单数据
+D --> S: 返回详情
+S --> P: 返回详情
+deactivate S
+P --> 客服: 展示时间轴
+deactivate P
+
+客服 -> P: 创建异常单
+activate P
+P -> S: 提交异常类型与说明
+activate S
+S -> D: 保存异常单
+D --> S: 返回编号
+S --> P: 返回创建结果
+deactivate S
+P --> 客服: 提示创建成功
+deactivate P
+@enduml

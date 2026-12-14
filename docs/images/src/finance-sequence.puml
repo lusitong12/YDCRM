@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+actor 财务
+participant "财务页面" as P
+participant "业务服务" as S
+database "数据存储" as D
+
+财务 -> P: 生成对账清单
+activate P
+P -> S: 提交筛选条件
+activate S
+S -> D: 汇总运单费用
+D --> S: 返回清单数据
+S --> P: 返回清单
+deactivate S
+P --> 财务: 展示并可导出
+deactivate P
+
+财务 -> P: 调整费用并确认
+activate P
+P -> S: 提交调整原因与金额
+activate S
+S -> D: 写入费用变更与审计
+D --> S: 返回结果
+S --> P: 返回调整结果
+deactivate S
+P --> 财务: 提示调整已保存
+deactivate P
+@enduml

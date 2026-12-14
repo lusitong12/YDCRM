@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="draw.io">
+  <diagram name="教学运营-课程作业业务闭环" id="teaching-ops-business-flow">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- 透明占位：容器(30,30,1100,720) → 最右1160、最底780 -->
+        <mxCell id="spacer" value="" style="fillColor=none;strokeColor=none;opacity=0;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="1160" height="780" as="geometry"/>
+        </mxCell>
+
+        <!-- 外层容器 1100×720；纵向 30+357+356+357=1100；横向阶段高之和 660 -->
+        <mxCell id="2" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=14;fontStyle=1;" value="教学运营 · 课程作业业务闭环" vertex="1">
+          <mxGeometry x="30" y="30" width="1100" height="720" as="geometry"/>
+        </mxCell>
+
+        <!-- 左上角填充块 startSize×startSize -->
+        <mxCell id="corner" parent="2" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;fontSize=1;" value="" vertex="1">
+          <mxGeometry x="0" y="30" width="30" height="30" as="geometry"/>
+        </mxCell>
+
+        <!-- 纵向角色泳道 -->
+        <mxCell id="lane_ops" parent="2" style="swimlane;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=12;fontStyle=1;" value="运营/教学" vertex="1">
+          <mxGeometry x="30" y="30" width="357" height="690" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_crm" parent="2" style="swimlane;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=12;fontStyle=1;" value="CRM系统" vertex="1">
+          <mxGeometry x="387" y="30" width="356" height="690" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_stu" parent="2" style="swimlane;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=12;fontStyle=1;" value="学员" vertex="1">
+          <mxGeometry x="743" y="30" width="357" height="690" as="geometry"/>
+        </mxCell>
+
+        <!-- 横向阶段：120+85+85+115+145+110=660 -->
+        <mxCell id="phase_draft" parent="2" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=11;fontStyle=1;" value="题库草稿" vertex="1">
+          <mxGeometry y="60" width="1100" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="phase_publish" parent="2" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=11;fontStyle=1;" value="发布范围" vertex="1">
+          <mxGeometry y="180" width="1100" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="phase_open" parent="2" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=11;fontStyle=1;" value="打开作业" vertex="1">
+          <mxGeometry y="265" width="1100" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="phase_do" parent="2" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=11;fontStyle=1;" value="完成作答" vertex="1">
+          <mxGeometry y="350" width="1100" height="115" as="geometry"/>
+        </mxCell>
+        <mxCell id="phase_review" parent="2" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=11;fontStyle=1;" value="批阅判定" vertex="1">
+          <mxGeometry y="465" width="1100" height="145" as="geometry"/>
+        </mxCell>
+        <mxCell id="phase_analyze" parent="2" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=30;fontSize=11;fontStyle=1;" value="分析闭环" vertex="1">
+          <mxGeometry y="610" width="1100" height="110" as="geometry"/>
+        </mxCell>
+
+        <!-- ========== 节点（全部 parent=2）========== -->
+        <!-- 题库草稿：运营列中心≈208.5，CRM≈565 -->
+        <mxCell id="n_start" parent="2" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" value="开始" vertex="1">
+          <mxGeometry x="184" y="85" width="50" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_ops_create" parent="2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="维护题库并创建草稿&lt;br&gt;策略/问卷/上传" vertex="1">
+          <mxGeometry x="139" y="128" width="140" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_crm_store" parent="2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="保存题库与草稿" vertex="1">
+          <mxGeometry x="505" y="128" width="120" height="32" as="geometry"/>
+        </mxCell>
+
+        <!-- 发布范围 -->
+        <mxCell id="n_ops_publish" parent="2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="发布到课次/学员范围" vertex="1">
+          <mxGeometry x="139" y="203" width="140" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_crm_dispatch" parent="2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="下发作业至范围" vertex="1">
+          <mxGeometry x="505" y="205" width="120" height="36" as="geometry"/>
+        </mxCell>
+
+        <!-- 打开作业：学员列中心≈921.5 -->
+        <mxCell id="n_stu_open" parent="2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="课次入口或专属链接打开" vertex="1">
+          <mxGeometry x="847" y="288" width="150" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_crm_open" parent="2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="记录作业打开" vertex="1">
+          <mxGeometry x="505" y="290" width="120" height="36" as="geometry"/>
+        </mxCell>
+
+        <!-- 完成作答 -->
+        <mxCell id="n_stu_do" parent="2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="按类型完成作业&lt;br&gt;策略达标 / 问卷交卷 / 图片上传" vertex="1">
+          <mxGeometry x="842" y="380" width="160" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_crm_recv" parent="2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="接收作答与埋点" vertex="1">
+          <mxGeometry x="505" y="387" width="120" height="36" as="geometry"/>
+        </mxCell>
+
+        <!-- 批阅判定 -->
+        <mxCell id="n_crm_route" parent="2" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="是否需&lt;br&gt;人工批阅" vertex="1">
+          <mxGeometry x="520" y="490" width="90" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_ops_review" parent="2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="批阅简答/图片&lt;br&gt;通过或驳回" vertex="1">
+          <mxGeometry x="139" y="495" width="140" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_crm_auto" parent="2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="客观题自动完成&lt;br&gt;策略达标直接完成" vertex="1">
+          <mxGeometry x="490" y="560" width="150" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_stu_redo" parent="2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=11;fontStyle=2;" value="驳回后重做" vertex="1">
+          <mxGeometry x="857" y="500" width="130" height="36" as="geometry"/>
+        </mxCell>
+
+        <!-- 分析闭环 -->
+        <mxCell id="n_ops_analyze" parent="2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="查看回收明细与作业分析&lt;br&gt;打开率/交卷率/完成率" vertex="1">
+          <mxGeometry x="114" y="635" width="160" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_crm_metrics" parent="2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="汇总打开率/交卷率/完成率" vertex="1">
+          <mxGeometry x="490" y="640" width="150" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_end" parent="2" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="结束" vertex="1">
+          <mxGeometry x="290" y="644" width="50" height="30" as="geometry"/>
+        </mxCell>
+
+        <!-- ========== 连线（全部 parent=2，锚点完整）========== -->
+        <mxCell id="e_start_create" edge="1" parent="2" source="n_start" target="n_ops_create" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_create_store" edge="1" parent="2" source="n_ops_create" target="n_crm_store" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_store_publish" edge="1" parent="2" source="n_crm_store" target="n_ops_publish" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_publish_dispatch" edge="1" parent="2" source="n_ops_publish" target="n_crm_dispatch" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_dispatch_open" edge="1" parent="2" source="n_crm_dispatch" target="n_stu_open" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_stuopen_crmopen" edge="1" parent="2" source="n_stu_open" target="n_crm_open" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_crmopen_studo" edge="1" parent="2" source="n_crm_open" target="n_stu_do" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_studo_recv" edge="1" parent="2" source="n_stu_do" target="n_crm_recv" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_recv_route" edge="1" parent="2" source="n_crm_recv" target="n_crm_route" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- 需批阅：向左到运营 -->
+        <mxCell id="e_route_review" edge="1" parent="2" source="n_crm_route" target="n_ops_review" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="是">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- 不需批阅：向下自动完成 -->
+        <mxCell id="e_route_auto" edge="1" parent="2" source="n_crm_route" target="n_crm_auto" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="否">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- 驳回 → 学员重做 -->
+        <mxCell id="e_review_redo" edge="1" parent="2" source="n_ops_review" target="n_stu_redo" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=1;" value="驳回">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="350" y="506"/>
+              <mxPoint x="350" y="455"/>
+              <mxPoint x="800" y="455"/>
+              <mxPoint x="800" y="518"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 重做 → 再次完成（右侧回流，避开节点） -->
+        <mxCell id="e_redo_studo" edge="1" parent="2" source="n_stu_redo" target="n_stu_do" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;dashed=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1070" y="518"/>
+              <mxPoint x="1070" y="405"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 通过 → 分析 -->
+        <mxCell id="e_review_analyze" edge="1" parent="2" source="n_ops_review" target="n_ops_analyze" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="通过">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- 自动完成 → 汇总指标 -->
+        <mxCell id="e_auto_metrics" edge="1" parent="2" source="n_crm_auto" target="n_crm_metrics" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- 汇总 → 运营查看分析 -->
+        <mxCell id="e_metrics_analyze" edge="1" parent="2" source="n_crm_metrics" target="n_ops_analyze" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- 分析 → 结束 -->
+        <mxCell id="e_analyze_end" edge="1" parent="2" source="n_ops_analyze" target="n_end" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

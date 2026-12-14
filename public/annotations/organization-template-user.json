@@ -1,0 +1,36 @@
+{
+  "page": "organization-template-user",
+  "title": "organization-template-user",
+  "updatedAt": "2026-06-08",
+  "annotations": [
+    {
+      "id": "ann-1778082379349",
+      "type": "position",
+      "selector": "",
+      "position": {
+        "x": 461,
+        "y": 149
+      },
+      "title": "123",
+      "content": "<p>1231313</p>",
+      "category": "custom",
+      "source": "",
+      "color": "#118be8",
+      "createdAt": "2026-05-06"
+    },
+    {
+      "id": "ann-1780934381604",
+      "type": "position",
+      "selector": "",
+      "position": {
+        "x": 1236,
+        "y": 135
+      },
+      "title": "21321313",
+      "content": "<p>23131313</p>",
+      "category": "custom",
+      "source": "",
+      "createdAt": "2026-06-08"
+    }
+  ]
+}

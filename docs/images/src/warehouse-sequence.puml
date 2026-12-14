@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+actor 仓管员
+participant "仓储页面" as P
+participant "业务服务" as S
+database "数据存储" as D
+
+仓管员 -> P: 提交入库单
+activate P
+P -> S: 保存入库明细
+activate S
+S -> D: 更新库存
+D --> S: 返回结果
+S --> P: 返回保存结果
+deactivate S
+P --> 仓管员: 提示保存结果
+deactivate P
+
+仓管员 -> P: 装车交接确认
+activate P
+P -> S: 提交运单与车辆关联
+activate S
+S -> D: 写入交接记录
+D --> S: 返回结果
+S --> P: 返回交接结果
+deactivate S
+P --> 仓管员: 提示交接已记录
+deactivate P
+@enduml

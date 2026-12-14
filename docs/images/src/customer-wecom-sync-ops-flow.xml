@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="draw.io">
+  <diagram name="我想做企微同步-客户操作指引" id="wecom-sync-ops-guide">
+    <mxGraphModel dx="900" dy="1300" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="900" pageHeight="1300" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="spacer" value="" style="fillColor=none;strokeColor=none;opacity=0;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="900" height="1090" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="title" value="我想做企微同步 · 客户操作指引（步骤①-⑥）" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="200" y="30" width="500" height="36" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_start" value="开始" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="400" y="90" width="100" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_step1" value="&lt;b&gt;①【引擎管理-企微同步】&lt;/b&gt;&lt;br&gt;进入「同步策略」Tab" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="270" y="184" width="360" height="55" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_step2" value="&lt;b&gt;②【新增策略】&lt;/b&gt;&lt;br&gt;填写：策略名称、适用客户、同步频率（实时/每小时/每天）、适用部门、企微路径（备注/描述/标签）及字段规则 → 保存" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="270" y="289" width="360" height="110" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_step3" value="&lt;b&gt;③【立即同步】&lt;/b&gt;&lt;br&gt;对「生效中」策略点击立即同步&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#666&quot;&gt;（同步中按钮禁用）&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="270" y="449" width="360" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_step4" value="&lt;b&gt;④【同步日志】&lt;/b&gt;&lt;br&gt;切换「同步日志」Tab，按策略查询核对结果" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="270" y="569" width="360" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_step5" value="&lt;b&gt;⑤【新工作台-销售工作台-我的客户池】&lt;/b&gt;&lt;br&gt;查看列「企微备注/企微描述」&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#666&quot;&gt;（点查看按需加载）&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="270" y="689" width="360" height="80" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_step6" value="&lt;b&gt;⑥【客户详情-企微标签同步日志】&lt;/b&gt;&lt;br&gt;核对该客户同步记录" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="270" y="819" width="360" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_end" value="&lt;b&gt;结束&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;企微侧备注/描述/标签已按策略更新；可继续按频率自动同步&lt;/font&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="290" y="949" width="320" height="80" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="note_1" value="&lt;b&gt;注意&lt;/b&gt;&lt;br&gt;非企微好友可能无法同步成功" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="449" width="200" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="note_2" value="&lt;b&gt;注意&lt;/b&gt;&lt;br&gt;自动频率依赖策略配置；也可手动立即同步" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="309" width="200" height="80" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="path_1" value="&lt;b&gt;页面路径&lt;/b&gt;&lt;br&gt;/engine-mgmt/wecom-sync" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;fontSize=10;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="660" y="289" width="210" height="55" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="path_2" value="&lt;b&gt;页面路径&lt;/b&gt;&lt;br&gt;/new-workbench/sales?tab=customer-pool" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;fontSize=10;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="660" y="701" width="210" height="55" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="path_3" value="&lt;b&gt;页面路径&lt;/b&gt;&lt;br&gt;/customer-mgmt/detail/:id" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;fontSize=10;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="660" y="826" width="210" height="55" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_start" target="n_step1" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_step1" target="n_step2" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_step2" target="n_step3" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_step3" target="n_step4" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_step4" target="n_step5" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_step5" target="n_step6" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_step6" target="n_end" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="draw.io">
+  <diagram name="不同分层用户统计及用户行为" id="layer-user-behavior-stats-biz">
+    <mxGraphModel dx="1000" dy="1300" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="1300" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="spacer" value="" style="fillColor=none;strokeColor=none;opacity=0;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="1000" height="1260" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="title" value="&lt;b&gt;不同分层用户统计及用户行为&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=16;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="200" y="24" width="600" height="36" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_start" value="开始" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="455" y="75" width="90" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_tag" value="&lt;b&gt;① 意向分层标签已生成&lt;/b&gt;&lt;br&gt;客户具备 S+/S/A/B 等分层标签" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="320" y="150" width="360" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_fork" value="&lt;b&gt;查看入口&lt;/b&gt;&lt;br&gt;两条线" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="390" y="260" width="220" height="90" as="geometry"/>
+        </mxCell>
+
+        <!-- 线A 我的期次 -->
+        <mxCell id="lane_a" value="&lt;b&gt;线A · 我的期次（销售本人）&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;fontSize=12;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="380" width="340" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_a1" value="&lt;b&gt;② 新工作台-销售工作台-我的期次&lt;/b&gt;&lt;br&gt;按期次维度统计不同分层人数与成交等" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="60" y="415" width="340" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_a2" value="&lt;b&gt;③ 进入期次-课程详情&lt;/b&gt;&lt;br&gt;点击期次名称进入对应期次课程详情" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="60" y="530" width="340" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_a3" value="&lt;b&gt;④ 课次详情看行为&lt;/b&gt;&lt;br&gt;按节课查看客户课前 / 课中 / 课后行为" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="60" y="640" width="340" height="75" as="geometry"/>
+        </mxCell>
+
+        <!-- 线B 期次统计 -->
+        <mxCell id="lane_b" value="&lt;b&gt;线B · 期次统计（领导维度）&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;fontSize=12;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="380" width="340" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_b1" value="&lt;b&gt;②′ 新工作台-期次统计&lt;/b&gt;&lt;br&gt;按部门 / 组 / 小组 / 员工切换维度" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="600" y="415" width="340" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_b2" value="&lt;b&gt;③′ 查看各班等级分布&lt;/b&gt;&lt;br&gt;不同期次下 S+～F / 成交等分层数据&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#666666&quot;&gt;不可进入课程详情&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="600" y="530" width="340" height="85" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_end" value="结束" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="455" y="720" width="90" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="note1" value="&lt;b&gt;注意&lt;/b&gt;&lt;br&gt;仅「我的期次」可进课程详情；期次统计只看分布" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="150" width="150" height="100" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_start" target="n_tag" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_tag" target="n_fork" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_fa" value="线A" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=11;" edge="1" source="n_fork" target="n_a1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_fb" value="线B" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=11;" edge="1" source="n_fork" target="n_b1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_a1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_a1" target="n_a2" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_a2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_a2" target="n_a3" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_b1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_b1" target="n_b2" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_a_end" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_a3" target="n_end" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_b_end" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_b2" target="n_end" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

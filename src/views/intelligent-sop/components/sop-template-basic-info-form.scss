@@ -1,0 +1,141 @@
+.base-form {
+  width: 100%;
+  --sop-form-label-width: 168px;
+}
+
+.base-form--stacked {
+  max-width: 880px;
+
+  .stack-field {
+    margin-bottom: 18px;
+
+    :deep(.el-form-item__label) {
+      justify-content: flex-start;
+      text-align: left;
+    }
+
+    :deep(.el-form-item__content) {
+      justify-content: flex-start;
+    }
+  }
+
+  .field-control {
+    width: 100%;
+    max-width: 520px;
+  }
+}
+
+.task-gen-wrap {
+  margin-bottom: 18px;
+}
+
+.plan-start-item {
+  :deep(.el-form-item__content) {
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: var(--el-component-size);
+  }
+}
+
+.plan-start-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--el-text-color-secondary);
+}
+
+.gen-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.plan-start.gen-inline {
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-height: var(--el-component-size);
+
+  :deep(.el-select),
+  :deep(.el-input-number) {
+    width: auto;
+  }
+}
+
+.plan-start__datetime {
+  width: 240px;
+}
+
+.plan-start--tag {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.plan-start__select {
+  flex-shrink: 0;
+}
+
+.plan-start {
+  &__days {
+    flex-shrink: 0;
+    width: 112px;
+  }
+
+  &__unit,
+  &__clock {
+    flex-shrink: 0;
+    font-size: 14px;
+    line-height: var(--el-component-size);
+    color: var(--el-text-color-regular);
+    white-space: nowrap;
+  }
+}
+
+.term-scope {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 520px;
+}
+
+.audience-block {
+  margin-top: 8px;
+  padding: 12px;
+  background: var(--el-fill-color-blank);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+}
+
+.audience-block__title {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.audience-divider {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 16px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+
+  &__text {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  &__help {
+    color: var(--el-text-color-secondary);
+    cursor: help;
+  }
+}
+
+.tooltip-pre {
+  white-space: pre-line;
+}

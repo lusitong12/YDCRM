@@ -1,0 +1,113 @@
+import type { StockBoardData } from '@/types/stock-sales-dashboard'
+
+const courseRows: StockBoardData['courseRows'] = [
+  {
+    id: 'c1',
+    courseStart: '2026-10-15 18:00',
+    roomId: '8710',
+    courseTime: '120min',
+    totalResource: 520,
+    selectedResource: 386,
+    dept: '销售二部',
+    group: '销售二部二组',
+    team: '二组一小组',
+    staff: '张三',
+    type1Count: 240,
+    type1Share: 62.2,
+    type2Count: 146,
+    type2Share: 37.8,
+    dialUsers: 182,
+    dialUserRate: 47.2,
+    connectUsers: 128,
+    connectUserRate: 70.3,
+    bubbleToday: 96,
+    bubbleTodayRate: 24.9,
+    bubbleCumulative: 210,
+    bubbleCumulativeRate: 54.4,
+    deleteToday: 8,
+    deleteTodayRate: 2.1,
+    deleteCumulative: 22,
+    deleteCumulativeRate: 5.7,
+    wecomReplyToday: 145,
+    wecomReplyUsersToday: 118,
+    wecomReplyUserRateToday: 30.6,
+    wecomReplyCumulative: 302,
+    wecomReplyUsersCumulative: 198,
+    wecomReplyUserRateCumulative: 51.3,
+    attendCount: 268,
+    attendRate: 69.4,
+    finish80Rate: 58.6,
+    avgListenMin: 72,
+    lessonOrder: 24,
+    lessonOrderRate: 9.0,
+    lessonPay: 16,
+    lessonPayRate: 6.0,
+    openToday: 12,
+    convertTodayRate: 3.1
+  },
+  {
+    id: 'c2',
+    courseStart: '2026-10-14 10:00',
+    roomId: '8708',
+    courseTime: '90min',
+    totalResource: 480,
+    selectedResource: 352,
+    dept: '销售二部',
+    group: '销售二部一组',
+    team: '一组二小组',
+    staff: '李四',
+    type1Count: 198,
+    type1Share: 56.3,
+    type2Count: 154,
+    type2Share: 43.7,
+    dialUsers: 165,
+    dialUserRate: 46.9,
+    connectUsers: 102,
+    connectUserRate: 61.8,
+    bubbleToday: 72,
+    bubbleTodayRate: 20.5,
+    bubbleCumulative: 188,
+    bubbleCumulativeRate: 53.4,
+    deleteToday: 11,
+    deleteTodayRate: 3.1,
+    deleteCumulative: 28,
+    deleteCumulativeRate: 8.0,
+    wecomReplyToday: 120,
+    wecomReplyUsersToday: 95,
+    wecomReplyUserRateToday: 27.0,
+    wecomReplyCumulative: 265,
+    wecomReplyUsersCumulative: 172,
+    wecomReplyUserRateCumulative: 48.9,
+    attendCount: 198,
+    attendRate: 56.3,
+    finish80Rate: 48.2,
+    avgListenMin: 61,
+    lessonOrder: 18,
+    lessonOrderRate: 5.1,
+    lessonPay: 11,
+    lessonPayRate: 3.1,
+    openToday: 8,
+    convertTodayRate: 2.3
+  }
+]
+
+export function getStockBoardMock(params: {
+  stockTag?: string
+  courseDate?: string
+}): StockBoardData {
+  const factor = params.stockTag || params.courseDate ? 1.03 : 1
+  return {
+    updateTime: '2026-11-26 18:00:00',
+    type1Share: 59.4,
+    type2Share: 40.6,
+    developRate: Number((19.4 * factor).toFixed(1)),
+    rValue: '1.82',
+    weakHint: '弱项：第4节到课率偏低；外呼接通率低于 65% 的课程需日清拨打。',
+    stockTagOptions: ['养单-2026-09', '踢单-2026-10', '库存1类-2026-10'],
+    courseDateOptions: ['2026-10-15', '2026-10-14', '2026-10-12'],
+    courseRows: courseRows.map((r) => ({
+      ...r,
+      attendRate: Number((r.attendRate * factor).toFixed(1))
+    }))
+  }
+}

@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+actor 管理员
+participant "系统管理页面" as P
+participant "业务服务" as S
+database "数据存储" as D
+
+管理员 -> P: 保存角色权限
+activate P
+P -> S: 提交权限变更
+activate S
+S -> D: 更新角色权限
+D --> S: 返回结果
+S --> P: 返回保存结果
+deactivate S
+P --> 管理员: 提示权限已更新
+deactivate P
+
+管理员 -> P: 更新对接配置
+activate P
+P -> S: 提交密钥与回调地址
+activate S
+S -> D: 保存配置并记录审计
+D --> S: 返回结果
+S --> P: 返回保存结果
+deactivate S
+P --> 管理员: 提示配置已生效
+deactivate P
+@enduml

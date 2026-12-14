@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="draw.io">
+  <diagram name="红灯判定与本周动作" id="redlight-weekly-action">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="spacer" value="" style="fillColor=none;strokeColor=none;opacity=0;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="1200" height="900" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_title" value="红灯判定与本周动作" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="30" width="600" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_start" value="开始" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="540" y="80" width="120" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_sum" value="取管辖范围内的汇总数" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="480" y="170" width="240" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_judge" value="逐项判定" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="520" y="260" width="160" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_b1" value="&lt;b&gt;目标掉队&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#666666&quot;&gt;实际完成 &amp;lt; 截止今日应完成&lt;br&gt;动作：按新购、3升6、6升8&lt;br&gt;拆下周目标&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="30" y="360" width="180" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_b2" value="&lt;b&gt;开发率偏低&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#666666&quot;&gt;某条开发率完成度低于目标&lt;br&gt;动作：指定新资源、库存&lt;br&gt;或重复进线的跟进重点&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="270" y="360" width="180" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_b3" value="&lt;b&gt;渠道转化或删除&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#666666&quot;&gt;渠道Day6转化低于&lt;br&gt;该渠道目标，或24小时&lt;br&gt;删除高于对照&lt;br&gt;动作：收紧首接节奏&lt;br&gt;或减少弱组单独承接&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="510" y="360" width="180" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_b4" value="&lt;b&gt;尾部人员&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#666666&quot;&gt;开发率2%以下人员占比高&lt;br&gt;或存在未出单&lt;br&gt;动作：尾部培训&lt;br&gt;绩优加资源&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="750" y="360" width="180" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_b5" value="&lt;b&gt;客诉与退款&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#666666&quot;&gt;退款超过目标，或外诉、&lt;br&gt;开通后爆发超阶段&lt;br&gt;动作：客诉加急、&lt;br&gt;高风险客户限制触达&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="990" y="360" width="180" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_any" value="有任一红灯？" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="500" y="540" width="200" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_none" value="显示本周无须动作" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="820" y="550" width="190" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_list" value="生成本周动作清单（只建议，不改数）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="450" y="650" width="300" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_leader" value="领导确认" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="530" y="740" width="140" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_end" value="结束" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="540" y="830" width="120" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_start_sum" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_start" target="n_sum" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_sum_judge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_sum" target="n_judge" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_j_b1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.15;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_judge" target="n_b1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="544" y="318"/>
+              <mxPoint x="120" y="318"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_j_b2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.35;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_judge" target="n_b2" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="576" y="338"/>
+              <mxPoint x="360" y="338"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_j_b3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_judge" target="n_b3" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_j_b4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.65;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_judge" target="n_b4" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="624" y="338"/>
+              <mxPoint x="840" y="338"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_j_b5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.85;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_judge" target="n_b5" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="656" y="318"/>
+              <mxPoint x="1080" y="318"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_b1_any" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.12;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_b1" target="n_any" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="120" y="516"/>
+              <mxPoint x="524" y="516"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_b2_any" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.32;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_b2" target="n_any" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="360" y="498"/>
+              <mxPoint x="564" y="498"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_b3_any" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_b3" target="n_any" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_b4_any" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.68;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_b4" target="n_any" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="840" y="498"/>
+              <mxPoint x="636" y="498"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_b5_any" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.88;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_b5" target="n_any" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1080" y="516"/>
+              <mxPoint x="676" y="516"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_any_list" value="有红灯" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=11;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_any" target="n_list" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_any_none" value="均未触发" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=11;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="n_any" target="n_none" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_list_leader" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_list" target="n_leader" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_leader_end" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="n_leader" target="n_end" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_none_end" style="edgeStyle=orthogonalEdgeStyle;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="n_none" target="n_end" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="915" y="850"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,14 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+title 工作台用户操作（调度视角）
+
+start
+:登录系统进入工作台;
+:查看待派运单与在途异常摘要;
+if (需要处理?) then (跳转运单或调度)
+  :进入对应功能继续操作;
+else (刷新指标)
+  :手动刷新关键指标;
+endif
+stop
+@enduml

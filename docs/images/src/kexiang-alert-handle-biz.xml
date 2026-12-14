@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="draw.io">
+  <diagram name="客响超时提醒与处理" id="kexiang-alert-handle-biz">
+    <mxGraphModel dx="960" dy="1600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="960" pageHeight="1600" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="spacer" value="" style="fillColor=none;strokeColor=none;opacity=0;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="960" height="1560" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="title" value="&lt;b&gt;客响超时提醒与处理&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=16;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="180" y="24" width="600" height="36" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_start" value="开始" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="435" y="75" width="90" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_1" value="&lt;b&gt;① 引擎配置-客响预警&lt;/b&gt;&lt;br&gt;配置员工提醒、领导提醒、自动结束规则并启用" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="280" y="145" width="400" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_2" value="&lt;b&gt;② 客响关键词过滤&lt;/b&gt;&lt;br&gt;过滤无效消息后进入客响消息池" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="280" y="245" width="400" height="65" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_3" value="&lt;b&gt;③ 客户企微发消息&lt;/b&gt;&lt;br&gt;有效消息进入待回复，开始计时" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="280" y="340" width="400" height="65" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_4" value="&lt;b&gt;④ 超时未回 → 提醒员工&lt;/b&gt;&lt;br&gt;按规则向员工推送企微客响提醒" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="280" y="435" width="400" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_5" value="&lt;b&gt;⑤ 员工仍未回 → 提醒领导&lt;/b&gt;&lt;br&gt;向领导推送消息；领导可催办员工" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="280" y="540" width="400" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_fork" value="&lt;b&gt;结束提醒&lt;/b&gt;" style="rhombus;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="380" y="650" width="200" height="90" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_end_auto" value="&lt;b&gt;⑥a 自动结束提醒&lt;/b&gt;&lt;br&gt;到达自动结束时间，提醒停止" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="80" y="790" width="280" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_end_reply" value="&lt;b&gt;⑥b 回复后结束提醒&lt;/b&gt;&lt;br&gt;企微文字 / 企微语音 / 外呼任一回复即结束" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="600" y="790" width="280" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_merge" value="&lt;b&gt;⑦ 提醒结束&lt;/b&gt;&lt;br&gt;不再向员工/领导推送该条客响提醒" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="280" y="920" width="400" height="65" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_report" value="&lt;b&gt;⑧ 销售数据中心-客响报表统计&lt;/b&gt;&lt;br&gt;查看客响数据复盘" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="280" y="1020" width="400" height="65" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_r1" value="&lt;b&gt;客户维度&lt;/b&gt;&lt;br&gt;客户回复明细（待处理/已处理）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1135" width="240" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_r2" value="&lt;b&gt;员工维度&lt;/b&gt;&lt;br&gt;员工回复统计（可催办）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1135" width="240" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_r3" value="&lt;b&gt;趋势图&lt;/b&gt;&lt;br&gt;整体趋势分析（回复率/超时率等）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="660" y="1135" width="240" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_end" value="结束" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="435" y="1280" width="90" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="note1" value="&lt;b&gt;注意&lt;/b&gt;&lt;br&gt;员工未回才会升级提醒领导" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="540" width="130" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="note2" value="&lt;b&gt;注意&lt;/b&gt;&lt;br&gt;企微/语音/外呼均可结束提醒" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="790" width="130" height="80" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_start" target="n_1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_1" target="n_2" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_2" target="n_3" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_3" target="n_4" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_4" target="n_5" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_5" target="n_fork" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <mxCell id="e_fa" value="自动结束" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=11;" edge="1" source="n_fork" target="n_end_auto" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_fb" value="有回复" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=11;" edge="1" source="n_fork" target="n_end_reply" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <mxCell id="e_am" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_end_auto" target="n_merge" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_rm" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_end_reply" target="n_merge" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_mr" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_merge" target="n_report" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <mxCell id="e_r1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_report" target="n_r1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_r2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_report" target="n_r2" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_r3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_report" target="n_r3" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <mxCell id="e_e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_r1" target="n_end" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_r2" target="n_end" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_r3" target="n_end" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="draw.io">
+  <diagram name="自动给客户发送员工企微二维码" id="wecom-qrcode-push-biz">
+    <mxGraphModel dx="1100" dy="1500" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="1500" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="spacer" value="" style="fillColor=none;strokeColor=none;opacity=0;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="1100" height="1460" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="title" value="&lt;b&gt;自动给客户发送员工企微二维码&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=16;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="250" y="24" width="600" height="36" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_start" value="开始" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="505" y="75" width="90" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_strategy" value="&lt;b&gt;① 引擎配置-推企微码策略&lt;/b&gt;&lt;br&gt;配置并启用推码策略" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="370" y="150" width="360" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_fork" value="&lt;b&gt;触发场景&lt;/b&gt;&lt;br&gt;三条线并行引用策略" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="420" y="260" width="260" height="100" as="geometry"/>
+        </mxCell>
+
+        <!-- 线A 升级再分配销售 -->
+        <mxCell id="lane_a" value="&lt;b&gt;线A · 升级再分配（分配销售）&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;fontSize=12;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="400" width="300" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_a1" value="&lt;b&gt;② 电销资源-升级资源再分配规则&lt;/b&gt;&lt;br&gt;规则引用推码策略" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="435" width="300" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_a2" value="&lt;b&gt;③ 分配给销售&lt;/b&gt;&lt;br&gt;分配给谁，就推谁的企微码" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="545" width="300" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- 线B 客服轮询 -->
+        <mxCell id="lane_b" value="&lt;b&gt;线B · 客服轮询（分配客服）&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;fontSize=12;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="400" y="400" width="300" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_b1" value="&lt;b&gt;②′ 电销资源-客服轮询方案&lt;/b&gt;&lt;br&gt;方案引用升级再分配规则" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="400" y="435" width="300" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_b2" value="&lt;b&gt;③′ 分配给客服&lt;/b&gt;&lt;br&gt;分配给谁，就推谁的企微码" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="400" y="545" width="300" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- 线C 预分配 -->
+        <mxCell id="lane_c" value="&lt;b&gt;线C · 新购再转预分配&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;fontSize=12;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="760" y="400" width="300" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_c1" value="&lt;b&gt;②″ 新购再转规则&lt;/b&gt;&lt;br&gt;引用推码策略后触发预分配推码" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="760" y="435" width="300" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_c2" value="&lt;b&gt;③″ 表中原业务员发码&lt;/b&gt;&lt;br&gt;使用预分配表原业务员发送新业务企微二维码" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="760" y="545" width="300" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- 发码账号兜底 -->
+        <mxCell id="n_sender" value="&lt;b&gt;④ 确定发码企微账号&lt;/b&gt;&lt;br&gt;预分配：用表中原业务员&lt;br&gt;其他场景：原业务员找不到时，取「最近一次分配且有好友关系且已登录句子」的业务员企微账号发送" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="300" y="680" width="500" height="110" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_push" value="&lt;b&gt;⑤ 系统自动推送&lt;/b&gt;&lt;br&gt;向客户发送对应员工企微二维码" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="370" y="840" width="360" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_stats" value="&lt;b&gt;⑥ 推码统计核对（可选）&lt;/b&gt;&lt;br&gt;在策略页查看推送结果与明细" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="370" y="950" width="360" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="n_end" value="结束" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="505" y="1070" width="90" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="note1" value="&lt;b&gt;注意&lt;/b&gt;&lt;br&gt;分配给谁就推谁的码" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="250" width="130" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="note2" value="&lt;b&gt;注意&lt;/b&gt;&lt;br&gt;句子未登录会导致发码失败" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="700" width="130" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- trunk edges -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_start" target="n_strategy" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_strategy" target="n_fork" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <mxCell id="e_fa" value="线A" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=11;" edge="1" source="n_fork" target="n_a1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_fb" value="线B" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=11;" edge="1" source="n_fork" target="n_b1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_fc" value="线C" style="edgeStyle=orthogonalEdgeStyle;rounded=0;fontSize=11;" edge="1" source="n_fork" target="n_c1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <mxCell id="e_a" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_a1" target="n_a2" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_b" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_b1" target="n_b2" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_c" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_c1" target="n_c2" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <mxCell id="e_a_m" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_a2" target="n_sender" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_b_m" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_b2" target="n_sender" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_c_m" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_c2" target="n_sender" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <mxCell id="e_s" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_sender" target="n_push" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_p" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_push" target="n_stats" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_end" style="edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" source="n_stats" target="n_end" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

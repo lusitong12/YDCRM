@@ -1,0 +1,10 @@
+/** 素材库 · 修改提示词输入说明 */
+
+export const MATERIAL_INSTRUCTION_PLACEHOLDER =
+  '说明更改要求，如把 XX 改成 YY，语气稳健/活泼，勿写收益承诺或敏感词。'
+
+/** @deprecated 与 {@link MATERIAL_INSTRUCTION_PLACEHOLDER} 相同，兼容旧引用 */
+export const MATERIAL_TEXT_INSTRUCTION_PLACEHOLDER = MATERIAL_INSTRUCTION_PLACEHOLDER
+
+/** @deprecated 与 {@link MATERIAL_INSTRUCTION_PLACEHOLDER} 相同，兼容旧引用 */
+export const MATERIAL_IMAGE_INSTRUCTION_PLACEHOLDER = MATERIAL_INSTRUCTION_PLACEHOLDER

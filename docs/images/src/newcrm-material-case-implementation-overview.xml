@@ -1,0 +1,100 @@
+<mxGraphModel>
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="spacer" value="" style="fillColor=none;strokeColor=none;opacity=0;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="1100" height="520" as="geometry"/></mxCell>
+    <mxCell id="title" value="新CRM · 素材库与案例库 — 总体实现原理" style="text;html=1;align=center;fontSize=16;fontStyle=1;fontColor=#1a237e;" vertex="1" parent="1">
+      <mxGeometry x="40" y="20" width="1020" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="L1" value="销售触达层" style="swimlane;startSize=28;fillColor=#e3f2fd;strokeColor=#6c8ebf;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="60" width="1020" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="L1a" value="销售工作台" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="L1">
+      <mxGeometry x="20" y="38" width="120" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L1b" value="企微侧边栏" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="L1">
+      <mxGeometry x="160" y="38" width="120" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L1c" value="SOP/朋友圈任务" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="L1">
+      <mxGeometry x="300" y="38" width="130" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L1d" value="实时推荐" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="L1">
+      <mxGeometry x="450" y="38" width="100" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L2" value="销售赋能层（案例）" style="swimlane;startSize=28;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="145" width="500" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="L2a" value="案例库" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="L2">
+      <mxGeometry x="20" y="40" width="90" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L2b" value="案例匹配服务" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="L2">
+      <mxGeometry x="130" y="40" width="110" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L2c" value="步骤执行/一键发送" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="L2">
+      <mxGeometry x="260" y="40" width="130" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L2d" value="会话提炼→草稿" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="L2">
+      <mxGeometry x="410" y="40" width="80" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L3" value="内容素材层（素材）" style="swimlane;startSize=28;fillColor=#fff8e1;strokeColor=#d6b656;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="560" y="145" width="500" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="L3a" value="素材库" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="L3">
+      <mxGeometry x="20" y="40" width="80" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L3b" value="上传/审核/版本" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="L3">
+      <mxGeometry x="115" y="40" width="110" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L3c" value="素材选择器(公共)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="L3">
+      <mxGeometry x="240" y="40" width="120" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L3d" value="水印下载审批" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="L3">
+      <mxGeometry x="375" y="40" width="105" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L4" value="策略与引擎（只读消费）" style="swimlane;startSize=28;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="250" width="1020" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="L4a" value="动态分层引擎" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=11;" vertex="1" parent="L4">
+      <mxGeometry x="20" y="38" width="120" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L4b" value="行为事件(可选开关)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=11;" vertex="1" parent="L4">
+      <mxGeometry x="160" y="38" width="130" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L4c" value="合规/禁词扫描" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=11;" vertex="1" parent="L4">
+      <mxGeometry x="310" y="38" width="110" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L5" value="基础设施" style="swimlane;startSize=28;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="335" width="1020" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="L5a" value="对象存储(素材文件)" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;size=8;" vertex="1" parent="L5">
+      <mxGeometry x="20" y="32" width="130" height="34" as="geometry"/>
+    </mxCell>
+    <mxCell id="L5b" value="业务库(materialId/caseId)" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;size=8;" vertex="1" parent="L5">
+      <mxGeometry x="170" y="32" width="150" height="34" as="geometry"/>
+    </mxCell>
+    <mxCell id="L5c" value="审计日志" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;size=8;" vertex="1" parent="L5">
+      <mxGeometry x="340" y="32" width="100" height="34" as="geometry"/>
+    </mxCell>
+    <mxCell id="L5d" value="企微发送API" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="L5">
+      <mxGeometry x="460" y="35" width="110" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="L5e" value="效果分析/案例排行" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="L5">
+      <mxGeometry x="590" y="35" width="130" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="note" value="核心约束：各模块只存 materialId/caseId 引用；销售默认不经本地扩散；分层不在两库内重复计算" style="text;html=1;align=left;fontSize=11;fontColor=#555555;" vertex="1" parent="1">
+      <mxGeometry x="40" y="420" width="1020" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" source="L1" target="L2" parent="1">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" source="L2" target="L3" parent="1">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" source="L2" target="L4" parent="1">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" source="L3" target="L5" parent="1">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

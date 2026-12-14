@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+actor 调度员
+participant "调度页面" as P
+participant "业务服务" as S
+database "数据存储" as D
+
+调度员 -> P: 选择运单并派车
+activate P
+P -> S: 提交派车方案
+activate S
+S -> D: 占用车辆司机并生成任务
+D --> S: 返回任务信息
+S --> P: 返回派车结果
+deactivate S
+P --> 调度员: 提示派车成功或冲突原因
+deactivate P
+
+调度员 -> P: 发起改派
+activate P
+P -> S: 提交改派请求
+activate S
+S -> D: 释放并重新占用资源
+D --> S: 返回结果
+S --> P: 返回改派结果
+deactivate S
+P --> 调度员: 提示改派结果
+deactivate P
+@enduml

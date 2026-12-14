@@ -1,0 +1,18 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+actor 用户
+participant "工作台页面" as P
+participant "业务服务" as S
+database "数据存储" as D
+
+用户 -> P: 进入工作台
+activate P
+P -> S: 查询待办与指标汇总
+activate S
+S -> D: 读取待派、在途、异常计数
+D --> S: 返回汇总结果
+S --> P: 返回展示数据
+deactivate S
+P --> 用户: 展示待办与指标
+deactivate P
+@enduml

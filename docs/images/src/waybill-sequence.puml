@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+actor 用户
+participant "运单页面" as P
+participant "业务服务" as S
+database "数据存储" as D
+
+用户 -> P: 新建运单并保存
+activate P
+P -> S: 提交运单信息
+activate S
+S -> D: 校验并保存运单
+D --> S: 返回保存结果
+S --> P: 返回成功或失败原因
+deactivate S
+P --> 用户: 提示保存结果
+deactivate P
+
+用户 -> P: 导入运单文件
+activate P
+P -> S: 提交导入文件
+activate S
+S -> D: 批量校验与写入
+D --> S: 返回成功与失败明细
+S --> P: 返回导入结果
+deactivate S
+P --> 用户: 展示导入摘要与错误报告入口
+deactivate P
+@enduml

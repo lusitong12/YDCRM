@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="draw.io">
+  <diagram name="leader-dashboard-weekly-meeting" id="leader-weekly-swimlane">
+    <mxGraphModel dx="1460" dy="960" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1460" pageHeight="960" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="spacer" value="" style="fillColor=none;strokeColor=none;opacity=0;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="1460" height="960" as="geometry"/>
+        </mxCell>
+        <mxCell id="pool" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=40;fontSize=16;fontStyle=1;" value="领导数据看板V2.0 周例会主流程" vertex="1">
+          <mxGeometry x="30" y="30" width="1400" height="900" as="geometry"/>
+        </mxCell>
+        <mxCell id="corner" parent="pool" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;fontSize=1;" value="" vertex="1">
+          <mxGeometry x="0" y="40" width="40" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_leader" parent="pool" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#cce5ff;strokeColor=#b0b8c0;startSize=40;fontSize=12;fontStyle=1;" value="领导" vertex="1">
+          <mxGeometry x="0" y="40" width="1400" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_board" parent="pool" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#b0b8c0;startSize=40;fontSize=12;fontStyle=1;" value="看板" vertex="1">
+          <mxGeometry x="0" y="220" width="1400" height="290" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_target" parent="pool" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#b0b8c0;startSize=40;fontSize=12;fontStyle=1;" value="目标与业绩" vertex="1">
+          <mxGeometry x="0" y="510" width="1400" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_risk" parent="pool" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#b0b8c0;startSize=40;fontSize=12;fontStyle=1;" value="过程与风险" vertex="1">
+          <mxGeometry x="0" y="700" width="1400" height="200" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_start" parent="pool" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" value="开始" vertex="1">
+          <mxGeometry x="60" y="110" width="50" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_open" parent="pool" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="打开领导数据看板&lt;br&gt;V2.0" vertex="1">
+          <mxGeometry x="140" y="100" width="140" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_scope" parent="pool" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="按当前账号取下级组织&lt;br&gt;裁剪管辖范围&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#666&quot;&gt;数字已按管辖范围裁剪&lt;br&gt;领导不可见管辖外部门&lt;/font&gt;" vertex="1">
+          <mxGeometry x="250" y="240" width="150" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_dec" parent="pool" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" value="是否&lt;br&gt;有下级" vertex="1">
+          <mxGeometry x="430" y="240" width="120" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_alert" parent="pool" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="当前账号无下级组织，&lt;br&gt;无法查看" vertex="1">
+          <mxGeometry x="420" y="360" width="140" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_end_no" parent="pool" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="结束" vertex="1">
+          <mxGeometry x="465" y="450" width="50" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_target" parent="pool" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="汇总月目标&lt;br&gt;截止今日应完成&lt;br&gt;实际、缺口&lt;br&gt;新购、3升6、6升8" vertex="1">
+          <mxGeometry x="560" y="550" width="150" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_light" parent="pool" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="展示目标红绿灯" vertex="1">
+          <mxGeometry x="720" y="250" width="120" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_gap" parent="pool" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="查看缺口落在&lt;br&gt;哪条业务线" vertex="1">
+          <mxGeometry x="820" y="100" width="140" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_rate" parent="pool" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="新资源、库存、重复进线&lt;br&gt;综合四条开发率&lt;br&gt;及目标完成度" vertex="1">
+          <mxGeometry x="920" y="550" width="160" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_risk" parent="pool" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="渠道Day6转化&lt;br&gt;24小时删除&lt;br&gt;班次到课安装作业&lt;br&gt;人员开发率分层&lt;br&gt;价格带升级、星级爆发&lt;br&gt;外诉、退款" vertex="1">
+          <mxGeometry x="1000" y="740" width="200" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_action" parent="pool" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="低于目标或差于对照期&lt;br&gt;的项标红&lt;br&gt;生成本周动作建议&lt;br&gt;调资源、培训&lt;br&gt;渠道专项、客诉加急" vertex="1">
+          <mxGeometry x="1100" y="240" width="160" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_confirm" parent="pool" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" value="确认本周动作" vertex="1">
+          <mxGeometry x="1190" y="100" width="110" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_end" parent="pool" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="结束" vertex="1">
+          <mxGeometry x="1330" y="110" width="50" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_start_open" edge="1" parent="pool" source="n_start" target="n_open" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_open_scope" edge="1" parent="pool" source="n_open" target="n_scope" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="210" y="200"/>
+              <mxPoint x="325" y="200"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_scope_dec" edge="1" parent="pool" source="n_scope" target="n_dec" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_dec_no" edge="1" parent="pool" source="n_dec" target="n_alert" value="否" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_alert_end" edge="1" parent="pool" source="n_alert" target="n_end_no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_dec_yes" edge="1" parent="pool" source="n_dec" target="n_target" value="是" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.7333;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="670" y="280"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_target_light" edge="1" parent="pool" source="n_target" target="n_light" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="600"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_light_gap" edge="1" parent="pool" source="n_light" target="n_gap" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="190"/>
+              <mxPoint x="890" y="190"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_gap_rate" edge="1" parent="pool" source="n_gap" target="n_rate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="890" y="530"/>
+              <mxPoint x="1000" y="530"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_rate_risk" edge="1" parent="pool" source="n_rate" target="n_risk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1000" y="720"/>
+              <mxPoint x="1100" y="720"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_risk_action" edge="1" parent="pool" source="n_risk" target="n_action" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.9;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_action_confirm" edge="1" parent="pool" source="n_action" target="n_confirm" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1180" y="180"/>
+              <mxPoint x="1245" y="180"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_confirm_end" edge="1" parent="pool" source="n_confirm" target="n_end" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,15 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+title 调度与任务用户操作
+
+start
+:打开调度看板;
+:筛选待派运单;
+:选择车辆与司机;
+:确认派车生成调度任务;
+if (需要调整?) then (改派)
+  :释放原任务并重新派车;
+endif
+:查看任务执行进度;
+stop
+@enduml

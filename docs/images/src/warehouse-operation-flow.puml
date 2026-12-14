@@ -1,0 +1,12 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+title 仓储管理用户操作
+
+start
+:查询多仓库存;
+:创建入库或出库单据;
+:确认单据更新库存;
+:装车时关联运单与车辆;
+:保存装车交接记录;
+stop
+@enduml

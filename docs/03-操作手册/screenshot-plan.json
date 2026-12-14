@@ -1,0 +1,199 @@
+{
+  "baseUrl": "http://localhost:3006",
+  "outputDir": "docs/03-操作手册/images/screenshots",
+  "loginUrl": "/auth/login",
+  "loginCredentials": { "username": "admin", "password": "123456" },
+  "usernameSelector": "input[type='text']",
+  "passwordSelector": "input[type='password']",
+  "loginButtonSelector": "button[type='submit']",
+  "viewport": { "width": 1440, "height": 900 },
+  "pages": [
+    {
+      "name": "login",
+      "url": "/auth/login",
+      "description": "登录页面",
+      "waitFor": ".default-account, .login-form, form",
+      "skipLogin": true
+    },
+    {
+      "name": "dashboard",
+      "url": "/",
+      "description": "系统首页",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "new-workbench-sales-customer-pool",
+      "url": "/new-workbench/sales?tab=customer-pool",
+      "description": "新工作台-销售工作台-我的客户池",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "new-workbench-sales-todo",
+      "url": "/new-workbench/sales?tab=todo-tasks",
+      "description": "新工作台-销售工作台-待办任务",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "new-workbench-sales-my-class",
+      "url": "/new-workbench/sales?tab=my-class",
+      "description": "新工作台-销售工作台-我的期次",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "new-workbench-sales-account-open",
+      "url": "/new-workbench/sales?tab=account-open-pool",
+      "description": "新工作台-销售工作台-我的开户池",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "new-workbench-class-stats",
+      "url": "/new-workbench/class-stats",
+      "description": "新工作台-期次统计",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "new-workbench-sop-supervise",
+      "url": "/new-workbench/sop-supervise",
+      "description": "新工作台-SOP任务监管",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "sales-data-new-purchase-board",
+      "url": "/sales-data-center/new-purchase-board",
+      "description": "销售数据中心-新购销售看板",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "sales-data-kexiang",
+      "url": "/sales-data-center/kexiang",
+      "description": "销售数据中心-客响报表统计",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "business-stats-customer-follow",
+      "url": "/business-stats/customer-follow",
+      "description": "业务统计-客户跟进数据统计",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "business-stats-concept-work",
+      "url": "/business-stats/concept-work",
+      "description": "业务统计-理念工作执行数据统计",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "business-stats-sales-work",
+      "url": "/business-stats/sales-work",
+      "description": "业务统计-售卖工作执行数据统计",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "business-stats-urge-customer",
+      "url": "/business-stats/urge-customer",
+      "description": "业务统计-催到课客户明细",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "business-stats-urge-session",
+      "url": "/business-stats/urge-session",
+      "description": "业务统计-催到课课次明细",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "business-stats-upgrade-wechat",
+      "url": "/business-stats/upgrade-wechat-stats",
+      "description": "业务统计-升级再分配加微数据统计",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-mgmt-field-engine",
+      "url": "/engine-mgmt/field-engine",
+      "description": "引擎管理-字段引擎",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-mgmt-intent-layer",
+      "url": "/engine-mgmt/intent-layer",
+      "description": "引擎管理-意向分层",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-mgmt-sop",
+      "url": "/engine-mgmt/sop",
+      "description": "引擎管理-SOP引擎",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-mgmt-ai-behavior",
+      "url": "/engine-mgmt/ai-behavior",
+      "description": "引擎管理-AI行为捕捉",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-mgmt-wecom-sync",
+      "url": "/engine-mgmt/wecom-sync",
+      "description": "引擎管理-企微同步",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-config-course-type",
+      "url": "/engine-config/course-type",
+      "description": "引擎配置-课程类型",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-config-stage",
+      "url": "/engine-config/stage",
+      "description": "引擎配置-阶段配置",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-config-behavior-lib",
+      "url": "/engine-config/behavior-lib",
+      "description": "引擎配置-行为库",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-config-event-config",
+      "url": "/engine-config/event-config",
+      "description": "引擎配置-事件配置",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-config-predict-whitelist",
+      "url": "/engine-config/predict-whitelist",
+      "description": "引擎配置-预测等级白名单管理",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-config-predict-ab-monitor",
+      "url": "/engine-config/predict-ab-monitor",
+      "description": "引擎配置-预测等级AB测监控",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-config-predict-model-logs",
+      "url": "/engine-config/predict-model-logs",
+      "description": "引擎配置-模型更新日志",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-config-customer-recognition",
+      "url": "/engine-config/customer-recognition",
+      "description": "引擎配置-客户认可",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-config-kexiang-alert",
+      "url": "/engine-config/kexiang-alert",
+      "description": "引擎配置-客响预警",
+      "waitFor": ".layout-content"
+    },
+    {
+      "name": "engine-config-wecom-push-strategy",
+      "url": "/engine-config/wecom-push-strategy",
+      "description": "引擎配置-推企微码策略配置",
+      "waitFor": ".layout-content"
+    }
+  ]
+}

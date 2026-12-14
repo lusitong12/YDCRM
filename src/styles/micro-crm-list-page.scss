@@ -1,0 +1,46 @@
+/** 新 CRM 列表原型页：整页滚动，表格完全展开，底部留白 */
+.micro-crm-list-page {
+  height: auto !important;
+  min-height: auto;
+  overflow: visible !important;
+  box-sizing: border-box;
+  padding-bottom: 48px;
+
+  .filter-card {
+    flex: none;
+  }
+
+  .table-card,
+  .crud-panel-card {
+    flex: none;
+    overflow: visible;
+
+    :deep(.el-card__body) {
+      height: auto;
+      overflow: visible;
+    }
+  }
+
+  .table-container {
+    flex: none;
+    height: auto;
+    overflow: visible;
+  }
+
+  .pagination-container {
+    padding-bottom: 8px;
+  }
+
+  :deep(.el-table) {
+    height: auto !important;
+  }
+
+  :deep(.el-table__inner-wrapper) {
+    height: auto !important;
+  }
+
+  :deep(.el-table__body-wrapper) {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}

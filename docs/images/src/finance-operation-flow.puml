@@ -1,0 +1,11 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+title 财务与结算用户操作
+
+start
+:维护费用模板与运单费用;
+:生成对账批次或清单;
+:标记差异并导出;
+:必要时调整费用并留痕;
+stop
+@enduml

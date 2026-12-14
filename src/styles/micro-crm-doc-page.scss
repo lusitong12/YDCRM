@@ -1,0 +1,42 @@
+/** 微销 CRM 规划/文档类页面：整页滚动，各区域完全展开 */
+.micro-crm-doc-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  padding-bottom: 48px;
+  min-height: auto;
+  height: auto;
+  overflow: visible;
+
+  :deep(.el-card) {
+    overflow: visible;
+  }
+
+  :deep(.el-card__body) {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  :deep(.el-table) {
+    max-height: none !important;
+    height: auto !important;
+    margin-bottom: 8px;
+  }
+
+  :deep(.el-table__inner-wrapper) {
+    height: auto !important;
+  }
+
+  :deep(.el-table__body-wrapper) {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  :deep(.el-scrollbar__wrap) {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}

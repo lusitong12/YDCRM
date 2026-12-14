@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#0f766e"/>
+  <text x="40" y="160" fill="#ffffff" font-size="42" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif">课程安排</text>
+  <text x="40" y="220" fill="#ccfbf1" font-size="22" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif">每天 19:30 开课</text>
+</svg>
