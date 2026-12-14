@@ -18,6 +18,7 @@ import { useWorktabStore } from '@/store/modules/worktab'
 import { fetchGetUserInfo } from '@/api/auth'
 import { ApiStatus } from '@/utils/http/status'
 import { HttpError, isHttpError } from '@/utils/http/error'
+import { isShareMode, isSharePathAllowed, SHARE_LANDING_PATH } from '@/utils/shareScope'
 
 // 是否已注册动态路由
 const isRouteRegistered = ref(false)
@@ -117,6 +118,29 @@ async function handleRouteGuard(
   // 处理进度条
   if (settingStore.showNprogress) {
     NProgress.start()
+  }
+
+  // 受限分享模式：注入访客登录态（免登录），并拦截白名单外的路径
+  if (isShareMode()) {
+    if (!userStore.isLogin) {
+      userStore.setToken('share_guest_token')
+      userStore.setUserInfo({
+        username: 'share_guest',
+        nickname: '演示访客',
+        roles: [{ code: 'super_admin' }]
+      } as any)
+      userStore.setLoginStatus(true)
+    }
+    // 根路径 / 与登录页 → 消息触达落地页
+    if (to.path === '/' || to.path === RoutesAlias.Login) {
+      next({ path: SHARE_LANDING_PATH, replace: true })
+      return
+    }
+    // 白名单外路径 → 拦截回消息触达（防止访客手输地址访问其他子系统）
+    if (!isSharePathAllowed(to.path)) {
+      next({ path: SHARE_LANDING_PATH, replace: true })
+      return
+    }
   }
 
   // 处理登录状态

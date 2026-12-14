@@ -14,6 +14,10 @@ import '@styles/dark.scss'                          // 系统主题
 import '@icons/system/iconfont.css'                 // 系统图标
 import { setupGlobDirectives } from './directives'
 import { setupErrorHandle } from './utils/sys/error-handle'
+import { markShareModeFromUrl } from './utils/shareScope'
+
+// 受限分享模式：URL 带 ?share=message 时标记本次会话（须在路由初始化前执行）
+markShareModeFromUrl()
 
 document.addEventListener(
   'touchstart',

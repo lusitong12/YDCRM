@@ -5,6 +5,7 @@ import { getFirstMenuPath } from '@/utils'
 import { HOME_PAGE_PATH } from '@/router'
 import type { PortalKey } from '@/views/product-hub/catalog'
 import { buildMenuForPortal, resolvePortalKey } from '@/views/product-hub/portal-context'
+import { isShareMode } from '@/utils/shareScope'
 
 /**
  * 菜单状态管理
@@ -38,7 +39,12 @@ export const useMenuStore = defineStore('menuStore', () => {
   const syncPortalMenu = (path: string) => {
     const portal = resolvePortalKey(path)
     activePortal.value = portal
-    setMenuList(buildMenuForPortal(portal))
+    let menus = buildMenuForPortal(portal)
+    // 受限分享模式：侧栏只保留「消息触达」一级菜单（含其子页面），隐藏返回工作台及其他子系统
+    if (isShareMode()) {
+      menus = menus.filter((m) => m.path === '/intelligent-sop')
+    }
+    setMenuList(menus)
   }
 
   /**
