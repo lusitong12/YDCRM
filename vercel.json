@@ -3,5 +3,13 @@
   "installCommand": "npm install",
   "buildCommand": "vite build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "env": {
+    "VITE_VERSION": "2.6.1",
+    "VITE_BASE_URL": "/",
+    "VITE_API_URL": "/",
+    "VITE_USE_MOCK": "true",
+    "VITE_ACCESS_MODE": "backend",
+    "VITE_DROP_CONSOLE": "true"
+  }
 }
