@@ -18,7 +18,7 @@ import { useWorktabStore } from '@/store/modules/worktab'
 import { fetchGetUserInfo } from '@/api/auth'
 import { ApiStatus } from '@/utils/http/status'
 import { HttpError, isHttpError } from '@/utils/http/error'
-import { isShareMode, isSharePathAllowed, SHARE_LANDING_PATH } from '@/utils/shareScope'
+import { isShareMode, isSharePathAllowed, getShareLandingPath } from '@/utils/shareScope'
 
 // 是否已注册动态路由
 const isRouteRegistered = ref(false)
@@ -131,14 +131,15 @@ async function handleRouteGuard(
       } as any)
       userStore.setLoginStatus(true)
     }
-    // 根路径 / 与登录页 → 消息触达落地页
+    const landingPath = getShareLandingPath()
+    // 根路径 / 与登录页 → 分享模块落地页
     if (to.path === '/' || to.path === RoutesAlias.Login) {
-      next({ path: SHARE_LANDING_PATH, replace: true })
+      next({ path: landingPath, replace: true })
       return
     }
-    // 白名单外路径 → 拦截回消息触达（防止访客手输地址访问其他子系统）
+    // 白名单外路径 → 拦截回分享落地页（防止访客手输地址访问其他模块）
     if (!isSharePathAllowed(to.path)) {
-      next({ path: SHARE_LANDING_PATH, replace: true })
+      next({ path: landingPath, replace: true })
       return
     }
   }
