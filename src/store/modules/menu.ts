@@ -5,7 +5,7 @@ import { getFirstMenuPath } from '@/utils'
 import { HOME_PAGE_PATH } from '@/router'
 import type { PortalKey } from '@/views/product-hub/catalog'
 import { buildMenuForPortal, resolvePortalKey } from '@/views/product-hub/portal-context'
-import { isShareMode, isShareMenuAllowed } from '@/utils/shareScope'
+import { isShareMode, isShareMenuAllowed, isShareSubmenuAllowed } from '@/utils/shareScope'
 
 /**
  * 菜单状态管理
@@ -36,13 +36,48 @@ export const useMenuStore = defineStore('menuStore', () => {
    * 按路径切换侧栏：工作台仅入口 / 子系统显示对应菜单
    * 每次按当前门户重建，保证子菜单为绝对路径
    */
+  /**
+   * 递归过滤分享模式下的菜单树：
+   * - 一级菜单：仅保留选中的模块
+   * - 子菜单：模块级全部保留；页面级仅保留选中页面（含其父级以维持层级）
+   */
+  const filterShareMenus = (list: AppRouteRecord[]): AppRouteRecord[] => {
+    return list.reduce((acc: AppRouteRecord[], item) => {
+      if (!isShareMenuAllowed(item.path)) return acc
+      const node = { ...item }
+      if (node.children?.length) {
+        node.children = filterShareChildren(node.children)
+        // 一级菜单本身已通过 module 校验，即使 children 被清空也保留（避免出现空壳可点）
+      }
+      acc.push(node)
+      return acc
+    }, [])
+  }
+
+  const filterShareChildren = (list: AppRouteRecord[]): AppRouteRecord[] => {
+    return list.reduce((acc: AppRouteRecord[], item) => {
+      const node = { ...item }
+      const childAllowed = isShareSubmenuAllowed(item.path)
+      let childKept: AppRouteRecord[] = []
+      if (node.children?.length) {
+        childKept = filterShareChildren(node.children)
+        node.children = childKept
+      }
+      // 自身命中，或存在被保留的后代（维持到达深层页面的层级），则保留
+      if (childAllowed || childKept.length > 0) {
+        acc.push(node)
+      }
+      return acc
+    }, [])
+  }
+
   const syncPortalMenu = (path: string) => {
     const portal = resolvePortalKey(path)
     activePortal.value = portal
     let menus = buildMenuForPortal(portal)
-    // 受限分享模式：侧栏只保留 share 参数指定的一级菜单（含其子页面），隐藏返回工作台及其他子系统
+    // 受限分享模式：侧栏按分享参数过滤（模块级 / 页面级）
     if (isShareMode()) {
-      menus = menus.filter((m) => isShareMenuAllowed(m.path))
+      menus = filterShareMenus(menus)
     }
     setMenuList(menus)
   }
