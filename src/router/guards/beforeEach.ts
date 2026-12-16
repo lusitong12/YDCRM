@@ -133,13 +133,14 @@ async function handleRouteGuard(
     }
     const landingPath = getShareLandingPath()
     // 根路径 / 与登录页 → 分享模块落地页
+    // 保留 query：让 ?pages= 参数留在地址栏，访客复制地址栏链接转发时分享范围不丢失
     if (to.path === '/' || to.path === RoutesAlias.Login) {
-      next({ path: landingPath, replace: true })
+      next({ path: landingPath, query: to.query, replace: true })
       return
     }
     // 白名单外路径 → 拦截回分享落地页（防止访客手输地址访问其他模块）
     if (!isSharePathAllowed(to.path)) {
-      next({ path: landingPath, replace: true })
+      next({ path: landingPath, query: to.query, replace: true })
       return
     }
   }
