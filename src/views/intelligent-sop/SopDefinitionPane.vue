@@ -16,7 +16,7 @@
             <ElOption v-for="c in courseTypeOptions" :key="c" :label="c" :value="c" />
           </ElSelect>
         </ElFormItem>
-        <ElFormItem label="适用部门">
+        <ElFormItem label="适用员工部门">
           <ElSelect
             v-model="filters.deptId"
             clearable
@@ -71,8 +71,8 @@
         <ElTableColumn label="适用期次" min-width="140" show-overflow-tooltip>
           <template #default="{ row }">{{ row.scope?.termScopeLabel || '—' }}</template>
         </ElTableColumn>
-        <ElTableColumn label="适用部门" width="100" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.scope?.deptNames || '—' }}</template>
+        <ElTableColumn label="适用员工" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.scope?.employeeLabels || '—' }}</template>
         </ElTableColumn>
         <ElTableColumn prop="dayCount" label="天数" width="72" align="center" />
         <ElTableColumn prop="taskCount" label="子任务数" width="88" align="center" />
@@ -92,9 +92,11 @@
           <template #default="{ row }">{{ row.updater || row.creator || '—' }}</template>
         </ElTableColumn>
         <ElTableColumn prop="updatedAt" label="更新时间" width="110" />
-        <ElTableColumn label="操作" width="120" fixed="right">
+        <ElTableColumn label="操作" width="260" fixed="right">
           <template #default="{ row }">
+            <ElButton link type="primary" @click="goView(row.id)">查看</ElButton>
             <ElButton link type="primary" @click="goEdit(row.id)">编排子任务</ElButton>
+            <ElButton link type="primary" @click="goCopy(row.id)">复制</ElButton>
           </template>
         </ElTableColumn>
       </ElTable>
@@ -123,6 +125,7 @@
     fetchIntelliSopTemplates
   } from '@/api/intelligent-sop'
   import { INTELLI_SOP_DEPT_TREE } from '@/constants/intelligent-sop-dept-tree'
+  import { deptAncestorIds } from '@/constants/intelligent-sop-mock-viewer'
   import { SOP_TEMPLATE_COURSE_TYPES } from '@/constants/intelligent-sop-template-scope'
   import type { IntelliSopTemplate, SopDefStatus } from '@/types/intelligent-sop'
   import { SOP_DEF_STATUS_LABEL } from '@/types/intelligent-sop'
@@ -162,8 +165,9 @@
       if (filters.courseType && row.scope?.courseType !== filters.courseType) return false
       if (filters.status && row.status !== filters.status) return false
       if (filters.deptId) {
-        const deptIds = row.scope?.deptIds || []
-        if (!deptIds.includes(filters.deptId)) return false
+        const staffDepts = (row.scope?.employees || []).map((e) => e.deptId)
+        const hit = staffDepts.some((deptId) => deptAncestorIds(deptId).includes(filters.deptId))
+        if (!hit) return false
       }
       return true
     })
@@ -175,8 +179,17 @@
     return SOP_DEF_STATUS_LABEL[status]
   }
 
+  /** 权限后续配置；原型阶段全部操作均展示 */
+  function goView(id: string) {
+    router.push({ path: `/intelligent-sop/sop/edit/${id}`, query: { mode: 'view' } })
+  }
+
   function goEdit(id: string) {
     router.push(`/intelligent-sop/sop/edit/${id}`)
+  }
+
+  function goCopy(id: string) {
+    router.push({ path: '/intelligent-sop/sop/edit/new', query: { copyFrom: id } })
   }
 
   function resetFilters() {

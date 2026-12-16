@@ -13,6 +13,7 @@
         v-model="form"
         plan-start-label="触发条件"
         enable-tag-trigger
+        :readonly="isViewMode"
         @scope-change="onBasicScopeChange"
       />
     </ElCard>
@@ -26,6 +27,7 @@
             :active-day="activeDay"
             :scope="form.scope"
             :restrict-to-plan-start="isTagTrigger"
+            :readonly="isViewMode"
             @select="activeDay = $event"
             @created="onTaskDayChanged"
             @removed="onTaskDayChanged"
@@ -39,29 +41,39 @@
               :key="task.id"
               :task="task"
               :day-index="activeDay"
+              :readonly="isViewMode"
               :template-reach="form.audienceConfig.estimatedReach"
               :template-summary="form.audienceSummary"
               :template-baseline-groups="templateAudienceBaselineGroups"
               :show-tag-time-option="showTagTimeOption"
               @remove="removeTask(task.id)"
               @pick-material="openMaterialPicker(task)"
+              @replace-material="(idx) => openReplaceMaterial(task, idx)"
               @schedule-change="onScheduleChange(task)"
             />
-            <ElButton type="primary" plain class="add-task" @click="addTask">+ 添加新任务</ElButton>
+            <ElButton
+              v-if="!isViewMode"
+              type="primary"
+              plain
+              class="add-task"
+              @click="addTask"
+              >+ 添加新任务</ElButton
+            >
           </div>
         </ElCol>
       </ElRow>
     </ElCard>
 
     <div class="footer-bar">
-      <ElButton @click="goBack">取消</ElButton>
-      <ElButton type="primary" :loading="saving" @click="save">保存模板</ElButton>
+      <ElButton @click="goBack">{{ isViewMode ? '关闭' : '取消' }}</ElButton>
+      <ElButton v-if="!isViewMode" type="primary" :loading="saving" @click="save">保存模板</ElButton>
     </div>
 
     <MaterialPickerDialog
       v-model="materialPickerOpen"
       :materials="materials"
       :groups="materialGroups"
+      :single="Boolean(replaceTarget)"
       @picked="onMaterialsPicked"
     />
   </div>
@@ -72,7 +84,7 @@
 
   import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-  import { ElMessage } from 'element-plus'
+  import { ElMessage, ElMessageBox } from 'element-plus'
   import {
     fetchIntelliSopMaterialGroups,
     fetchIntelliSopMaterials,
@@ -84,7 +96,8 @@
     IntelliSopMaterialGroup,
     IntelliSopTemplate,
     SopTemplateDay,
-    SopTemplateTask
+    SopTemplateTask,
+    SopTemplateTaskContent
   } from '@/types/intelligent-sop'
   import {
     createEmptyTask,
@@ -138,6 +151,7 @@
   const materialGroups = ref<IntelliSopMaterialGroup[]>([])
   const materialPickerOpen = ref(false)
   const pickerTask = ref<SopTemplateTask | null>(null)
+  const replaceTarget = ref<{ task: SopTemplateTask; contentIndex: number } | null>(null)
   const basicInfoRef = ref<InstanceType<typeof SopTemplateBasicInfoForm> | null>(null)
 
   const emptyTemplate = (): IntelliSopTemplate => ({
@@ -166,9 +180,13 @@
 
   const form = reactive<IntelliSopTemplate>(emptyTemplate())
   const isNew = computed(() => String(route.params.id || '') === 'new')
+  const isCopy = computed(() => isNew.value && Boolean(route.query.copyFrom))
+  const isViewMode = computed(() => String(route.query.mode || '') === 'view')
   const pageTitle = computed(() => {
     const name = form.name?.trim()
+    if (isViewMode.value) return name ? `${name}（查看）` : '查看私聊SOP模板'
     if (name) return name
+    if (isCopy.value) return '复制私聊SOP模板'
     return isNew.value ? '新增私聊SOP模板' : '编辑私聊SOP模板'
   })
 
@@ -270,12 +288,99 @@
   }
 
   function openMaterialPicker(task: SopTemplateTask) {
+    if (isViewMode.value) return
     if (!ensureTaskContentCapacity(task)) return
+    replaceTarget.value = null
     pickerTask.value = task
     materialPickerOpen.value = true
   }
 
-  function onMaterialsPicked(items: IntelliSopMaterial[]) {
+  function openReplaceMaterial(task: SopTemplateTask, contentIndex: number) {
+    if (isViewMode.value) return
+    const row = task.contents[contentIndex]
+    if (!row?.materialId || row.deleted) return
+    replaceTarget.value = { task, contentIndex }
+    pickerTask.value = task
+    materialPickerOpen.value = true
+  }
+
+  function applyMaterialToContent(content: SopTemplateTaskContent, mat: IntelliSopMaterial) {
+    const next = taskContentFromMaterial(mat)
+    content.kind = next.kind
+    content.materialId = next.materialId
+    content.materialName = next.materialName
+    content.preview = next.preview
+    content.rawContent = next.rawContent
+    content.needReviewBeforeSend = next.needReviewBeforeSend
+    content.deleted = false
+  }
+
+  function countSameMaterialInTemplate(materialId: string) {
+    let n = 0
+    form.days.forEach((day) => {
+      day.tasks.forEach((task) => {
+        task.contents.forEach((c) => {
+          if (!c.deleted && c.materialId === materialId) n += 1
+        })
+      })
+    })
+    return n
+  }
+
+  function replaceAllSameMaterial(oldMaterialId: string, mat: IntelliSopMaterial) {
+    form.days.forEach((day) => {
+      day.tasks.forEach((task) => {
+        task.contents.forEach((c) => {
+          if (!c.deleted && c.materialId === oldMaterialId) applyMaterialToContent(c, mat)
+        })
+      })
+    })
+  }
+
+  async function onMaterialsPicked(items: IntelliSopMaterial[]) {
+    const mat = items[0]
+    if (!mat) return
+
+    if (replaceTarget.value) {
+      const { task, contentIndex } = replaceTarget.value
+      const current = task.contents[contentIndex]
+      if (!current) {
+        replaceTarget.value = null
+        return
+      }
+      const oldId = current.materialId || ''
+      const oldName = current.materialName || '素材'
+      const sameCount = oldId ? countSameMaterialInTemplate(oldId) : 1
+      if (sameCount > 1 && oldId) {
+        try {
+          await ElMessageBox.confirm(
+            `本 SOP 中共有 ${sameCount} 处引用同一素材「${oldName}」。\n是否同步全部替换为「${mat.title || mat.name}」？`,
+            '同素材同步替换',
+            {
+              type: 'warning',
+              confirmButtonText: '全部同步替换',
+              cancelButtonText: '仅替换当前',
+              distinguishCancelAndClose: true,
+              dangerouslyUseHTMLString: false
+            }
+          )
+          replaceAllSameMaterial(oldId, mat)
+          ElMessage.success(`已全部同步替换 ${sameCount} 处素材`)
+        } catch (action) {
+          if (action === 'cancel') {
+            applyMaterialToContent(current, mat)
+            ElMessage.success('已仅替换当前素材')
+          }
+          // close：取消本次替换，不改动
+        }
+      } else {
+        applyMaterialToContent(current, mat)
+        ElMessage.success('已替换当前素材')
+      }
+      replaceTarget.value = null
+      return
+    }
+
     const task = pickerTask.value
     if (!task || !items.length) return
     const existingIds = new Set(
@@ -283,8 +388,8 @@
     )
     let skipped = 0
     let added = 0
-    for (const mat of items) {
-      if (existingIds.has(mat.id)) {
+    for (const item of items) {
+      if (existingIds.has(item.id)) {
         skipped++
         continue
       }
@@ -292,32 +397,39 @@
         ElMessage.warning(`同一任务最多 ${SOP_TASK_MAX_CONTENTS} 条，已添加 ${added} 条`)
         break
       }
-      task.contents.push(taskContentFromMaterial(mat))
-      existingIds.add(mat.id)
+      task.contents.push(taskContentFromMaterial(item))
+      existingIds.add(item.id)
       added++
     }
     if (skipped > 0) ElMessage.info('已跳过本任务中已存在的素材')
   }
 
-  async function load() {
-    const id = String(route.params.id || '')
-    const [mat, grp] = await Promise.all([
-      fetchIntelliSopMaterials(),
-      fetchIntelliSopMaterialGroups()
-    ])
-    materials.value = mat.data
-    materialGroups.value = grp.data
-    if (id === 'new') {
-      Object.assign(form, emptyTemplate())
-      form.scope = reactive(defaultTemplateScope())
-      await nextTick()
-      basicInfoRef.value?.normalizePlanStart()
-      return
-    }
-    const res = await fetchIntelliSopTemplateDetail(id)
-    Object.assign(form, res.data)
-    form.instanceNameSuffix = normalizeInstanceNameSuffix(res.data.instanceNameSuffix)
-    form.scope = reactive(normalizeTemplateScope(res.data.scope ?? defaultTemplateScope()))
+  function cloneTemplateAsNew(source: IntelliSopTemplate): IntelliSopTemplate {
+    const cloned = structuredClone(source) as IntelliSopTemplate
+    cloned.id = ''
+    const baseName = (source.name || '未命名模板').replace(/-副本$/, '')
+    cloned.name = `${baseName}-副本`.slice(0, 20)
+    cloned.status = 'disabled'
+    cloned.updatedAt = ''
+    cloned.updater = undefined
+    cloned.days = (cloned.days || []).map((day, di) => ({
+      ...day,
+      tasks: (day.tasks || []).map((task, ti) => ({
+        ...task,
+        id: `task-copy-${di}-${ti}-${Date.now()}`,
+        contents: (task.contents || []).map((c, ci) => ({
+          ...c,
+          id: `c-copy-${di}-${ti}-${ci}-${Date.now()}`
+        }))
+      }))
+    }))
+    return cloned
+  }
+
+  async function applyTemplateDetail(data: IntelliSopTemplate) {
+    Object.assign(form, data)
+    form.instanceNameSuffix = normalizeInstanceNameSuffix(data.instanceNameSuffix)
+    form.scope = reactive(normalizeTemplateScope(data.scope ?? defaultTemplateScope()))
     if (!form.audienceConfig) {
       form.audienceConfig = defaultAudienceConfig()
     } else {
@@ -335,7 +447,35 @@
     activeDay.value = form.days[0]?.dayIndex ?? 1
   }
 
+  async function load() {
+    const id = String(route.params.id || '')
+    const copyFrom = String(route.query.copyFrom || '')
+    const [mat, grp] = await Promise.all([
+      fetchIntelliSopMaterials(),
+      fetchIntelliSopMaterialGroups()
+    ])
+    materials.value = mat.data
+    materialGroups.value = grp.data
+    if (id === 'new' && copyFrom) {
+      const res = await fetchIntelliSopTemplateDetail(copyFrom)
+      await applyTemplateDetail(cloneTemplateAsNew(res.data))
+      ElMessage.success('已复制模板，请确认后保存为新模板')
+      return
+    }
+    if (id === 'new') {
+      Object.assign(form, emptyTemplate())
+      form.scope = reactive(defaultTemplateScope())
+      await nextTick()
+      basicInfoRef.value?.normalizePlanStart()
+      basicInfoRef.value?.applyScopeNormalize()
+      return
+    }
+    const res = await fetchIntelliSopTemplateDetail(id)
+    await applyTemplateDetail(res.data)
+  }
+
   async function save() {
+    if (isViewMode.value) return
     const basicError = basicInfoRef.value?.prepareForSave()
     if (basicError) {
       ElMessage.warning(basicError)

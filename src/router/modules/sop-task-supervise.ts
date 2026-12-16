@@ -28,6 +28,12 @@ export const sopTaskSuperviseRoutes: AppRouteRecord = {
       name: 'SopTaskSuperviseTask',
       component: () => import('@/views/sop-task-supervise/task/index.vue'),
       meta: { title: 'menus.sopTaskSupervise.task', keepAlive: true }
+    },
+    {
+      path: 'wecom/notify',
+      name: 'SopTaskSuperviseWecomNotify',
+      component: () => import('@/views/sop-task-supervise/wecom-notify/index.vue'),
+      meta: { title: 'menus.sopTaskSupervise.wecomNotify', keepAlive: true }
     }
   ]
 }

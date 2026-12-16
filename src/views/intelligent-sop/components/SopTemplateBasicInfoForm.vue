@@ -4,6 +4,7 @@
     label-width="168px"
     label-position="left"
     class="base-form base-form--stacked"
+    :class="{ 'base-form--readonly': readonly }"
   >
     <ElFormItem label="SOP模板名称" required class="stack-field">
       <ElInput v-model="form.name" maxlength="20" show-word-limit class="field-control" />
@@ -24,17 +25,15 @@
     <ElFormItem label="适用期型" required class="stack-field">
       <ElSelect
         v-if="isCampCourse"
-        v-model="form.scope.termTypes"
-        multiple
-        collapse-tags
-        collapse-tags-tooltip
-        placeholder="请选择（可多选）"
+        v-model="campTermPick"
+        placeholder="请选择全部或任一期型"
         class="field-control"
         :teleported="true"
         placement="bottom-start"
         popper-class="intelli-sop-template-select-popper"
-        @change="onTermTypesChange"
+        :disabled="readonly"
       >
+        <ElOption label="全部" value="全部" />
         <ElOption v-for="t in termTypeOptions" :key="t" :label="t" :value="t" />
       </ElSelect>
       <ElSelect
@@ -45,42 +44,89 @@
         :teleported="true"
         placement="bottom-start"
         popper-class="intelli-sop-template-select-popper"
+        :disabled="readonly"
       >
         <ElOption v-for="t in termTypeOptions" :key="t" :label="t" :value="t" />
       </ElSelect>
     </ElFormItem>
     <ElFormItem label="适用期次范围" required class="stack-field">
       <div class="term-scope">
-        <ElRadioGroup v-model="form.scope.termScopeMode" @change="onTermScopeModeChange">
+        <ElRadioGroup
+          v-model="form.scope.termScopeMode"
+          :disabled="readonly"
+          @change="onTermScopeModeChange"
+        >
           <ElRadio value="all">全部期次</ElRadio>
           <ElRadio value="specified">指定期次</ElRadio>
         </ElRadioGroup>
-        <ElSelect
+        <div
           v-if="form.scope.termScopeMode === 'specified'"
-          v-model="form.scope.termIds"
-          multiple
-          collapse-tags
-          collapse-tags-tooltip
-          placeholder="请选择期次名称（可多选）"
-          class="field-control term-scope__select"
-          :teleported="true"
-          placement="bottom-start"
-          popper-class="intelli-sop-template-select-popper"
-          @change="onTermIdsChange"
+          class="collapsed-select-wrap field-control term-scope__select"
         >
-          <ElOption v-for="t in templateTermOptions" :key="t.id" :label="t.label" :value="t.id" />
-        </ElSelect>
+          <template v-if="readonly">
+            <div class="readonly-tags">
+              <ElTag
+                v-for="(label, idx) in selectedTermLabelsShown"
+                :key="`${label}-${idx}`"
+                size="small"
+              >
+                {{ label }}
+              </ElTag>
+              <ElTag
+                v-if="selectedTermLabels.length > termTagMax"
+                size="small"
+                type="info"
+                class="more-tag"
+                @click="openSelectedDialog('适用期次', selectedTermLabels)"
+              >
+                …
+              </ElTag>
+              <span v-if="!selectedTermLabels.length" class="muted">未指定期次</span>
+            </div>
+          </template>
+          <ElSelect
+            v-else
+            v-model="form.scope.termIds"
+            multiple
+            collapse-tags
+            collapse-tags-tooltip
+            placeholder="请选择期次名称（可多选）"
+            class="field-control"
+            :teleported="true"
+            placement="bottom-start"
+            popper-class="intelli-sop-template-select-popper"
+            @change="onTermIdsChange"
+          >
+            <ElOption v-for="t in templateTermOptions" :key="t.id" :label="t.label" :value="t.id" />
+          </ElSelect>
+        </div>
       </div>
     </ElFormItem>
-    <ElFormItem label="适用部门" required class="stack-field">
-      <DeptTreePicker
-        v-model="form.scope.deptIds"
+    <ElFormItem label="适用员工" required class="stack-field">
+      <div class="employee-scope field-control">
+        <EmployeeOrgTreePicker
+          v-model="form.scope.employeeIds"
+          :data="intelliSopDeptTree"
+          :disabled="readonly"
+          placeholder="在组织架构下选择员工"
+          @change="onEmployeeIdsChange"
+        />
+      </div>
+      <p class="plan-start-hint">
+        仅这些员工负责期次中的客户按本模板执行；其所属部门及上级部门领导可在列表中看到本模板。
+      </p>
+    </ElFormItem>
+    <ElFormItem label="员工性别" class="stack-field">
+      <ElSelect
+        v-model="employeeGenderModel"
+        clearable
+        placeholder="选填"
         class="field-control"
-        :data="intelliSopDeptTree"
-        value-field="id"
-        placeholder="请选择部门"
-        @update:model-value="onDeptIdsChange"
-      />
+        :disabled="readonly"
+      >
+        <ElOption label="男" value="male" />
+        <ElOption label="女" value="female" />
+      </ElSelect>
     </ElFormItem>
     <ElFormItem :label="planStartLabel" class="stack-field compact-item plan-start-item" required>
       <div
@@ -185,17 +231,27 @@
       <p class="audience-block__title">圈选客户条件</p>
       <SopAudienceFilterPanel
         v-model:config="form.audienceConfig"
+        :readonly="readonly"
         @summary-change="form.audienceSummary = $event"
       />
     </div>
+
+    <ElDialog v-model="selectedDialogVisible" :title="selectedDialogTitle" width="420px" append-to-body>
+      <ul class="selected-dialog-list">
+        <li v-for="(label, idx) in selectedDialogItems" :key="`${label}-${idx}`">{{ label }}</li>
+      </ul>
+      <template #footer>
+        <ElButton type="primary" @click="selectedDialogVisible = false">关闭</ElButton>
+      </template>
+    </ElDialog>
   </ElForm>
 </template>
 
 <script setup lang="ts">
-  import { computed, toRef, watch } from 'vue'
+  import { computed, ref, toRef, watch } from 'vue'
   import { QuestionFilled } from '@element-plus/icons-vue'
   import { INTELLI_SOP_DEPT_TREE } from '@/constants/intelligent-sop-dept-tree'
-  import DeptTreePicker from '@/views/mini-program-ops/components/DeptTreePicker.vue'
+  import EmployeeOrgTreePicker from './EmployeeOrgTreePicker.vue'
   import {
     formatTermTypesLabel,
     normalizeTemplateScope,
@@ -233,8 +289,10 @@
     defineProps<{
       planStartLabel?: string
       enableTagTrigger?: boolean
+      /** 查看预览：表单只读 */
+      readonly?: boolean
     }>(),
-    { planStartLabel: '开始执行时间', enableTagTrigger: false }
+    { planStartLabel: '开始执行时间', enableTagTrigger: false, readonly: false }
   )
 
   const form = defineModel<SopTemplateBasicInfoModel | IntelliSopTemplate>({ required: true })
@@ -244,6 +302,16 @@
   const intelliSopDeptTree = INTELLI_SOP_DEPT_TREE
   const remindRoleOptions = SOP_TASK_GEN_REMIND_ROLES
   const audienceExcludeHelp = SOP_AUDIENCE_EXCLUDE_HELP
+  const selectedDialogVisible = ref(false)
+  const selectedDialogTitle = ref('')
+  const selectedDialogItems = ref<string[]>([])
+  const termTagMax = 2
+
+  function openSelectedDialog(title: string, items: string[]) {
+    selectedDialogTitle.value = title
+    selectedDialogItems.value = items.filter(Boolean)
+    selectedDialogVisible.value = true
+  }
 
   const {
     planStartModeSameShort,
@@ -267,6 +335,22 @@
   )
   const isCampCourse = computed(() => isCampCourseType(form.value.scope.courseType))
 
+  const campTermPick = computed({
+    get: () => {
+      const allowed = termTypeOptions.value
+      const selected = form.value.scope.termTypes || []
+      if (!selected.length) return ''
+      if (allowed.length && allowed.every((t) => selected.includes(t))) return '全部'
+      return selected[0] || ''
+    },
+    set: (value: string) => {
+      const allowed = termTypeOptions.value
+      form.value.scope.termTypes =
+        value === '全部' ? [...allowed] : value ? [value] : []
+      onTermTypesChange()
+    }
+  })
+
   const nonCampTermType = computed({
     get: () => form.value.scope.termTypes[0] || form.value.scope.termType || '',
     set: (value: string) => {
@@ -276,6 +360,23 @@
       emit('scope-change')
     }
   })
+
+  const employeeGenderModel = computed({
+    get: () => form.value.scope.employeeGender || '',
+    set: (value: '' | 'male' | 'female') => {
+      form.value.scope.employeeGender = value || ''
+    }
+  })
+
+  const selectedTermLabels = computed(() =>
+    templateTermOptions.value
+      .filter((t) => form.value.scope.termIds.includes(t.id))
+      .map((t) => t.label)
+  )
+
+  const selectedTermLabelsShown = computed(() =>
+    selectedTermLabels.value.slice(0, termTagMax)
+  )
 
   const templateTermOptions = computed(() => {
     const { courseType, termTypes, termType } = form.value.scope
@@ -341,7 +442,7 @@
     emit('scope-change')
   }
 
-  function onDeptIdsChange() {
+  function onEmployeeIdsChange() {
     applyScopeNormalize()
     emit('scope-change')
   }
@@ -353,7 +454,7 @@
     if (!form.value.name?.trim()) return '请填写 SOP模板名称'
     if (!form.value.scope.courseType) return '请选择课程类型'
     if (!form.value.scope.termTypes?.length) return '请选择适用期型'
-    if (!form.value.scope.deptIds.length) return '请选择适用部门'
+    if (!form.value.scope.employeeIds?.length) return '请选择适用员工'
     if (form.value.scope.termScopeMode === 'specified' && !form.value.scope.termIds.length) {
       return '请选择指定期次'
     }

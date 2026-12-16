@@ -473,7 +473,8 @@
       "title": "待办任务监管",
       "team": "团队",
       "staff": "员工",
-      "task": "任务"
+      "task": "任务",
+      "wecomNotify": "企微通知"
     },
     "wecomPrototype": {
       "title": "原型示意",

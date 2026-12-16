@@ -8,13 +8,20 @@ import type {
   IntelliSopMaterialGroup,
   IntelliSopOrchestrationItem
 } from '@/types/intelligent-sop'
+import {
+  compressDeptCoverageRoots,
+  deptLabelById,
+  normalizeIntelliSopDeptIds
+} from '@/constants/intelligent-sop-dept-tree'
 import { deptNamesByIds } from '@/constants/intelligent-sop-material-depts'
+import {
+  canEditMaterialByOwnerDepts,
+  INTELLI_SOP_MOCK_VIEWER
+} from '@/constants/intelligent-sop-mock-viewer'
 import { SOP_STRATEGY_TAG_OPTIONS } from '@/constants/intelligent-sop-exec-config'
 import { appendCampSeed } from '@/mock/intelligent-sop/camp-seed'
 import { buildExecOverviewMock } from '@/mock/intelligent-sop/exec-overview-seed'
 import { buildReportDashboardMock } from '@/mock/intelligent-sop/report-dashboard-seed'
-import { listActiveSopRefsByMaterialMock } from '@/mock/intelligent-sop/template-plan-seed'
-
 export {
   fetchPlansMock,
   fetchPlanDetailMock,
@@ -136,6 +143,34 @@ const materials: IntelliSopMaterial[] = [
     updatedAt: '2026-12-04 11:30',
     status: 'enabled',
     deptIds: ['d-all']
+  },
+  {
+    id: 'm-voice-1',
+    kind: 'voice',
+    title: '课前催到课语音（男生）',
+    name: '课前催到课语音（男生）',
+    groupId: 'grp-1',
+    groupName: '升级一组',
+    content: 'mock://voice/remind-male.mp3',
+    gender: 'male',
+    updatedAt: '2026-12-15 10:00',
+    status: 'enabled',
+    deptIds: ['d-up1'],
+    needReviewBeforeSend: false
+  },
+  {
+    id: 'm-voice-2',
+    kind: 'voice',
+    title: '晚间关怀语音（女生）',
+    name: '晚间关怀语音（女生）',
+    groupId: 'grp-2',
+    groupName: '升级二组',
+    content: 'mock://voice/care-female.mp3',
+    gender: 'female',
+    updatedAt: '2026-12-15 10:05',
+    status: 'enabled',
+    deptIds: ['d-up2'],
+    needReviewBeforeSend: true
   }
 ]
 
@@ -452,7 +487,8 @@ function nextMaterialId(kind: IntelliSopMaterial['kind']) {
     text: 'm-text-',
     image: 'm-img-',
     video: 'm-video-',
-    file: 'm-file-'
+    file: 'm-file-',
+    voice: 'm-voice-'
   }
   const prefix = prefixByKind[kind]
   return `${prefix}${materials.filter((m) => m.kind === kind).length + 1}`
@@ -483,13 +519,6 @@ export function saveMaterialGroupMock(row: IntelliSopMaterialGroup) {
 export function deleteMaterialGroupMock(id: string) {
   if (id === 'grp-pub') throw new Error('企业公共分组不可删除')
   const groupMats = materials.filter((m) => m.groupId === id)
-  const blocked = groupMats.find((m) => listActiveSopRefsByMaterialMock(m.id).length > 0)
-  if (blocked) {
-    const refs = listActiveSopRefsByMaterialMock(blocked.id)
-      .map((r) => r.sopName)
-      .join('、')
-    throw new Error(`分组内素材「${blocked.title}」正被有效 SOP「${refs}」引用，无法删除分组`)
-  }
   const used = groupMats.length > 0
   if (used) throw new Error('分组下仍有素材，请先迁移或删除素材')
   const idx = materialGroups.findIndex((g) => g.id === id)
@@ -500,14 +529,23 @@ export function deleteMaterialGroupMock(id: string) {
 export function fetchMaterialsMock() {
   return materials.map((m) => {
     resolveMaterialMeta(m)
-    return {
-      ...m,
-      activeSopRefs: listActiveSopRefsByMaterialMock(m.id)
-    }
+    // 素材库改动不再影响已引用 SOP（模板内快照），不再回填有效引用列表
+    const { activeSopRefs: _omit, ...rest } = m
+    void _omit
+    return { ...rest, activeSopRefs: undefined }
   })
 }
 
-const DEFAULT_MATERIAL_UPDATER = '李敏（升级一部）'
+const DEFAULT_MATERIAL_UPDATER = '李敏'
+const DEFAULT_MATERIAL_UPDATE_DEPT = '升级一部'
+
+/** 兼容历史「姓名（部门）」合写字段 */
+function splitLegacyUpdater(raw?: string) {
+  if (!raw) return { name: '', dept: '' }
+  const m = raw.match(/^(.+?)（(.+?)）$/)
+  if (m) return { name: m[1].trim(), dept: m[2].trim() }
+  return { name: raw.trim(), dept: '' }
+}
 
 function resolveMaterialMeta(row: IntelliSopMaterial) {
   const group = materialGroups.find((g) => g.id === row.groupId)
@@ -520,17 +558,37 @@ function resolveMaterialMeta(row: IntelliSopMaterial) {
   if (!row.deptIds?.length) {
     row.deptIds = group?.deptIds?.length ? [...group.deptIds] : ['d-all']
   }
+  row.deptIds = compressDeptCoverageRoots(normalizeIntelliSopDeptIds(row.deptIds))
   row.deptNames = deptNamesByIds(row.deptIds)
-  if (!row.updatedBy) row.updatedBy = DEFAULT_MATERIAL_UPDATER
+  const legacy = splitLegacyUpdater(row.updatedBy)
+  if (!row.updatedBy || legacy.dept) {
+    row.updatedBy = legacy.name || DEFAULT_MATERIAL_UPDATER
+  }
+  if (!row.updatedDept) {
+    row.updatedDept =
+      legacy.dept ||
+      deptLabelById(INTELLI_SOP_MOCK_VIEWER.deptId) ||
+      DEFAULT_MATERIAL_UPDATE_DEPT
+  }
 }
 
 export function saveMaterialMock(row: IntelliSopMaterial) {
+  if (row.kind === 'voice' && !row.gender) {
+    throw new Error('请选择语音性别（男生/女生）')
+  }
   resolveMaterialMeta(row)
+  const hit = materials.find((m) => m.id === row.id)
+  const scopeForAcl = row.deptIds?.length ? row.deptIds : hit?.deptIds
+  // 新建与更新均按适用部门最高层级判定编辑权（复制保存同走此路径）
+  if (!canEditMaterialByOwnerDepts(INTELLI_SOP_MOCK_VIEWER, scopeForAcl)) {
+    throw new Error('无权编辑：当前权限低于该素材适用部门的最高部门')
+  }
   const stamp = {
     updatedAt: '2026-12-03 15:00',
-    updatedBy: row.updatedBy || DEFAULT_MATERIAL_UPDATER
+    updatedBy: splitLegacyUpdater(INTELLI_SOP_MOCK_VIEWER.name).name || DEFAULT_MATERIAL_UPDATER,
+    updatedDept:
+      deptLabelById(INTELLI_SOP_MOCK_VIEWER.deptId) || DEFAULT_MATERIAL_UPDATE_DEPT
   }
-  const hit = materials.find((m) => m.id === row.id)
   if (hit) {
     Object.assign(hit, row, stamp)
     return hit
@@ -546,6 +604,9 @@ export function saveMaterialMock(row: IntelliSopMaterial) {
 export function duplicateMaterialMock(id: string, opts?: { groupId?: string; title?: string }) {
   const src = materials.find((m) => m.id === id)
   if (!src) throw new Error('素材不存在')
+  if (!canEditMaterialByOwnerDepts(INTELLI_SOP_MOCK_VIEWER, src.deptIds)) {
+    throw new Error('无权复制：当前权限低于该素材适用部门的最高部门')
+  }
   const title = opts?.title?.trim() || `${src.title}（副本）`
   const copy: IntelliSopMaterial = {
     ...src,
@@ -556,6 +617,7 @@ export function duplicateMaterialMock(id: string, opts?: { groupId?: string; tit
     copiedFromId: src.id,
     status: 'enabled',
     updatedBy: DEFAULT_MATERIAL_UPDATER,
+    updatedDept: DEFAULT_MATERIAL_UPDATE_DEPT,
     updatedAt: '2026-12-03 15:00'
   }
   resolveMaterialMeta(copy)
@@ -563,20 +625,26 @@ export function duplicateMaterialMock(id: string, opts?: { groupId?: string; tit
   return copy
 }
 
+function assertCanEditMaterialRow(row: IntelliSopMaterial) {
+  resolveMaterialMeta(row)
+  if (!canEditMaterialByOwnerDepts(INTELLI_SOP_MOCK_VIEWER, row.deptIds)) {
+    throw new Error('无权操作：当前权限低于该素材适用部门的最高部门')
+  }
+}
+
 export function deleteMaterialMock(id: string) {
   const idx = materials.findIndex((m) => m.id === id)
   if (idx < 0) throw new Error('素材不存在')
-  const refs = listActiveSopRefsByMaterialMock(id)
-  if (refs.length) {
-    throw new Error(`素材正被有效 SOP「${refs.map((r) => r.sopName).join('、')}」引用，无法删除`)
-  }
+  assertCanEditMaterialRow(materials[idx])
   materials.splice(idx, 1)
 }
 
 export function batchMaterialStatusMock(ids: string[], status: IntelliSopMaterial['status']) {
   ids.forEach((id) => {
     const row = materials.find((m) => m.id === id)
-    if (row) row.status = status
+    if (!row) return
+    assertCanEditMaterialRow(row)
+    row.status = status
   })
   return ids.length
 }

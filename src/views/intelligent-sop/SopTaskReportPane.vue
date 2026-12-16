@@ -159,12 +159,6 @@
           <ElTableColumn label="取消发送时间" width="168">
             <template #default="{ row }">{{ row.cancelledAt || '—' }}</template>
           </ElTableColumn>
-          <ElTableColumn label="更新时间" width="168">
-            <template #default="{ row }">{{ row.updatedAt || '—' }}</template>
-          </ElTableColumn>
-          <ElTableColumn label="更新人" width="100" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.updater || '—' }}</template>
-          </ElTableColumn>
           <ElTableColumn label="发送内容" width="100">
             <template #default="{ row }">
               <ElButton link type="primary" @click="openSendContent(row)">查看</ElButton>
@@ -188,7 +182,12 @@
         />
       </div>
     </ElCard>
-    <SendContentDialog v-model="contentVisible" :readonly="true" :contents="contentPieces" />
+    <SendContentDialog
+      v-model="contentVisible"
+      :readonly="true"
+      :contents="contentPieces"
+      :allow-download="false"
+    />
   </div>
 </template>
 
@@ -353,9 +352,7 @@
       计划发送时间: row.scheduledAt,
       审核时间: row.reviewedAt || '—',
       实际执行时间: row.endedAt || '—',
-      取消发送时间: row.cancelledAt || '—',
-      更新时间: row.updatedAt || '—',
-      更新人: row.updater || '—'
+      取消发送时间: row.cancelledAt || '—'
     }))
     exportSopReportSheet(`执行报表-任务明细-${sopExportStamp()}.xlsx`, rows, '任务明细')
     ElMessage.success('已导出 Excel')

@@ -160,15 +160,25 @@
             <span class="content-type">{{ contentTypeLabel(c) }}</span>
             <span class="content-title-row">
               <span class="content-name">{{ c.materialName }}</span>
-              <ElTag
-                size="small"
-                :type="c.needReviewBeforeSend ? 'warning' : 'info'"
-                effect="plain"
-              >
-                {{ c.needReviewBeforeSend ? '需审核' : '无需审核' }}
-              </ElTag>
             </span>
           </button>
+          <ElTag
+            size="small"
+            :type="c.needReviewBeforeSend ? 'warning' : 'info'"
+            effect="plain"
+            class="content-review-tag"
+          >
+            {{ c.needReviewBeforeSend ? '需审核' : '无需审核' }}
+          </ElTag>
+          <ElButton
+            v-if="!readonly && c.materialId && !c.deleted"
+            link
+            type="primary"
+            size="small"
+            @click="$emit('replaceMaterial', index)"
+          >
+            替换
+          </ElButton>
           <ElButton v-if="!readonly" link type="danger" size="small" @click="removeContent(index)">
             移除
           </ElButton>
@@ -256,6 +266,7 @@
   const emit = defineEmits<{
     remove: []
     pickMaterial: []
+    replaceMaterial: [contentIndex: number]
     scheduleChange: []
   }>()
 
@@ -521,6 +532,10 @@
     font-size: 12px;
     font-weight: 600;
     color: var(--el-text-color-secondary);
+  }
+
+  .content-review-tag {
+    flex-shrink: 0;
   }
 
   .content-list {

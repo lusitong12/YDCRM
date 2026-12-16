@@ -25,8 +25,14 @@ export function taskContentFromMaterial(mat: IntelliSopMaterial): SopTemplateTas
     preview = previewText(mat.content)
   } else if (mat.kind === 'image') {
     preview = mat.content
-  } else if (mat.kind === 'video' || mat.kind === 'file') {
-    preview = mat.content.split('/').pop() || title
+  } else if (mat.kind === 'video' || mat.kind === 'file' || mat.kind === 'voice') {
+    const fileName = mat.content.split('/').pop() || title
+    if (mat.kind === 'voice' && mat.gender) {
+      const genderLabel = mat.gender === 'male' ? '男生' : '女生'
+      preview = `${fileName}（${genderLabel}）`
+    } else {
+      preview = fileName
+    }
   }
   return {
     id: `c-${mat.id}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
@@ -42,7 +48,7 @@ export function taskContentFromMaterial(mat: IntelliSopMaterial): SopTemplateTas
 /** 子任务内自定义上传 / 手填（不入素材库） */
 export function taskContentFromCustom(
   kind: MaterialKind,
-  payload: { title: string; content: string }
+  payload: { title: string; content: string; needReviewBeforeSend?: boolean }
 ): SopTemplateTaskContent {
   const title = payload.title.trim() || '未命名内容'
   let preview = payload.content
@@ -55,6 +61,7 @@ export function taskContentFromCustom(
     kind,
     materialName: title,
     preview,
-    rawContent: payload.content
+    rawContent: payload.content,
+    needReviewBeforeSend: payload.needReviewBeforeSend ?? true
   }
 }

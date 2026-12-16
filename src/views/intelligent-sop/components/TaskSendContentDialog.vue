@@ -37,6 +37,14 @@
       <div v-if="draftFileName" class="picked-file"> 已选：{{ draftFileName }} </div>
     </div>
 
+    <ElFormItem label="是否审核" class="review-field">
+      <ElRadioGroup v-model="needReview">
+        <ElRadio :value="true">是</ElRadio>
+        <ElRadio :value="false">否</ElRadio>
+      </ElRadioGroup>
+      <span class="review-hint">选「是」则执行时需审核确认后发送</span>
+    </ElFormItem>
+
     <template #footer>
       <ElButton @click="emit('update:modelValue', false)">取消</ElButton>
       <ElButton type="primary" @click="confirm">确定</ElButton>
@@ -75,6 +83,7 @@
   const draftText = ref('')
   const draftFileName = ref('')
   const draftFileContent = ref('')
+  const needReview = ref(true)
   const draftTextInputRef = ref<InputInstance>()
 
   function getDraftTextarea() {
@@ -94,6 +103,7 @@
     draftText.value = ''
     draftFileName.value = ''
     draftFileContent.value = ''
+    needReview.value = true
   }
 
   function onUploadChange(file: { name?: string }) {
@@ -119,7 +129,8 @@
         'add',
         taskContentFromCustom('text', {
           title: '自定义文本',
-          content: text
+          content: text,
+          needReviewBeforeSend: needReview.value
         })
       )
       emit('update:modelValue', false)
@@ -133,7 +144,8 @@
       'add',
       taskContentFromCustom(activeTab.value, {
         title: draftFileName.value || tabLabel(activeTab.value),
-        content: draftFileContent.value
+        content: draftFileContent.value,
+        needReviewBeforeSend: needReview.value
       })
     )
     emit('update:modelValue', false)
@@ -195,5 +207,21 @@
     margin-top: 10px;
     font-size: 13px;
     color: var(--el-color-primary);
+  }
+
+  .review-field {
+    margin: 16px 0 0;
+
+    :deep(.el-form-item__content) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+  }
+
+  .review-hint {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
   }
 </style>

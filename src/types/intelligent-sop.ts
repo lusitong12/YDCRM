@@ -2,7 +2,15 @@
 
 export type ReviewStatus = 'pending' | 'preparing' | 'approved' | 'sent' | 'skipped'
 export type ImagePathKind = 'edit' | 'generate' | 'api'
-export type MaterialKind = 'text' | 'image' | 'video' | 'file'
+export type MaterialKind = 'text' | 'image' | 'video' | 'file' | 'voice'
+
+/** 语音素材性别 */
+export type MaterialVoiceGender = 'male' | 'female'
+
+export const MATERIAL_VOICE_GENDER_LABEL: Record<MaterialVoiceGender, string> = {
+  male: '男生',
+  female: '女生'
+}
 
 export type MaterialEnableStatus = 'enabled' | 'disabled'
 
@@ -48,6 +56,8 @@ export const INTELLI_SOP_PARAM_TOKEN_RE = /【([^】]+)】/g
 export interface IntelliSopMaterialActiveSopRef {
   sopId: string
   sopName: string
+  /** 该 SOP 下是否仍有未生成任务（有则改素材会同步并提醒） */
+  hasUngeneratedTasks?: boolean
 }
 
 export interface IntelliSopMaterialGroup {
@@ -62,7 +72,8 @@ export const INTELLI_MATERIAL_KIND_LABEL: Record<MaterialKind, string> = {
   text: '文本话术',
   image: '图片',
   video: '视频',
-  file: '文件'
+  file: '文件',
+  voice: '语音'
 }
 
 /** 仅文本、图片支持指令编辑 / AI 处理 */
@@ -89,12 +100,14 @@ export interface IntelliSopMaterial {
   /** 图片来源：上传底图 / AI 生成 */
   imageSource?: 'upload' | 'ai'
   aigcLabeled?: boolean
-  /** 展示：更新人（所在部门） */
+  /** 更新人 */
   updatedBy?: string
+  /** 更新部门 */
+  updatedDept?: string
   updatedAt: string
   copiedFromId?: string
   status: MaterialEnableStatus
-  /** 可使用部门（多选） */
+  /** 适用部门（多选；选上级覆盖下级；编辑权限按最高适用部门判定） */
   deptIds: string[]
   deptNames?: string
   complianceReviewed?: boolean
@@ -105,6 +118,10 @@ export interface IntelliSopMaterial {
   needReviewBeforeSend?: boolean
   /** 列表反查：当前启用 SOP 模板引用（历史/已禁用不计） */
   activeSopRefs?: IntelliSopMaterialActiveSopRef[]
+  /** 语音素材性别（kind=voice 必填） */
+  gender?: MaterialVoiceGender
+  /** 图片素材：AI 改图参考图（多张；结果图仍在 content） */
+  refImages?: string[]
 }
 
 export type SopSlotType = 'title' | 'body' | 'strategy' | 'market' | 'compliance' | 'image'
@@ -383,7 +400,7 @@ export type SopInstancePhase = 'not_started' | 'in_progress' | 'ended' | 'disabl
 export type SopTaskRunStatus = 'normal' | 'abnormal' | 'pending' | 'cancelled'
 export type SopContentKind = MaterialKind | 'voice'
 
-export type TaskSendContentTab = 'text' | 'image' | 'video' | 'file'
+export type TaskSendContentTab = 'text' | 'image' | 'video' | 'file' | 'voice'
 export type DeliveryStatus = 'success' | 'failed' | 'pending' | 'skipped'
 
 export interface SopTemplateTaskContent {
@@ -412,6 +429,8 @@ export interface SopSendContentPiece {
   materialId?: string
   /** 素材是否需审核（展示用） */
   needReviewBeforeSend?: boolean
+  /** 审核改图：多张参考图（原图保留可删） */
+  refImages?: string[]
 }
 
 /** 子任务开始时间基准 */
@@ -628,7 +647,15 @@ export interface SopAudienceConfig {
 
 export type SopTermScopeMode = 'all' | 'specified'
 
-/** 模板适用：课程类型、期型、期次范围、部门 */
+/** 模板适用员工（含所属部门，用于领导可见与执行匹配） */
+export interface SopTemplateScopeEmployee {
+  id: string
+  name: string
+  deptId: string
+  deptName: string
+}
+
+/** 模板适用：课程类型、期型、期次范围、适用员工 */
 export interface SopTemplateScope {
   courseType: string
   /**
@@ -641,8 +668,19 @@ export interface SopTemplateScope {
   termScopeMode: SopTermScopeMode
   termIds: string[]
   termScopeLabel?: string
+  /**
+   * @deprecated 已由 employeeIds 替代；归一化时由员工反推保留，兼容旧数据
+   */
   deptIds: string[]
   deptNames?: string
+  /** 适用员工 id */
+  employeeIds: string[]
+  /** 适用员工展示文案 */
+  employeeLabels?: string
+  /** 适用员工明细（含部门） */
+  employees?: SopTemplateScopeEmployee[]
+  /** 员工性别（选填，筛选/展示用） */
+  employeeGender?: '' | MaterialVoiceGender
 }
 
 /** 私聊/标签 SOP 模板共用的「基本信息」字段 */
@@ -833,6 +871,8 @@ export interface IntelliSopSubTaskSendRow {
   cancelledAt?: string
   updatedAt?: string
   updater?: string
+  /** 更新人所在部门 */
+  updaterDept?: string
   sendContents: SopSendContentPiece[]
   contentConfirmStatus: SopContentConfirmStatus
   status: SopTaskRunStatus

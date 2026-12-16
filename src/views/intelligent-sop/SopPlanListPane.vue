@@ -289,8 +289,9 @@
     sortState.order = payload.order || ''
   }
 
+  /** 期次维度唯一键：期次 + SOP */
   function planRowKey(row: IntelliSopPlanInstance) {
-    return row.deptScope ? `${row.id}|${row.deptScope}` : row.id
+    return `${row.termId || row.termName || '—'}|${row.templateId || row.templateName || row.id}`
   }
 
   function phaseLabel(phase: SopInstancePhase) {

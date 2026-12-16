@@ -9,7 +9,15 @@ import type {
   SopTemplateDay,
   SopTemplateTask
 } from '@/types/intelligent-sop'
-import { SOP_TEMPLATE_TERM_OPTIONS } from '@/constants/intelligent-sop-template-scope'
+import {
+  canLeaderViewTemplateByStaffDepts,
+  INTELLI_SOP_MOCK_VIEWER
+} from '@/constants/intelligent-sop-mock-viewer'
+import {
+  defaultTemplateScope,
+  normalizeTemplateScope,
+  SOP_TEMPLATE_TERM_OPTIONS
+} from '@/constants/intelligent-sop-template-scope'
 import {
   defaultTaskGenRemindConfig,
   normalizeTaskGenRemindConfig
@@ -42,10 +50,6 @@ import {
   normalizeTaskAudienceExtra
 } from '@/constants/sop-audience-task-extra'
 import { defaultExecConfig } from '@/constants/intelligent-sop-exec-config'
-import {
-  defaultTemplateScope,
-  normalizeTemplateScope
-} from '@/constants/intelligent-sop-template-scope'
 import {
   formatSopInstanceDisplayName,
   normalizeInstanceNameSuffix
@@ -174,24 +178,47 @@ function buildPlanDeptSlice(
   return slice
 }
 
-/** 一期多部门负责：按学员销售所属部门拆为期次维度多行 */
+/**
+ * 期次维度以「期次 + SOP」为唯一行：同一期次下多个 SOP 各占一行；
+ * 多部门合并进适用部门字段，不再按部门拆行。
+ */
 function expandPlanInstancesByDept(source: IntelliSopPlanInstance[]) {
-  const out: IntelliSopPlanInstance[] = []
+  const byTermSop = new Map<string, IntelliSopPlanInstance>()
   for (const plan of source) {
+    const key = `${plan.termId || plan.termName || '—'}|${plan.templateId || plan.templateName || '—'}`
     const runs = taskRuns.filter((r) => r.planId === plan.id)
     const depts = deptNamesForRunIds(runs.map((r) => r.id))
-    if (depts.length <= 1) {
-      const dept = depts[0]
-      out.push(
-        dept ? { ...plan, deptScope: dept, deptNameList: [dept], deptNames: dept } : { ...plan }
-      )
+    const mergedDepts = depts.length
+      ? depts
+      : plan.deptNameList?.length
+        ? [...plan.deptNameList]
+        : plan.deptNames
+          ? String(plan.deptNames)
+              .split(/[、,，]/)
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : []
+    const hit = byTermSop.get(key)
+    if (!hit) {
+      byTermSop.set(key, {
+        ...plan,
+        deptScope: undefined,
+        deptNameList: mergedDepts,
+        deptNames: mergedDepts.length ? mergedDepts.join('、') : plan.deptNames
+      })
       continue
     }
-    for (const dept of depts) {
-      out.push(buildPlanDeptSlice(plan, dept, runs))
-    }
+    // 同键极少见（重复生成）；合并部门与任务量示意
+    const deptSet = new Set([...(hit.deptNameList || []), ...mergedDepts])
+    hit.deptNameList = [...deptSet]
+    hit.deptNames = hit.deptNameList.join('、')
+    hit.totalTasks = (hit.totalTasks || 0) + (plan.totalTasks || 0)
+    hit.executedTaskCount = (hit.executedTaskCount || 0) + (plan.executedTaskCount || 0)
+    hit.targetTotal = (hit.targetTotal || 0) + (plan.targetTotal || 0)
+    hit.successCount = (hit.successCount || 0) + (plan.successCount || 0)
+    hit.failCount = (hit.failCount || 0) + (plan.failCount || 0)
   }
-  return out
+  return [...byTermSop.values()]
 }
 const taskRuns: IntelliSopPlanTaskRun[] = []
 const deliveries: IntelliSopRecipientDelivery[] = []
@@ -484,7 +511,7 @@ export function initTemplatePlanSeed() {
       termTypes: ['社群期'],
       termScopeMode: 'specified',
       termIds: ['term-32-soc', 'term-31-soc'],
-      deptIds: ['d-up1', 'd-up2']
+      employeeIds: ['staff-01', 'staff-02', 'staff-03']
     }),
     execConfig: defaultExecConfig(),
     objectRule: 'static',
@@ -529,7 +556,7 @@ export function initTemplatePlanSeed() {
       termType: '服务期',
       termScopeMode: 'all',
       termIds: [],
-      deptIds: ['d-up1']
+      employeeIds: ['staff-04', 'staff-05']
     }),
     execConfig: defaultExecConfig(),
     objectRule: 'dynamic',
@@ -633,6 +660,36 @@ export function initTemplatePlanSeed() {
     dailyConfirmStatus: 'done'
   })
 
+  // 同一期次「2026年第32期·社群期」下挂第二个 SOP，期次维度展示为两行
+  plans.push({
+    id: 'plan-demo-1b',
+    templateId: 'tpl-daily-market',
+    templateName: '升级售卖·每日行情私聊',
+    planCode: 'SLSOP202606101002',
+    creator: '李华',
+    contentTags: ['文本话术', '图片'],
+    managedAccountStatus: '在线 2/2',
+    totalTasks: 7,
+    generatedTaskCount: 0,
+    reviewedTaskCount: 2,
+    executedTaskCount: 3,
+    pendingTaskCount: 4,
+    executedRate: 43,
+    audienceRule: '按条件选择',
+    targetTotal: 860,
+    successCount: 720,
+    failCount: 140,
+    lostCount: 8,
+    startAt: '2026-06-10 00:00',
+    createdAt: '2026-06-09 19:00',
+    status: 'running',
+    instancePhase: 'in_progress',
+    termId: 'term-32-soc',
+    termName: '2026年第32期·社群期',
+    serviceDate: '2026-06-10',
+    dailyConfirmStatus: 'partial'
+  })
+
   plans.push({
     id: 'plan-demo-2',
     templateId: 'tpl-daily-market',
@@ -656,7 +713,7 @@ export function initTemplatePlanSeed() {
     createdAt: '2026-12-04 11:00',
     status: 'running',
     instancePhase: 'in_progress',
-    termId: 'term-32-soc',
+    termId: 'term-32-open',
     termName: '2026年第32期·新购训练营（社群期）',
     serviceDate: '2026-12-05',
     dailyConfirmStatus: 'partial'
@@ -683,7 +740,7 @@ export function initTemplatePlanSeed() {
       termType: '服务期',
       termScopeMode: 'specified',
       termIds: ['term-31-soc'],
-      deptIds: ['d-up1']
+      employeeIds: ['staff-06', 'staff-07']
     }),
     execConfig: defaultExecConfig(),
     objectRule: 'static',
@@ -1267,15 +1324,28 @@ export function initTemplatePlanSeed() {
 
 export function fetchTemplatesMock() {
   initTemplatePlanSeed()
-  return templates.map((t) => {
-    const scope = normalizeTemplateScope(t.scope ?? defaultTemplateScope())
-    return {
-      ...t,
-      scope,
-      dayCount: t.days.length,
-      taskCount: t.days.reduce((n, d) => n + d.tasks.length, 0)
-    }
-  })
+  const viewer = INTELLI_SOP_MOCK_VIEWER
+  return templates
+    .map((t) => {
+      const scope = normalizeTemplateScope(t.scope ?? defaultTemplateScope())
+      return {
+        ...t,
+        scope,
+        dayCount: t.days.length,
+        taskCount: t.days.reduce((n, d) => n + d.tasks.length, 0)
+      }
+    })
+    .filter((t) => {
+      const staffDeptIds = (t.scope.employees || []).map((e) => e.deptId)
+      return canLeaderViewTemplateByStaffDepts(viewer, staffDeptIds)
+    })
+}
+
+/** 模板是否已有生成任务（有则对应已生成任务不受素材变更影响） */
+function templateHasGeneratedTasks(templateId: string) {
+  const planIds = new Set(plans.filter((p) => p.templateId === templateId).map((p) => p.id))
+  if (!planIds.size) return false
+  return taskRuns.some((r) => planIds.has(r.planId))
 }
 
 /** 素材被哪些「启用中」SOP 模板引用（禁用/历史不计） */
@@ -1288,7 +1358,18 @@ export function listActiveSopRefsByMaterialMock(materialId: string) {
         d.tasks.some((task) => task.contents.some((c) => c.materialId === materialId && !c.deleted))
       )
     )
-    .map((t) => ({ sopId: t.id, sopName: t.name }))
+    .map((t) => ({
+      sopId: t.id,
+      sopName: t.name,
+      hasUngeneratedTasks: !templateHasGeneratedTasks(t.id)
+    }))
+}
+
+function assertTemplateVisibleToViewer(scope: ReturnType<typeof normalizeTemplateScope>) {
+  const staffDeptIds = (scope.employees || []).map((e) => e.deptId)
+  if (!canLeaderViewTemplateByStaffDepts(INTELLI_SOP_MOCK_VIEWER, staffDeptIds)) {
+    throw new Error('无权访问该模板（仅适用员工所属部门及上级部门领导可见）')
+  }
 }
 
 export function fetchTemplateDetailMock(id: string) {
@@ -1297,6 +1378,7 @@ export function fetchTemplateDetailMock(id: string) {
   if (!hit) throw new Error('模板不存在')
   const audienceConfig = normalizeAudienceConfig(hit.audienceConfig ?? defaultAudienceConfig())
   const scope = normalizeTemplateScope(hit.scope ?? defaultTemplateScope())
+  assertTemplateVisibleToViewer(scope)
   const execConfig = hit.execConfig ?? defaultExecConfig()
   const detail = {
     ...hit,
@@ -2074,7 +2156,7 @@ function sendContentsOf(
 ): SopSendContentPiece[] {
   const task = tpl?.days.flatMap((day) => day.tasks).find((item) => item.id === run.taskId)
   const piecesFromTemplate = (task?.contents ?? [])
-    .filter((item) => !item.deleted && item.kind !== 'voice')
+    .filter((item) => !item.deleted)
     .map((item, index) => sendPieceFromTemplateContent(item, index + 1))
     .filter((item): item is SopSendContentPiece => Boolean(item))
 
@@ -2267,6 +2349,9 @@ export function fetchSubTaskSendListMock(): IntelliSopSubTaskSendRow[] {
       cancelledAt: cancelledAt || undefined,
       updatedAt,
       updater,
+      updaterDept:
+        runs.map((r) => (r as { updaterDept?: string }).updaterDept || '').find((v) => v) ||
+        '销售四部三组一小组',
       sendContents: sendContentsForTaskReport(runs, tpl),
       contentConfirmStatus,
       status: aggStatus,

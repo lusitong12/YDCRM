@@ -35,6 +35,13 @@ const CRM_GROUPS: HubLinkGroup[] = [
         description: '销售人工待办进度统计',
         kind: 'route',
         target: '/new-workbench/sop-supervise'
+      },
+      {
+        id: 'sop-wecom-notify',
+        title: '企微通知',
+        description: '素材变更 + 内容审核企微卡片 / CRM弹窗示意',
+        kind: 'route',
+        target: '/sop-task-supervise/wecom/notify'
       }
     ]
   },

@@ -132,7 +132,12 @@
         />
       </div>
     </ElCard>
-    <SendContentDialog v-model="contentVisible" :readonly="true" :contents="contentPieces" />
+    <SendContentDialog
+      v-model="contentVisible"
+      :readonly="true"
+      :contents="contentPieces"
+      :allow-download="false"
+    />
   </div>
 </template>
 

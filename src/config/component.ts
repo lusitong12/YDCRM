@@ -45,6 +45,14 @@ export const globalComponentsConfig: GlobalComponentConfig[] = [
       () => import('@/components/Annotation/AnnotationOverlay.vue')
     ),
     enabled: true
+  },
+  {
+    name: 'CRM运行时弹窗提醒',
+    key: 'crm-runtime-notify',
+    component: defineAsyncComponent(
+      () => import('@/components/crm/CrmRuntimeNotifyToaster.vue')
+    ),
+    enabled: true
   }
 ]
 

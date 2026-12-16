@@ -45,18 +45,63 @@
           v-else-if="isMediaKind(item.kind) && readonly"
           :piece="item"
           :show-caption="Boolean(item.name)"
+          :allow-download="allowDownload"
         />
+        <template v-else-if="item.kind === 'image' && !readonly">
+          <p class="ref-hint">可上传多张参考图；AI 据此改图并填入结果图，原参考图保留可手动删除</p>
+          <div class="ref-actions">
+            <ElUpload
+              action="#"
+              :auto-upload="false"
+              :show-file-list="false"
+              accept="image/*"
+              multiple
+              @change="(file) => onRefImageUpload(item, file)"
+            >
+              <ElButton>上传参考图</ElButton>
+            </ElUpload>
+          </div>
+          <div v-if="item.refImages?.length" class="ref-grid">
+            <div
+              v-for="(src, idx) in item.refImages"
+              :key="`${src}-${idx}`"
+              class="ref-item"
+            >
+              <ElImage
+                :src="src"
+                :preview-src-list="item.refImages"
+                :initial-index="idx"
+                preview-teleported
+                fit="contain"
+                class="ref-thumb"
+              />
+              <ElButton link type="danger" @click="removeRefImage(item, idx)">删除</ElButton>
+            </div>
+          </div>
+          <div class="result-block">
+            <span class="prompt-label">结果图</span>
+            <SendContentMediaPreview
+              v-if="item.media"
+              :piece="item"
+              compact
+              :show-caption="false"
+              :allow-download="false"
+            />
+            <div v-else class="empty-media">尚未生成，请上传参考图后根据提示词生成并填入</div>
+          </div>
+        </template>
         <template v-else-if="isMediaKind(item.kind) && !readonly">
           <SendContentMediaPreview
             v-if="item.media"
             :piece="item"
             compact
             :show-caption="false"
+            :allow-download="false"
           />
           <div v-else class="empty-media">请上传媒体文件</div>
         </template>
 
-        <div v-if="!readonly && canReplace(item.kind)" class="actions">
+        <div v-if="!readonly && canReplace(item.kind) && item.kind !== 'image'" class="actions">
           <ElButton v-if="canDelete(item.kind) && item.media" @click="removeMedia(item)"
             >删除媒体</ElButton
           >
@@ -90,7 +135,7 @@
           <div class="actions">
             <ElButton :loading="polishId === item.id" @click="polish(item)">润色提示词</ElButton>
             <ElButton type="primary" :loading="generateId === item.id" @click="generate(item)">
-              一键生成并填入
+              {{ item.kind === 'image' ? '根据参考图生成并填入' : '一键生成并填入' }}
             </ElButton>
             <ElButton :disabled="!undoOf(item.id).length" @click="rollback(item)"
               >回退上一步</ElButton
@@ -150,11 +195,16 @@
 
   defineOptions({ name: 'SendContentDialog' })
 
-  const props = defineProps<{
-    modelValue: boolean
-    readonly: boolean
-    contents: SopSendContentPiece[]
-  }>()
+  const props = withDefaults(
+    defineProps<{
+      modelValue: boolean
+      readonly: boolean
+      contents: SopSendContentPiece[]
+      /** 只读查看时是否允许下载素材（待审核/报表默认否） */
+      allowDownload?: boolean
+    }>(),
+    { allowDownload: true }
+  )
 
   const emit = defineEmits<{
     'update:modelValue': [boolean]
@@ -213,9 +263,13 @@
         return
       }
       sessionBlobs.clear()
-      local.value = props.contents
-        .filter((item) => item.kind !== 'voice')
-        .map((item) => normalizeSendContentPiece({ ...item }))
+      local.value = props.contents.map((item) => {
+        const row = normalizeSendContentPiece({ ...item })
+        if (row.kind === 'image' && !row.refImages?.length && row.media) {
+          row.refImages = [row.media]
+        }
+        return row
+      })
       undoMap.value = {}
       void loadPhrases()
     }
@@ -229,7 +283,7 @@
   }
 
   function isMediaKind(kind: SopContentKind) {
-    return kind === 'image' || kind === 'video' || kind === 'file'
+    return kind === 'image' || kind === 'video' || kind === 'file' || kind === 'voice'
   }
 
   function canPrompt(kind: SopContentKind) {
@@ -241,12 +295,13 @@
   }
 
   function canDelete(kind: SopContentKind) {
-    return kind === 'video' || kind === 'file'
+    return kind === 'video' || kind === 'file' || kind === 'voice'
   }
 
   function acceptOf(kind: SopContentKind) {
     if (kind === 'image') return 'image/*'
     if (kind === 'video') return 'video/*'
+    if (kind === 'voice') return 'audio/*,.mp3,.wav,.m4a'
     return '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt'
   }
 
@@ -367,17 +422,54 @@
     return `已按「${prompt}」生成${kindLabel(item.kind)}「${item.name}」的发送说明。`
   }
 
+  function onRefImageUpload(item: SopSendContentPiece, file: UploadFile) {
+    const raw = file.raw
+    if (!raw) return
+    const url = URL.createObjectURL(raw)
+    sessionBlobs.add(url)
+    const refs = [...(item.refImages || []), url]
+    item.refImages = refs
+    if (!item.media) {
+      item.media = url
+      item.name = raw.name
+      item.body = raw.name
+    }
+    ElMessage.success('已添加参考图')
+  }
+
+  function removeRefImage(item: SopSendContentPiece, idx: number) {
+    const refs = [...(item.refImages || [])]
+    const [removed] = refs.splice(idx, 1)
+    if (removed) dropSessionBlob(removed)
+    item.refImages = refs
+  }
+
   async function generate(item: SopSendContentPiece) {
     const prompt = item.prompt.trim()
     if (!prompt) {
       ElMessage.warning('请先输入或润色修改提示词')
       return
     }
+    if (item.kind === 'image' && !item.refImages?.length) {
+      ElMessage.warning('请先上传至少一张参考图')
+      return
+    }
     generateId.value = item.id
     pushUndo(item)
     item.body = generatedBody(item, prompt)
+    if (item.kind === 'image') {
+      // 结果图写入 media，参考图列表保留
+      item.media = item.refImages?.[0]
+        ? `${item.refImages[0]}${item.refImages[0].includes('?') ? '&' : '?'}ai=1`
+        : '/sop-materials/schedule-poster.svg?ai=1'
+      item.name = item.name || 'AI改图结果'
+      ElMessage.success(
+        `已根据 ${item.refImages?.length || 0} 张参考图生成并填入，原参考图仍保留`
+      )
+    } else {
+      ElMessage.success('已生成，可点回退撤销')
+    }
     generateId.value = ''
-    ElMessage.success('已生成，可点回退撤销')
   }
 
   function rollback(item: SopSendContentPiece) {

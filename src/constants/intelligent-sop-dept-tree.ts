@@ -89,3 +89,118 @@ export function deptNamesFromTreeIds(ids: string[]) {
     .map((id) => deptLabelById(id) || id)
     .join('、')
 }
+
+/** 部门自身及全部下级 id（含自身） */
+export function deptSelfAndDescendantIds(rootId: string): string[] {
+  const result: string[] = []
+  function findNode(nodes: RuleDeptNode[]): RuleDeptNode | null {
+    for (const n of nodes) {
+      if (String(n.id) === rootId) return n
+      if (n.children?.length) {
+        const hit = findNode(n.children)
+        if (hit) return hit
+      }
+    }
+    return null
+  }
+  function collect(n: RuleDeptNode) {
+    result.push(String(n.id))
+    n.children?.forEach(collect)
+  }
+  const root = findNode(INTELLI_SOP_DEPT_TREE)
+  if (root) collect(root)
+  else if (deptIdSet.has(rootId)) result.push(rootId)
+  return result.length ? result : normalizeIntelliSopDeptIds([rootId])
+}
+
+const parentIdByChild = new Map<string, string | null>()
+function indexParentMap(nodes: RuleDeptNode[], parentId: string | null = null) {
+  nodes.forEach((n) => {
+    parentIdByChild.set(String(n.id), parentId)
+    if (n.children?.length) indexParentMap(n.children, String(n.id))
+  })
+}
+indexParentMap(INTELLI_SOP_DEPT_TREE)
+
+function findParentId(id: string) {
+  return parentIdByChild.get(id) ?? null
+}
+
+/** 多部门中的「最高部门」：组织树上最靠近根（祖先链最短） */
+export function highestOwnerDeptId(deptIds: string[] | undefined): string {
+  const ids = normalizeIntelliSopDeptIds(deptIds)
+  if (!ids.length) return 'dept-biz1'
+  let best = ids[0]
+  let bestDepth = Number.POSITIVE_INFINITY
+  for (const id of ids) {
+    let depth = 0
+    let cur: string | null = id
+    const guard = new Set<string>()
+    while (cur && !guard.has(cur)) {
+      guard.add(cur)
+      depth += 1
+      cur = findParentId(cur)
+    }
+    if (depth < bestDepth) {
+      bestDepth = depth
+      best = id
+    }
+  }
+  return best
+}
+
+/** 祖先链（含自身），根在前 */
+export function deptAncestorChain(deptId: string): string[] {
+  const chain: string[] = []
+  let cur: string | null = deptId
+  const guard = new Set<string>()
+  while (cur && !guard.has(cur)) {
+    guard.add(cur)
+    chain.unshift(cur)
+    cur = findParentId(cur)
+  }
+  return chain
+}
+
+/**
+ * 覆盖根压缩：若已选上级，去掉其下级 id。
+ * 存上级即可覆盖「当前及以后新增」的下级部门。
+ */
+export function compressDeptCoverageRoots(deptIds: string[] | undefined): string[] {
+  const ids = normalizeIntelliSopDeptIds(deptIds)
+  if (!ids.length) return []
+  const set = new Set(ids)
+  return ids.filter((id) => {
+    const ancestors = deptAncestorChain(id).filter((a) => a !== id)
+    return !ancestors.some((a) => set.has(a))
+  })
+}
+
+/** 覆盖根展开为树勾选用的 id（自身+全部下级） */
+export function expandDeptCoverageForTree(deptIds: string[] | undefined): string[] {
+  const roots = compressDeptCoverageRoots(deptIds)
+  const out = new Set<string>()
+  roots.forEach((id) => {
+    deptSelfAndDescendantIds(id).forEach((x) => out.add(x))
+  })
+  return [...out]
+}
+
+/** target 是否落在任一覆盖根之下（含根自身） */
+export function isDeptCoveredByRoots(targetDeptId: string, coverageRoots: string[] | undefined) {
+  const roots = compressDeptCoverageRoots(coverageRoots)
+  if (!roots.length) return false
+  const chain = deptAncestorChain(targetDeptId)
+  return roots.some((root) => chain.includes(root))
+}
+
+/** 列表筛选：覆盖根与筛选项是否有交集（含上下级覆盖） */
+export function deptCoverageIntersects(coverageRoots: string[] | undefined, filterIds: string[]) {
+  if (!filterIds.length) return true
+  const roots = compressDeptCoverageRoots(coverageRoots)
+  if (!roots.length) return false
+  return filterIds.some(
+    (fid) =>
+      isDeptCoveredByRoots(fid, roots) || roots.some((root) => isDeptCoveredByRoots(root, [fid]))
+  )
+}

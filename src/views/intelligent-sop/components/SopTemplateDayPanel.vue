@@ -2,7 +2,9 @@
   <div class="task-day-panel">
     <div class="task-day-panel__head">
       <span class="task-day-panel__title">任务日</span>
-      <ElButton type="primary" plain size="small" @click="openCreate">+ 新增任务日</ElButton>
+      <ElButton v-if="!readonly" type="primary" plain size="small" @click="openCreate"
+        >+ 新增任务日</ElButton
+      >
     </div>
     <div
       v-for="day in days"
@@ -15,7 +17,7 @@
         <span class="day-item__label">{{ dayDisplayName(day) }}</span>
         <span class="day-item__sub">{{ dayLabel(day) }}</span>
       </div>
-      <div class="day-item__actions" @click.stop>
+      <div v-if="!readonly" class="day-item__actions" @click.stop>
         <ElButton link type="primary" size="small" @click="openEditDay(day.dayIndex)"
           >编辑</ElButton
         >
@@ -72,8 +74,10 @@
       scope: Pick<SopTemplateScope, 'courseType' | 'termType' | 'termTypes'>
       /** 标签触发时新增/编辑任务日仅显示开始执行时间 */
       restrictToPlanStart?: boolean
+      /** 查看模式：不可增删改任务日 */
+      readonly?: boolean
     }>(),
-    { restrictToPlanStart: false }
+    { restrictToPlanStart: false, readonly: false }
   )
 
   const emit = defineEmits<{

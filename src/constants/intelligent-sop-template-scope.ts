@@ -1,7 +1,12 @@
 import { deptNamesByIds } from '@/constants/intelligent-sop-material-depts'
 import { normalizeIntelliSopDeptIds } from '@/constants/intelligent-sop-dept-tree'
 import { isCampCourseType } from '@/constants/intelligent-sop-plan-start'
-import type { SopTemplateScope, SopTermScopeMode } from '@/types/intelligent-sop'
+import {
+  formatStaffLabels,
+  staffByIds,
+  type IntelliSopStaff
+} from '@/constants/intelligent-sop-staff'
+import type { SopTemplateScope, SopTemplateScopeEmployee, SopTermScopeMode } from '@/types/intelligent-sop'
 
 /** 与作业规则/引擎 SOP 对齐 */
 export const SOP_TEMPLATE_COURSE_TYPES = ['训练营', '实战掘金', '策略解盘', '量化掘金'] as const
@@ -36,21 +41,44 @@ export function normalizeScopeTermTypes(
     .split(/[、,，]/)
     .map((s) => s.trim())
     .filter((t) => allowed.includes(t))
-  let types = fromArr.length ? fromArr : fromStr
+  let types = [...new Set(fromArr.length ? fromArr : fromStr)]
   if (!types.length && allowed[0]) types = [allowed[0]]
-  if (!isCampCourseType(courseType)) types = types.slice(0, 1)
-  return [...new Set(types)]
+  if (!isCampCourseType(courseType)) {
+    types = types.slice(0, 1)
+  } else if (types.length > 1) {
+    // 训练营仅允许「全部」或单选一项；脏多选数据收敛为首项（全选则保留）
+    const isAll = allowed.length > 0 && allowed.every((t) => types.includes(t))
+    if (!isAll) types = [types[0]]
+  }
+  return types
+}
+
+function toScopeEmployees(staffRows: IntelliSopStaff[]): SopTemplateScopeEmployee[] {
+  return staffRows.map((s) => ({
+    id: s.id,
+    name: s.name,
+    deptId: s.deptId,
+    deptName: s.deptName
+  }))
 }
 
 export function defaultTemplateScope(): SopTemplateScope {
   const termTypes = ['社群期']
+  const employeeIds = ['staff-01', 'staff-02']
+  const employees = toScopeEmployees(staffByIds(employeeIds))
+  const deptIds = normalizeIntelliSopDeptIds(employees.map((e) => e.deptId))
   return {
     courseType: '训练营',
     termType: formatTermTypesLabel(termTypes),
     termTypes,
     termScopeMode: 'all',
     termIds: [],
-    deptIds: ['dept-biz1']
+    deptIds,
+    deptNames: deptNamesByIds(deptIds),
+    employeeIds,
+    employeeLabels: formatStaffLabels(employeeIds),
+    employees,
+    employeeGender: ''
   }
 }
 
@@ -63,9 +91,20 @@ export function normalizeTemplateScope(
     termTypes: scope.termTypes || []
   })
   const termType = formatTermTypesLabel(termTypes)
-  const deptIds = normalizeIntelliSopDeptIds(scope.deptIds)
   const termScopeMode: SopTermScopeMode = scope.termScopeMode === 'specified' ? 'specified' : 'all'
   const termIds = termScopeMode === 'specified' && scope.termIds?.length ? [...scope.termIds] : []
+
+  let employeeIds = [...(scope.employeeIds || [])]
+  if (!employeeIds.length && scope.employees?.length) {
+    employeeIds = scope.employees.map((e) => e.id)
+  }
+  const staffRows = staffByIds(employeeIds)
+  const employees = toScopeEmployees(staffRows)
+  employeeIds = employees.map((e) => e.id)
+  const deptIds = employees.length
+    ? normalizeIntelliSopDeptIds(employees.map((e) => e.deptId))
+    : normalizeIntelliSopDeptIds(scope.deptIds)
+
   return {
     courseType,
     termType,
@@ -74,7 +113,11 @@ export function normalizeTemplateScope(
     termIds,
     deptIds,
     termScopeLabel: formatTermScopeLabel(termScopeMode, termIds),
-    deptNames: deptNamesByIds(deptIds)
+    deptNames: deptNamesByIds(deptIds),
+    employeeIds,
+    employeeLabels: formatStaffLabels(employeeIds),
+    employees,
+    employeeGender: scope.employeeGender || ''
   }
 }
 
@@ -89,7 +132,8 @@ export function formatTermScopeLabel(mode: SopTermScopeMode, termIds: string[]) 
 
 export function formatTemplateScopeSummary(scope: SopTemplateScope) {
   const n = normalizeTemplateScope(scope)
-  return `${n.courseType} · ${n.termType} · ${n.deptNames}`
+  const staff = n.employeeLabels || n.deptNames || '—'
+  return `${n.courseType} · ${n.termType} · ${staff}`
 }
 
 /** 期次名称是否命中已选期型（多选任一即可） */

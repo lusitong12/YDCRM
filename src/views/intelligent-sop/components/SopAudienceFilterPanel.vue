@@ -1,9 +1,15 @@
 <template>
-  <div class="audience-panel">
-    <ElSegmented v-model="config.selectMode" :options="selectModeOptions" block class="mode-seg" />
+  <div class="audience-panel" :class="{ 'audience-panel--readonly': readonly }">
+    <ElSegmented
+      v-model="config.selectMode"
+      :options="selectModeOptions"
+      block
+      class="mode-seg"
+      :disabled="readonly"
+    />
 
     <div v-if="config.selectMode === 'condition'" class="condition-block">
-      <div class="condition-actions">
+      <div v-if="!readonly" class="condition-actions">
         <ElButton type="primary" @click="openDialog">配置客户条件</ElButton>
         <ElButton v-if="summaryText" @click="openDialog">编辑</ElButton>
       </div>
@@ -12,11 +18,14 @@
           <p class="echo-label">已设条件</p>
           <p class="echo-text">{{ summaryText }}</p>
         </template>
-        <p v-else class="echo-empty">尚未配置条件，请点击「配置客户条件」</p>
+        <p v-else class="echo-empty">
+          {{ readonly ? '尚未配置条件' : '尚未配置条件，请点击「配置客户条件」' }}
+        </p>
       </div>
     </div>
 
     <SopAudienceConditionDialog
+      v-if="!readonly"
       v-model="dialogVisible"
       :groups="config.conditionGroups"
       @confirm="onConfirm"
@@ -40,6 +49,14 @@
   import SopAudienceConditionDialog from './SopAudienceConditionDialog.vue'
 
   const config = defineModel<SopAudienceConfig>('config', { required: true })
+
+  const props = withDefaults(
+    defineProps<{
+      /** 查看 SOP：只读展示，隐藏配置/编辑按钮 */
+      readonly?: boolean
+    }>(),
+    { readonly: false }
+  )
 
   const emit = defineEmits<{
     summaryChange: [summary: string]
@@ -70,6 +87,7 @@
   }
 
   function openDialog() {
+    if (props.readonly) return
     if (!config.value.conditionGroups?.length) {
       config.value.conditionGroups = ensureConditionGroups(config.value)
     }
@@ -146,5 +164,11 @@
     margin: 0;
     font-size: 13px;
     color: var(--el-text-color-secondary);
+  }
+
+  .audience-panel--readonly {
+    .mode-seg {
+      pointer-events: none;
+    }
   }
 </style>

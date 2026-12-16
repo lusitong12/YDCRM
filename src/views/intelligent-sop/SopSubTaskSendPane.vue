@@ -87,6 +87,7 @@
         <ElButton type="danger" plain :disabled="!selected.length" @click="batchCancel">
           批量取消发送
         </ElButton>
+        <ElButton :disabled="!filtered.length" @click="onExport">导出</ElButton>
         <span v-if="selected.length" class="picked">已选 {{ selected.length }} 条</span>
       </div>
       <ElTable
@@ -154,6 +155,9 @@
         <ElTableColumn label="更新人" width="100" show-overflow-tooltip>
           <template #default="{ row }">{{ row.updater || '—' }}</template>
         </ElTableColumn>
+        <ElTableColumn label="更新部门" min-width="120" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.updaterDept || '—' }}</template>
+        </ElTableColumn>
         <ElTableColumn label="操作" width="140" fixed="right">
           <template #default="{ row }">
             <ElButton
@@ -183,6 +187,7 @@
       v-model="contentVisible"
       :readonly="contentReadonly"
       :contents="contentPieces"
+      :allow-download="false"
       @confirm="confirmReview"
     />
   </div>
@@ -224,6 +229,8 @@
     ensureSendContentsWithMedia,
     normalizeSendContentPiece
   } from '@/utils/intelligent-sop-send-content'
+  import { useCrmRuntimeNotifyStore } from '@/store/modules/crm-runtime-notify'
+  import { exportSopReportSheet, sopExportStamp } from '@/utils/intelligent-sop-export-sheet'
   import { useClientPagination } from './composables/use-client-pagination'
   import SendContentDialog from './components/SendContentDialog.vue'
   import SopTextEllipsis from './components/SopTextEllipsis.vue'
@@ -231,6 +238,8 @@
   defineOptions({ name: 'SopSubTaskSendPane' })
 
   const router = useRouter()
+  const crmNotifyStore = useCrmRuntimeNotifyStore()
+  const AUDIT_NUDGE_KEY = 'crm-notify-content-audit-nudged'
   const loading = ref(false)
   const list = ref<IntelliSopSubTaskSendRow[]>([])
   const selected = ref<IntelliSopSubTaskSendRow[]>([])
@@ -326,9 +335,27 @@
       const res = await fetchIntelliSopSubTaskSendList()
       list.value = res.data
       selected.value = []
+      nudgePendingAuditOnce(res.data || [])
     } finally {
       loading.value = false
     }
+  }
+
+  /** 进入待审核发送且存在待办时，会话内弹一次 CRM 右下角提醒 */
+  function nudgePendingAuditOnce(rows: IntelliSopSubTaskSendRow[]) {
+    if (sessionStorage.getItem(AUDIT_NUDGE_KEY) === '1') return
+    const pending = rows.find((r) => sopReviewListStatus(r) === 'pending')
+    if (!pending) return
+    sessionStorage.setItem(AUDIT_NUDGE_KEY, '1')
+    crmNotifyStore.push({
+      kind: 'content_audit',
+      body: `今天 「${pending.taskName || 'SOP任务'}」待审核发送内容，请尽快完成内容审核，避免延误触达。`,
+      metaLines: [
+        pending.termName ? `期次：${pending.termName}` : `任务ID：${pending.id}`,
+        '审核状态：待审核'
+      ],
+      detailPath: '/intelligent-sop/review-send'
+    })
   }
 
   function openContent(row: IntelliSopSubTaskSendRow) {
@@ -399,6 +426,33 @@
         runIds: runIds.join(',')
       }
     })
+  }
+
+  function onExport() {
+    if (!filtered.value.length) {
+      ElMessage.warning('暂无数据可导出')
+      return
+    }
+    const rows = filtered.value.map((row) => ({
+      任务日期: row.serviceDate || '',
+      任务名称: row.taskName || '',
+      审核状态: sopReviewListStatusLabel(row),
+      发送状态: sopSendOutcomeLabelForReviewList(row),
+      是否逾期: sopOverdueStatusLabel(row),
+      目标客户数: row.targetTotal ?? '',
+      成功客户数: row.successCount ?? '',
+      失败客户数: row.failCount ?? '',
+      期次名称: formatTermNames(row),
+      SOP模板: row.templateName || '',
+      适用部门: formatDeptNamesDisplay(row.deptNameList || row.deptNames),
+      计划发送时间: row.scheduledAt || '',
+      审核时间: row.reviewedAt || '',
+      实际执行时间: row.executedAt || '',
+      更新人: row.updater || '',
+      更新部门: row.updaterDept || ''
+    }))
+    exportSopReportSheet(`待审核发布-${sopExportStamp()}.xlsx`, rows, '待审核发布')
+    ElMessage.success('已导出 Excel')
   }
 
   defineExpose({ load })

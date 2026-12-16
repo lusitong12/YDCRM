@@ -3,6 +3,18 @@
   --sop-form-label-width: 168px;
 }
 
+.base-form--readonly {
+  pointer-events: none;
+  user-select: text;
+  opacity: 0.92;
+
+  .more-tag,
+  .employee-org-picker .more-tag,
+  .readonly-tags {
+    pointer-events: auto;
+  }
+}
+
 .base-form--stacked {
   max-width: 880px;
 
@@ -23,6 +35,55 @@
     width: 100%;
     max-width: 520px;
   }
+}
+
+.employee-scope {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 520px;
+
+  &__dept,
+  &__staff {
+    width: 100%;
+  }
+}
+
+.collapsed-select-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.readonly-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+}
+
+.more-tag {
+  cursor: pointer;
+  min-width: 28px;
+  justify-content: center;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.muted {
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+
+.selected-dialog-list {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.8;
+  max-height: 360px;
+  overflow: auto;
 }
 
 .task-gen-wrap {

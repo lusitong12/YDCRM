@@ -48,9 +48,37 @@
         </div>
         <div v-if="src" class="media-preview__file-actions">
           <ElButton type="primary" link @click="openFile">打开</ElButton>
-          <ElButton link :href="src" download target="_blank" rel="noopener">下载</ElButton>
+          <ElButton
+            v-if="allowDownload"
+            link
+            :href="src"
+            download
+            target="_blank"
+            rel="noopener"
+          >
+            下载
+          </ElButton>
         </div>
         <span v-else class="media-preview__file-missing">暂无文件</span>
+      </div>
+    </template>
+
+    <template v-else-if="piece.kind === 'voice'">
+      <div class="media-preview__voice">
+        <div class="media-preview__file-icon" aria-hidden="true">
+          <ElIcon :size="compact ? 22 : 28"><Microphone /></ElIcon>
+        </div>
+        <div class="media-preview__file-meta">
+          <span class="media-preview__file-name">{{ piece.name || '语音' }}</span>
+          <span v-if="!playableSrc" class="media-preview__file-hint">语音素材（原型示意）</span>
+        </div>
+        <audio
+          v-if="playableSrc"
+          class="media-preview__audio"
+          :src="playableSrc"
+          controls
+          preload="metadata"
+        />
       </div>
     </template>
 
@@ -60,7 +88,7 @@
 
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
-  import { Document, Picture, VideoPlay } from '@element-plus/icons-vue'
+  import { Document, Microphone, Picture, VideoPlay } from '@element-plus/icons-vue'
   import type { SopSendContentPiece } from '@/types/intelligent-sop'
   import { resolveSendPieceMedia } from '@/utils/intelligent-sop-send-content'
 
@@ -71,13 +99,22 @@
       piece: SopSendContentPiece
       compact?: boolean
       showCaption?: boolean
+      /** 待审核/报表查看时禁止下载 */
+      allowDownload?: boolean
     }>(),
-    { compact: false, showCaption: true }
+    { compact: false, showCaption: true, allowDownload: true }
   )
 
   const videoReady = ref(false)
 
   const src = computed(() => resolveSendPieceMedia(props.piece))
+
+  /** mock:// 语音无真实文件，不挂 audio，避免空白控件 */
+  const playableSrc = computed(() => {
+    const url = src.value
+    if (!url || url.startsWith('mock://')) return ''
+    return url
+  })
 
   const fileHint = computed(() => {
     const name = props.piece.name || ''

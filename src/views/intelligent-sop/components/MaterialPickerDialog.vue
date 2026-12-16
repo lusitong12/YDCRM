@@ -23,6 +23,13 @@
         </ul>
       </aside>
       <section class="main">
+        <ElAlert
+          class="sync-tip"
+          type="info"
+          :closable="false"
+          show-icon
+          title="引用说明：素材库修改内容不会自动同步到 SOP 模板；若需更新请在模板中对引用素材执行「替换」。"
+        />
         <div class="toolbar">
           <ElRadioGroup
             v-if="!restrictKind"
@@ -35,8 +42,19 @@
             <ElRadioButton value="image">图片</ElRadioButton>
             <ElRadioButton value="video">视频</ElRadioButton>
             <ElRadioButton value="file">文件</ElRadioButton>
+            <ElRadioButton value="voice">语音</ElRadioButton>
           </ElRadioGroup>
           <ElTag v-else size="small" type="info">{{ kindLabel(restrictKind) }}</ElTag>
+          <ElRadioGroup
+            v-if="showGenderFilter"
+            v-model="genderFilter"
+            size="small"
+            class="gender-filter"
+          >
+            <ElRadioButton value="all">全部性别</ElRadioButton>
+            <ElRadioButton value="male">男生</ElRadioButton>
+            <ElRadioButton value="female">女生</ElRadioButton>
+          </ElRadioGroup>
           <ElInput
             v-model="titleKeyword"
             placeholder="请输入素材标题"
@@ -64,6 +82,7 @@
                 />
                 <span v-else-if="row.kind === 'video'" class="sum-icon sum-icon--video">V</span>
                 <span v-else-if="row.kind === 'file'" class="sum-icon sum-icon--file">F</span>
+                <span v-else-if="row.kind === 'voice'" class="sum-icon sum-icon--voice">A</span>
                 <span v-else class="sum-icon">T</span>
                 <span class="sum-text">{{ summaryText(row) }}</span>
               </button>
@@ -74,6 +93,11 @@
               <ElTag size="small" :type="kindTagType(row.kind)">
                 {{ kindLabel(row.kind) }}
               </ElTag>
+            </template>
+          </ElTableColumn>
+          <ElTableColumn v-if="showGenderColumn" label="性别" width="72" align="center">
+            <template #default="{ row }">
+              {{ genderLabel(row.gender) }}
             </template>
           </ElTableColumn>
           <ElTableColumn label="是否审核" width="96" align="center">
@@ -126,9 +150,10 @@
   import type {
     IntelliSopMaterial,
     IntelliSopMaterialGroup,
-    MaterialKind
+    MaterialKind,
+    MaterialVoiceGender
   } from '@/types/intelligent-sop'
-  import { INTELLI_MATERIAL_KIND_LABEL } from '@/types/intelligent-sop'
+  import { INTELLI_MATERIAL_KIND_LABEL, MATERIAL_VOICE_GENDER_LABEL } from '@/types/intelligent-sop'
 
   const props = withDefaults(
     defineProps<{
@@ -151,6 +176,7 @@
   const activeGroupId = ref('')
   const groupKeyword = ref('')
   const typeTab = ref<'all' | MaterialKind>('all')
+  const genderFilter = ref<'all' | MaterialVoiceGender>('all')
   const titleKeyword = ref('')
   const selected = ref<IntelliSopMaterial[]>([])
   const tableRef = ref<InstanceType<typeof ElTable>>()
@@ -164,6 +190,11 @@
   })
 
   const restrictKind = computed(() => props.restrictKind)
+  const viewingVoice = computed(
+    () => props.restrictKind === 'voice' || typeTab.value === 'voice'
+  )
+  const showGenderFilter = computed(() => viewingVoice.value)
+  const showGenderColumn = computed(() => viewingVoice.value || typeTab.value === 'all')
 
   const tableRows = computed(() => {
     let rows = props.materials.filter((m) => m.status !== 'disabled')
@@ -172,6 +203,9 @@
       rows = rows.filter((m) => m.kind === props.restrictKind)
     } else if (typeTab.value !== 'all') {
       rows = rows.filter((m) => m.kind === typeTab.value)
+    }
+    if (viewingVoice.value && genderFilter.value !== 'all') {
+      rows = rows.filter((m) => m.kind === 'voice' && m.gender === genderFilter.value)
     }
     const kw = titleKeyword.value.trim()
     if (kw) rows = rows.filter((m) => (m.title || m.name).includes(kw))
@@ -186,13 +220,23 @@
     if (kind === 'text') return 'primary'
     if (kind === 'image') return 'success'
     if (kind === 'video') return 'warning'
+    if (kind === 'voice') return 'danger'
     return 'info'
+  }
+
+  function genderLabel(gender?: MaterialVoiceGender) {
+    if (!gender) return '—'
+    return MATERIAL_VOICE_GENDER_LABEL[gender]
   }
 
   function summaryText(row: IntelliSopMaterial) {
     if (row.kind === 'image') return row.content.split('/').pop() || row.content
-    if (row.kind === 'video' || row.kind === 'file') {
-      return row.content.split('/').pop() || row.title
+    if (row.kind === 'video' || row.kind === 'file' || row.kind === 'voice') {
+      const name = row.content.split('/').pop() || row.title
+      if (row.kind === 'voice' && row.gender) {
+        return `${name}（${MATERIAL_VOICE_GENDER_LABEL[row.gender]}）`
+      }
+      return name
     }
     const line = row.content.split('\n').find((l) => l.startsWith('【正文】')) || row.content
     return line.length > 72 ? `${line.slice(0, 72)}…` : line
@@ -226,6 +270,7 @@
   }
 
   function onTypeTabChange() {
+    genderFilter.value = 'all'
     selected.value = []
     tableRef.value?.clearSelection()
   }
@@ -360,6 +405,10 @@
       color: var(--el-info-color, var(--el-color-info));
       background: var(--el-color-info-light-9);
     }
+  }
+
+  .sync-tip {
+    margin-bottom: 10px;
   }
 
   .sum-text {

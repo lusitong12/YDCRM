@@ -473,7 +473,8 @@
       "title": "To-do Task Supervise",
       "team": "Team",
       "staff": "Staff",
-      "task": "Tasks"
+      "task": "Tasks",
+      "wecomNotify": "WeCom Notify"
     },
     "wecomPrototype": {
       "title": "Prototype",

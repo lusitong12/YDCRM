@@ -8,7 +8,8 @@ import type {
 const DEMO_MEDIA_FALLBACK: Partial<Record<SopContentKind, string>> = {
   image: '/sop-materials/schedule-poster.svg',
   video: '/sop-materials/idea-class.webm',
-  file: '/sop-materials/product.pdf'
+  file: '/sop-materials/product.pdf',
+  voice: 'mock://voice/demo.mp3'
 }
 
 export function isSendPieceMediaPath(value: string) {
@@ -24,17 +25,19 @@ export function isSendPieceMediaPath(value: string) {
 
 /** 发送内容块可播放/可打开的媒体地址 */
 export function resolveSendPieceMedia(piece: Pick<SopSendContentPiece, 'kind' | 'media' | 'body'>) {
-  if (piece.kind === 'text' || piece.kind === 'voice') return ''
+  if (piece.kind === 'text') return ''
   const direct = (piece.media || '').trim()
   if (direct) {
     if (direct.startsWith('mock://')) {
-      return DEMO_MEDIA_FALLBACK[piece.kind] || ''
+      return direct.startsWith('mock://voice/') ? direct : DEMO_MEDIA_FALLBACK[piece.kind] || ''
     }
     return direct
   }
   const body = (piece.body || '').trim()
   if (isSendPieceMediaPath(body)) {
-    if (body.startsWith('mock://')) return DEMO_MEDIA_FALLBACK[piece.kind] || ''
+    if (body.startsWith('mock://')) {
+      return body.startsWith('mock://voice/') ? body : DEMO_MEDIA_FALLBACK[piece.kind] || ''
+    }
     return body
   }
   return DEMO_MEDIA_FALLBACK[piece.kind] || ''
@@ -42,18 +45,19 @@ export function resolveSendPieceMedia(piece: Pick<SopSendContentPiece, 'kind' | 
 
 /** 打开弹窗前补齐媒体地址，便于只读预览 */
 export function normalizeSendContentPiece(item: SopSendContentPiece): SopSendContentPiece {
-  if (item.kind === 'text' || item.kind === 'voice') return { ...item }
+  if (item.kind === 'text') return { ...item }
   const media = resolveSendPieceMedia(item)
   return media ? { ...item, media } : { ...item }
 }
 
 /**
- * 查看/审核弹窗：若仅有文本，补齐图片、视频、文件样例，与任务明细查看一致。
+ * 查看/审核弹窗：若仅有文本（无任何媒体含语音），补齐图片、视频、文件样例。
+ * 已有 image/video/file/voice 时不注入演示数据，避免覆盖真实发送内容。
  */
 export function ensureSendContentsWithMedia(pieces: SopSendContentPiece[]): SopSendContentPiece[] {
   const normalized = pieces.map((item) => normalizeSendContentPiece({ ...item }))
   const hasMedia = normalized.some(
-    (p) => p.kind === 'image' || p.kind === 'video' || p.kind === 'file'
+    (p) => p.kind === 'image' || p.kind === 'video' || p.kind === 'file' || p.kind === 'voice'
   )
   if (hasMedia) return normalized
 
@@ -111,15 +115,17 @@ export function sendPieceFromTemplateContent(
   item: SopTemplateTaskContent,
   order: number
 ): SopSendContentPiece | null {
-  if (item.kind === 'voice' || item.deleted) return null
+  if (item.deleted) return null
   const isText = item.kind === 'text'
   const preview = (item.rawContent ?? item.preview ?? '').trim()
   const media = isText ? '' : resolveSendPieceMedia({ kind: item.kind, media: '', body: preview })
+  const fallbackName =
+    item.kind === 'voice' ? '语音' : isText ? '文本' : '附件'
   return {
     id: item.id || `content-${order}`,
     order,
     kind: item.kind,
-    name: item.materialName || (isText ? '文本' : '附件'),
+    name: item.materialName || fallbackName,
     body: isText ? preview : item.materialName || preview,
     media,
     prompt: '',
@@ -150,14 +156,13 @@ export function sendPieceFromCustom(
   item: SopTemplateTaskContent,
   order: number
 ): SopSendContentPiece | null {
-  if (item.kind === 'voice') return null
   const raw = (item.rawContent ?? item.preview ?? '').trim()
   const isText = item.kind === 'text'
   return {
     id: item.id || `content-${Date.now()}`,
     order,
     kind: item.kind,
-    name: item.materialName || (isText ? '自定义文本' : '未命名'),
+    name: item.materialName || (isText ? '自定义文本' : item.kind === 'voice' ? '自定义语音' : '未命名'),
     body: raw,
     media: isText ? '' : raw,
     prompt: '',

@@ -95,6 +95,10 @@
   import { Expand, Fold, List, RefreshLeft, Search } from '@element-plus/icons-vue'
   import type { ElTree } from 'element-plus'
   import { computed, nextTick, ref, watch } from 'vue'
+  import {
+    compressDeptCoverageRoots,
+    expandDeptCoverageForTree
+  } from '@/constants/intelligent-sop-dept-tree'
   import type { RuleDeptNode } from '@/types/mini-program-ops'
 
   type ValueField = 'id' | 'label'
@@ -109,13 +113,20 @@
       /** 绑定值为节点 id 或 label；模板 scope 用 id，作业规则用 label */
       valueField?: ValueField
       defaultExpandAll?: boolean
+      /**
+       * 覆盖模式（素材归属/可使用）：
+       * 勾选上级→下级全选；取消下级→上级全选取消；
+       * 值只存覆盖根，以后新增下级自动纳入。
+       */
+      coverageMode?: boolean
     }>(),
     {
       disabled: false,
       placeholder: '请选择部门',
       maxTags: 2,
       valueField: 'label',
-      defaultExpandAll: false
+      defaultExpandAll: false,
+      coverageMode: false
     }
   )
 
@@ -138,7 +149,9 @@
   })
 
   const displayItems = computed(() => {
-    const values = props.modelValue || []
+    const raw = props.modelValue || []
+    const values =
+      props.coverageMode && props.valueField === 'id' ? compressDeptCoverageRoots(raw) : raw
     if (props.valueField === 'id') {
       return values.map((id) => ({
         key: id,
@@ -173,17 +186,26 @@
   }
 
   function syncCheckedKeys() {
-    const keys =
-      props.valueField === 'id'
-        ? props.modelValue
-        : props.modelValue
-            .map((label) => labelToId.value.get(label))
-            .filter((id): id is string | number => id !== undefined)
+    let keys: (string | number)[]
+    if (props.valueField === 'id') {
+      keys =
+        props.coverageMode
+          ? expandDeptCoverageForTree(props.modelValue)
+          : props.modelValue || []
+    } else {
+      keys = (props.modelValue || [])
+        .map((label) => labelToId.value.get(label))
+        .filter((id): id is string | number => id !== undefined)
+    }
     treeRef.value?.setCheckedKeys(keys)
   }
 
   function emitValues(values: string[]) {
-    emit('update:modelValue', values)
+    const next =
+      props.coverageMode && props.valueField === 'id'
+        ? compressDeptCoverageRoots(values)
+        : values
+    emit('update:modelValue', next)
   }
 
   function emitFromTree() {
@@ -226,6 +248,10 @@
   }
 
   function isSubtreeSelected(node: RuleDeptNode) {
+    if (props.coverageMode && props.valueField === 'id') {
+      const roots = new Set(compressDeptCoverageRoots(props.modelValue))
+      return roots.has(String(node.id))
+    }
     const selected = new Set(props.modelValue || [])
     const vals = subtreeValues(node)
     return vals.length > 0 && vals.every((v) => selected.has(v))
