@@ -1,90 +1,158 @@
 import type { SopProtoCard } from '@/types/intelligent-sop'
 
+/**
+ * 原型总览 · 主链路（与侧栏四菜单一致）
+ * 素材库 → 触达内容配置 → 待审核发送 → 执行报表
+ */
+export const SOP_FLOW_NODES = [
+  {
+    key: 'materials',
+    label: '素材库',
+    hint: '五类素材·适用部门',
+    route: '/intelligent-sop/materials'
+  },
+  {
+    key: 'config',
+    label: '触达内容配置',
+    hint: '私聊SOP·发送设置',
+    route: '/intelligent-sop/sop'
+  },
+  {
+    key: 'review',
+    label: '待审核发送',
+    hint: '经理审核·签发',
+    route: '/intelligent-sop/review-send'
+  },
+  {
+    key: 'report',
+    label: '执行报表',
+    hint: '总览·期次·任务',
+    route: '/intelligent-sop/report'
+  }
+] as const
+
 /** 方案总览页 · 各模块线框示意 */
 export const SOP_PROTO_CARDS: SopProtoCard[] = [
   {
     key: 'materials',
     step: '①',
     title: '素材库',
-    desc: '维护文本/图片素材，支持一句指令改文案、AI 改图（路径 A 直触优先）。',
+    desc: '文本/图片/视频/文件/语音 + 动态文案；适用部门 ACL；引用进 SOP 后生成快照，改库不同步模板。',
     route: '/intelligent-sop/materials',
     layout: 'materials',
     zones: [
-      { label: '分组树 · 训练营 / 互动回复', row: 1, col: 1, rowSpan: 3 },
-      { label: '素材列表 · 标题 / 类型 / 更新时间', row: 1, col: 2, colSpan: 2 },
-      { label: '编辑区 · 正文 / 图片预览', row: 2, col: 2 },
-      { label: 'AI · 指令修订 / 改图', row: 2, col: 3 }
+      { label: '分组树', row: 1, col: 1, rowSpan: 3 },
+      { label: 'Tab · 文本/图/视频/文件/语音/动态文案', row: 1, col: 2, colSpan: 2 },
+      { label: '列表 · 标题/适用部门/是否审核', row: 2, col: 2, colSpan: 2 },
+      { label: '编辑 · 多图参考 + AI 改图填入', row: 3, col: 2, colSpan: 2 }
     ]
   },
   {
-    key: 'scene',
+    key: 'config',
     step: '②',
     title: '触达内容配置',
-    desc: 'Tab：SOP 模板 / SOP 实例（含启停）；计划开始自动建班实例，提醒时刻自动挂子任务。',
+    desc: 'Tab：私聊 SOP 模板 / 发送设置。模板编排天数与子任务；引用素材快照；适用员工组织树；期次+课程范围。',
     route: '/intelligent-sop/sop',
     layout: 'scene',
     zones: [
-      { label: '模板列表 · 天数 / 子任务数', row: 1, col: 1, colSpan: 2, rowSpan: 2 },
-      { label: '编排页 · 左侧天数', row: 1, col: 3 },
-      { label: '任务卡 · 时刻 + 素材', row: 2, col: 3 }
+      { label: '模板列表 · 启停/编排', row: 1, col: 1, colSpan: 2 },
+      { label: '发送设置 · 间隔/时段', row: 1, col: 3 },
+      { label: '编排 · 基本信息+天数任务', row: 2, col: 1, colSpan: 2 },
+      { label: '子任务 · 引用素材(需审核标签)', row: 2, col: 3 }
     ]
   },
   {
-    key: 'instance',
+    key: 'review',
     step: '③',
-    title: 'SOP实例',
-    desc: '挂在触达内容配置下：启用/禁用实例，列表看任务进度；详情按子任务下钻。',
-    route: '/intelligent-sop/sop?tab=instances',
-    layout: 'instance',
-    zones: [
-      { label: '实例列表 · 启停 / 总任务 / 进度', row: 1, col: 1, colSpan: 3 },
-      { label: '详情 · 子任务行', row: 2, col: 1 },
-      { label: '内容预览时间轴', row: 2, col: 2 },
-      { label: '客户发送明细', row: 2, col: 3 }
-    ]
-  },
-  {
-    key: 'send',
-    step: '④',
-    title: '发送消息任务',
-    desc: '提醒时刻进入待办；审核草稿、一句指令修改、确认发送至标签客群。',
-    route: '/intelligent-sop/execution',
+    title: '待审核发送',
+    desc: '按「SOP模板+子任务」聚合（可跨期次）；需审核才进列表；审核/查看发送内容（禁下载）；客户明细下钻。',
+    route: '/intelligent-sop/review-send',
     layout: 'send',
     zones: [
-      { label: '待审列表 · 状态 / 预生成 / 提醒', row: 1, col: 1, colSpan: 2 },
-      { label: '审核弹窗 · 文案+合规锁定区+图', row: 1, col: 3, rowSpan: 2 },
-      { label: 'Tab · 手动圈选补发', row: 2, col: 1, colSpan: 2 }
+      { label: '筛选 · 审核/发送/逾期/部门', row: 1, col: 1, colSpan: 3 },
+      { label: '聚合列表 · 更新人/更新部门', row: 2, col: 1, colSpan: 2 },
+      { label: '发送内容弹窗 · 多图AI/只读', row: 2, col: 3, rowSpan: 2 }
     ]
   },
   {
     key: 'report',
-    step: '⑤',
+    step: '④',
     title: '执行报表',
-    desc: '执行总览（今日/昨日/近7天/自定义 + 期次同实例页）+ 任务明细（同详情字段，可看客户发送）。',
+    desc: '执行总览 / 期次维度（期次+SOP 唯一行）/ 任务明细；查看发送内容禁下载；可导出。',
     route: '/intelligent-sop/report',
     layout: 'report',
     zones: [
-      { label: 'Tab · 执行总览 / 任务明细', row: 1, col: 1, colSpan: 3 },
-      { label: '指标卡 · 日期快捷筛选', row: 2, col: 1, colSpan: 2 },
-      { label: '任务表 · 客户发送情况', row: 2, col: 3, rowSpan: 2 }
+      { label: 'Tab · 总览 / 期次 / 任务明细', row: 1, col: 1, colSpan: 3 },
+      { label: '期次行 · 同期待次多SOP多行', row: 2, col: 1, colSpan: 2 },
+      { label: '任务明细 · 客户发送情况', row: 2, col: 3, rowSpan: 2 }
     ]
   }
 ]
 
-export const SOP_FLOW_NODES = [
-  { key: 'materials', label: '素材库', hint: '维护图文', route: '/intelligent-sop/materials' },
+/** 总览页 · 分层职责（产品对象） */
+export const SOP_OVERVIEW_LAYER_ROWS = [
   {
-    key: 'template',
-    label: '触达内容配置',
-    hint: '模板+实例启停',
-    route: '/intelligent-sop/sop'
+    layer: '素材层',
+    object: '素材库条目',
+    stability: '可迭代',
+    who: '运营',
+    manager: '只读引用'
   },
   {
-    key: 'draft',
-    label: 'SOP实例',
-    hint: '启停管理',
-    route: '/intelligent-sop/sop?tab=instances'
+    layer: '配置层',
+    object: '私聊 SOP 模板',
+    stability: '相对稳定',
+    who: '运营/管理员',
+    manager: '不编排'
   },
-  { key: 'send', label: '发送消息任务', hint: '经理签发', route: '/intelligent-sop/execution' },
-  { key: 'report', label: '执行报表', hint: '总览+任务明细', route: '/intelligent-sop/report' }
+  {
+    layer: '执行层',
+    object: '期次实例 + 子任务 run',
+    stability: '按日变化',
+    who: '系统生成',
+    manager: '审核签发'
+  },
+  {
+    layer: '复盘层',
+    object: '执行报表',
+    stability: '只读统计',
+    who: '系统汇总',
+    manager: '查看导出'
+  }
+] as const
+
+/** 总览页 · 关键业务口径卡片 */
+export const SOP_OVERVIEW_RULE_CARDS = [
+  {
+    title: '素材 ↔ SOP（快照）',
+    items: [
+      '模板引用素材时写入快照；改素材库不回写已引用 SOP',
+      '模板内「替换」时可提示：同素材是否同步全部替换',
+      '列表不再展示「当前有效引用 SOP」，删除不受引用拦截'
+    ]
+  },
+  {
+    title: '双时刻与审核',
+    items: [
+      '内容生成提醒：产出待审草稿并提醒角色',
+      '计划发送时间：触达客户；建议生成 ≤ 发送',
+      '素材/内容「需审核」才进待审核发送；无需审核可到点直发'
+    ]
+  },
+  {
+    title: '审核 / 发送 / 逾期',
+    items: [
+      '审核：待审核 / 已审核 / 无需审核 / 已取消',
+      '发送：待审一律「未发送」；另有已发送/部分/失败/取消',
+      '逾期：相对计划发送；待审按未执行判断；已取消不计'
+    ]
+  },
+  {
+    title: '适用范围与报表',
+    items: [
+      '模板：课程/期型/期次 + 组织树适用员工（可选性别）',
+      '期次维度统计键：期次 + SOP（同期待次多 SOP 多行）',
+      '适用部门按客户负责销售所属；报表可筛部门'
+    ]
+  }
 ] as const
