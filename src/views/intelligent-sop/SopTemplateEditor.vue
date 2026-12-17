@@ -75,6 +75,7 @@
       :groups="materialGroups"
       :single="Boolean(replaceTarget)"
       @picked="onMaterialsPicked"
+      @pick="onSingleMaterialPicked"
     />
   </div>
 </template>
@@ -337,6 +338,11 @@
     })
   }
 
+  /** 替换模式（single）下选择器触发 pick（单个素材），统一转成数组复用替换逻辑 */
+  function onSingleMaterialPicked(mat: IntelliSopMaterial) {
+    onMaterialsPicked([mat])
+  }
+
   async function onMaterialsPicked(items: IntelliSopMaterial[]) {
     const mat = items[0]
     if (!mat) return
@@ -404,6 +410,22 @@
     if (skipped > 0) ElMessage.info('已跳过本任务中已存在的素材')
   }
 
+  /** 原型演示：新建模板预置两个任务和一处「同一素材被引用 2 次」的场景，便于演示同素材替换弹窗 */
+  function seedReplaceDemo(template: IntelliSopTemplate, mats: IntelliSopMaterial[]) {
+    const day = template.days[0]
+    if (!day || !mats.length) return
+    const shared = mats.find((m) => m.id === 'm-text-2') || mats[0]
+    const extra = mats.find((m) => m.id === 'm-img-1') || mats[1] || shared
+    const task1 = createEmptyTask(1, day.dayIndex)
+    task1.name = '理念期·课前催到课'
+    task1.contents = [taskContentFromMaterial(shared)]
+    const task2 = createEmptyTask(2, day.dayIndex)
+    task2.name = '售卖期·行情跟进'
+    task2.contents = [taskContentFromMaterial(shared), taskContentFromMaterial(extra)]
+    day.tasks = [task1, task2]
+    template.taskCount = day.tasks.length
+  }
+
   function cloneTemplateAsNew(source: IntelliSopTemplate): IntelliSopTemplate {
     const cloned = structuredClone(source) as IntelliSopTemplate
     cloned.id = ''
@@ -465,6 +487,7 @@
     if (id === 'new') {
       Object.assign(form, emptyTemplate())
       form.scope = reactive(defaultTemplateScope())
+      seedReplaceDemo(form, materials.value)
       await nextTick()
       basicInfoRef.value?.normalizePlanStart()
       basicInfoRef.value?.applyScopeNormalize()
