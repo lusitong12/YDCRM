@@ -2,9 +2,9 @@
   <ElCard shadow="never" class="camp-board">
     <template #header>
       <div class="head">
-        <span>样板场景 · 量化训练营朋友圈运营</span>
-        <ElButton type="primary" link @click="$emit('openScene')">打开 SOP 模板·场景</ElButton>
-        <ElButton type="primary" link @click="$emit('openInstances')">查看全部实例</ElButton>
+        <span>样板场景 · 量化训练营日节奏（示意）</span>
+        <ElButton type="primary" link @click="$emit('openScene')">打开私聊 SOP</ElButton>
+        <ElButton type="primary" link @click="$emit('openInstances')">期次维度报表</ElButton>
       </div>
     </template>
     <ElSegmented v-model="phase" :options="phaseOptions" block class="phase-seg" />
@@ -40,9 +40,9 @@
           <p class="caption">有课日标准日节奏（与规划文档一致）</p>
         </div>
         <ul class="legend">
-          <li>【√】可发条 → 模板实例「启用」</li>
-          <li>17:30 同刻多实例 → 分层 S/A/B/C 或 报价/未报价</li>
-          <li>「互动回复」分组 → 不进定时编排</li>
+          <li>模板启用 + 期次匹配 → 生成执行实例与子任务</li>
+          <li>同刻多任务 → 按客群分层/条件分流触达</li>
+          <li>素材库「互动回复」类 → 偏人工引用，不强制进定时子任务</li>
         </ul>
       </ElCol>
     </ElRow>
