@@ -1,5 +1,18 @@
 <template>
   <div class="crm-list-page">
+    <div v-if="showRegionHeader" class="region-header">
+      <div class="region-title-row">
+        <span class="region-dot" :class="`is-${activeRegion}`" />
+        <span class="region-title">{{ regionTitleText }}</span>
+        <ElTag size="small" :type="activeRegion === 'stock' ? 'info' : 'warning'" effect="plain">
+          {{ regionList.length }} 条
+        </ElTag>
+        <ElTooltip :content="regionHintText" placement="top" :show-after="200">
+          <span class="region-help">口径说明</span>
+        </ElTooltip>
+      </div>
+      <div class="region-hint">{{ regionHintText }}</div>
+    </div>
     <ElCard shadow="never" class="filter-card">
       <ElForm :inline="true" class="filter-form">
         <ElFormItem label="触发条件">
@@ -45,20 +58,6 @@
             />
           </ElSelect>
         </ElFormItem>
-        <ElFormItem label="适用部门">
-          <ElSelect
-            v-model="filters.deptNames"
-            multiple
-            collapse-tags
-            collapse-tags-tooltip
-            clearable
-            placeholder="全部"
-            :teleported="true"
-            style="width: 200px"
-          >
-            <ElOption v-for="d in SOP_EXEC_DEPT_OPTIONS" :key="d" :label="d" :value="d" />
-          </ElSelect>
-        </ElFormItem>
         <ElFormItem>
           <ElButton @click="resetFilters">重置</ElButton>
           <ElButton type="primary" @click="load">查询</ElButton>
@@ -91,13 +90,22 @@
           @selection-change="onSelectionChange"
         >
           <ElTableColumn v-if="manageEnabled" type="selection" width="44" />
-          <ElTableColumn prop="termName" label="期次名称" min-width="180" />
-          <ElTableColumn prop="templateName" label="SOP模板" min-width="160" />
-          <ElTableColumn label="适用部门" min-width="160" show-overflow-tooltip>
+          <ElTableColumn label="期次名称" min-width="200">
             <template #default="{ row }">
-              {{ formatPlanRowDeptDisplay(row) }}
+              <!-- 库存 SOP：期次为「指定期次」集合，逗号分隔，气泡看全部 -->
+              <ElTooltip
+                v-if="activeRegion === 'stock'"
+                :content="formatPlanTermTooltip(row)"
+                placement="top"
+                :show-after="200"
+                popper-class="sop-term-popper"
+              >
+                <span class="term-cell is-stock">{{ formatPlanTermCell(row) }}</span>
+              </ElTooltip>
+              <span v-else class="term-cell">{{ row.termName || '—' }}</span>
             </template>
           </ElTableColumn>
+          <ElTableColumn prop="templateName" label="SOP模板" min-width="160" />
           <ElTableColumn label="触发条件" min-width="200" sortable="custom" prop="startAt">
             <template #default="{ row }">
               <span class="trigger-cell" :title="row.triggerConditionLabel || row.startAt">
@@ -217,20 +225,45 @@
   import { useRouter } from 'vue-router'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { batchUpdateIntelliSopPlanEnabled, fetchIntelliSopPlans } from '@/api/intelligent-sop'
-  import { SOP_EXEC_DEPT_OPTIONS } from '@/constants/intelligent-sop-exec-depts'
-  import type { IntelliSopPlanInstance, SopInstancePhase } from '@/types/intelligent-sop'
-  import { SOP_INSTANCE_PHASE_LABEL } from '@/types/intelligent-sop'
-  import { formatPlanRowDeptDisplay, matchesDeptFilter } from '@/utils/intelligent-sop-dept-filter'
+  import type {
+    IntelliSopPlanInstance,
+    SopInstancePhase,
+    SopReportRegion
+  } from '@/types/intelligent-sop'
+  import {
+    SOP_INSTANCE_PHASE_LABEL,
+    SOP_REPORT_REGION_HINT,
+    SOP_REPORT_REGION_LABEL
+  } from '@/types/intelligent-sop'
+  import {
+    derivePlanReportRegion,
+    formatPlanTermCell,
+    formatPlanTermTooltip
+  } from '@/utils/intelligent-sop-report-region'
+  import { splitDeptNames } from '@/utils/intelligent-sop-dept-filter'
+  import {
+    canOperatePlanByExecDepts,
+    INTELLI_SOP_MOCK_VIEWER
+  } from '@/constants/intelligent-sop-mock-viewer'
   import { exportSopReportSheet, sopExportStamp } from '@/utils/intelligent-sop-export-sheet'
   import { useClientPagination } from './composables/use-client-pagination'
   import SopTextEllipsis from './components/SopTextEllipsis.vue'
 
-  withDefaults(
+  const emit = defineEmits<{
+    /** 列表加载完成，向上抛出全量行（报表据此外显两区条数） */
+    loaded: [rows: IntelliSopPlanInstance[]]
+  }>()
+
+  const props = withDefaults(
     defineProps<{
       /** 触达内容配置：可启停；执行总览嵌入时只读统计 */
       manageEnabled?: boolean
+      /** 报表分区：在期 SOP / 库存 SOP；不传则不分区（触达内容配置页用） */
+      region?: SopReportRegion
+      /** 是否在表格上方显示分区标题与口径说明 */
+      showRegionHeader?: boolean
     }>(),
-    { manageEnabled: true }
+    { manageEnabled: true, region: undefined, showRegionHeader: false }
   )
 
   const router = useRouter()
@@ -241,8 +274,7 @@
     name: '',
     termName: '',
     instancePhase: '' as '' | SopInstancePhase,
-    startRange: null as [string, string] | null,
-    deptNames: [] as string[]
+    startRange: null as [string, string] | null
   })
   const sortState = reactive({
     prop: '',
@@ -261,15 +293,21 @@
         const day = row.startAt.slice(0, 10)
         if (day < from || day > to) return false
       }
-      if (!matchesDeptFilter(row.deptNameList || row.deptNames, filters.deptNames, row.deptScope)) {
-        return false
-      }
       return true
     })
   )
 
+  /** 当前分区内的行：在期 SOP 只留未完期行，库存 SOP 只留已完期行 */
+  const regionList = computed(() =>
+    props.region ? filtered.value.filter((row) => derivePlanReportRegion(row) === props.region) : filtered.value
+  )
+
+  const activeRegion = computed<SopReportRegion>(() => props.region || 'in_progress')
+  const regionTitleText = computed(() => SOP_REPORT_REGION_LABEL[activeRegion.value])
+  const regionHintText = computed(() => SOP_REPORT_REGION_HINT[activeRegion.value])
+
   const displayList = computed(() => {
-    const rows = [...filtered.value]
+    const rows = [...regionList.value]
     const { prop, order } = sortState
     if (!prop || !order) return rows
     const factor = order === 'ascending' ? 1 : -1
@@ -314,12 +352,26 @@
     selectedRows.value = rows
   }
 
+  /** 适用部门（执行组）是否均落在当前人权限范围内 */
+  function canOperateRow(row: IntelliSopPlanInstance) {
+    const groups =
+      row.deptNameList?.length
+        ? row.deptNameList
+        : row.deptScope
+          ? [row.deptScope]
+          : splitDeptNames(row.deptNames)
+    return canOperatePlanByExecDepts(INTELLI_SOP_MOCK_VIEWER, groups)
+  }
+
+  function warnNoPermission() {
+    ElMessage.warning('无操作权限，当前权限低于其适用部门')
+  }
+
   function resetFilters() {
     filters.name = ''
     filters.termName = ''
     filters.instancePhase = ''
     filters.startRange = null
-    filters.deptNames = []
   }
 
   function onExport() {
@@ -328,9 +380,12 @@
       return
     }
     const rows = displayList.value.map((row) => ({
-      期次名称: row.termName || '—',
+      // 库存 SOP 导出全部期次（用顿号拼接，便于 Excel 阅读），在期 SOP 即单期
+      期次名称:
+        activeRegion.value === 'stock'
+          ? row.termNameList?.join('、') || row.termName || '—'
+          : row.termName || '—',
       SOP模板: row.templateName,
-      适用部门: formatPlanRowDeptDisplay(row),
       触发条件: row.triggerConditionLabel || row.startAt || '—',
       执行状态: phaseLabel(row.instancePhase),
       客户条件筛选: row.audienceRule || '—',
@@ -349,7 +404,11 @@
       发送成功客户率: formatPct(row.customerSuccessRate),
       发送失败客户率: formatPct(row.customerFailRate)
     }))
-    exportSopReportSheet(`执行报表-期次维度-${sopExportStamp()}.xlsx`, rows, '期次维度')
+    exportSopReportSheet(
+      `执行报表-${regionTitleText.value}-${sopExportStamp()}.xlsx`,
+      rows,
+      regionTitleText.value
+    )
     ElMessage.success('已导出 Excel')
   }
 
@@ -361,6 +420,10 @@
   async function batchSetEnabled(enabled: boolean) {
     const ids = selectedRows.value.map((r) => r.id)
     if (!ids.length) return
+    if (!selectedRows.value.every((row) => canOperateRow(row))) {
+      warnNoPermission()
+      return
+    }
     const action = enabled ? '启用' : '禁用'
     const tip = enabled
       ? `确定批量启用所选 ${ids.length} 条期次执行？`
@@ -377,6 +440,10 @@
   }
 
   async function onToggleEnabled(row: IntelliSopPlanInstance, enabled: boolean) {
+    if (!canOperateRow(row)) {
+      warnNoPermission()
+      return
+    }
     const action = enabled ? '启用' : '禁用'
     const tip = enabled
       ? `确定启用「${row.templateName}」？`
@@ -396,6 +463,7 @@
     try {
       const plans = await fetchIntelliSopPlans()
       list.value = plans.data
+      emit('loaded', plans.data)
     } finally {
       loading.value = false
     }
@@ -408,7 +476,6 @@
       templateName: row.templateName || ''
     }
     if (row.deptScope) query.dept = row.deptScope
-    else if (filters.deptNames.length) query.dept = filters.deptNames.join(',')
     router.push({ path: '/intelligent-sop/report', query })
   }
 
@@ -462,5 +529,74 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     vertical-align: bottom;
+  }
+
+  .region-header {
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    border-left: 3px solid var(--el-color-primary);
+    border-radius: 4px;
+    background: var(--el-fill-color-lighter);
+  }
+
+  .region-title-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .region-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+
+    &.is-in_progress {
+      background: var(--el-color-warning);
+    }
+
+    &.is-stock {
+      background: var(--el-text-color-secondary);
+    }
+  }
+
+  .region-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  .region-help {
+    font-size: 12px;
+    color: var(--el-color-primary);
+    cursor: help;
+  }
+
+  .region-hint {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--el-text-color-secondary);
+  }
+
+  .term-cell {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+
+    &.is-stock {
+      cursor: help;
+      border-bottom: 1px dashed var(--el-border-color);
+    }
+  }
+</style>
+
+<style lang="scss">
+  .sop-term-popper {
+    max-width: 360px;
+    white-space: pre-line;
+    line-height: 1.6;
   }
 </style>

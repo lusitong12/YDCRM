@@ -116,7 +116,7 @@
 
   async function remove(g: IntelliSopMaterialGroup) {
     try {
-      await ElMessageBox.confirm(`确定删除分组「${g.name}」？`, '删除分组')
+      await ElMessageBox.confirm(`确定删除该分组吗？`, '删除分组')
       await deleteIntelliSopMaterialGroup(g.id)
       ElMessage.success('已删除')
       if (props.activeId === g.id) emit('select', '')

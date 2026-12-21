@@ -6,7 +6,7 @@
       :default-sort="{ prop: 'executedRate', order: 'descending' }"
       @sort-change="onSortChange"
     >
-      <ElTableColumn prop="deptName" label="部门" min-width="160" sortable="custom" />
+      <ElTableColumn prop="deptName" label="执行组" min-width="160" sortable="custom" />
       <ElTableColumn prop="generated" label="已生成" width="100" align="center" sortable="custom" />
       <ElTableColumn
         prop="notRequired"

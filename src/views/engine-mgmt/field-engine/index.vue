@@ -239,7 +239,7 @@
 
   async function handleDelete(row: PageInstance) {
     try {
-      await ElMessageBox.confirm(`确定删除页面「${row.name}」？`, '删除确认', { type: 'warning' })
+      await ElMessageBox.confirm(`确定删除该页面吗？`, '删除确认', { type: 'warning' })
       await deletePageInstance(row.id)
       ElMessage.success('删除成功')
       loadList()

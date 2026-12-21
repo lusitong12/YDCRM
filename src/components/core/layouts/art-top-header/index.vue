@@ -71,7 +71,15 @@
 
         <!-- 设置 -->
         <div class="btn-box" v-if="shouldShowSettings" @click="openSetting">
-          <ElPopover :visible="showSettingGuide" placement="bottom-start" :width="190" :offset="0">
+          <!-- 引导气泡：默认不显示，鼠标移入设置按钮时显示 -->
+          <ElPopover
+            trigger="hover"
+            placement="bottom-start"
+            :width="190"
+            :offset="0"
+            :show-arrow="false"
+            popper-class="setting-guide-popover"
+          >
             <template #reference>
               <div class="btn setting-btn">
                 <i class="iconfont-sys">&#xe6d0;</i>
@@ -176,7 +184,7 @@
   } = useHeaderBar()
 
   // Store 状态
-  const { systemThemeColor, showSettingGuide, isDark, menuType } = storeToRefs(settingStore)
+  const { systemThemeColor, isDark, menuType } = storeToRefs(settingStore)
   const { language, getUserInfo: userInfo } = storeToRefs(userStore)
   const { menuList } = storeToRefs(menuStore)
 
@@ -218,9 +226,6 @@
   // 设置面板
   const openSetting = (): void => {
     mittBus.emit('openSetting')
-    if (showSettingGuide.value) {
-      settingStore.hideSettingGuide()
-    }
   }
 
   // 搜索对话框

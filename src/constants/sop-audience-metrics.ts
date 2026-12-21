@@ -29,13 +29,13 @@ export const SOP_AUDIENCE_METRICS: SopAudienceMetricDef[] = [
     field: 'live_room_status',
     label: '直播间状态',
     category: 'interaction',
-    description: '发送时，客户是否在「当前班、当天课」对应直播间内。'
+    description: '发送时，客户是否在「当前班、当天课」对应直播间内（是 / 否）。'
   },
   {
     field: 'friend_relation',
     label: '好友关系',
     category: 'interaction',
-    description: '发送时与客户的企微好友关系（是好友 / 不是好友）。'
+    description: '发送时与客户的企微好友关系；选择「是」表示是好友，「否」表示不是好友。'
   },
   {
     field: 'customer_level',
@@ -90,7 +90,13 @@ export const SOP_AUDIENCE_METRICS: SopAudienceMetricDef[] = [
     field: 'customer_disabled',
     label: '禁用客户',
     category: 'basic',
-    description: '客户账号是否处于禁用状态。'
+    description: '客户账号是否处于禁用状态（是 / 否）。'
+  },
+  {
+    field: 'resource_type',
+    label: '资源类型（升级）',
+    category: 'basic',
+    description: '客户所属资源类型：当期资源 / 库存资源。'
   },
   {
     field: 'remark_name',
@@ -108,7 +114,7 @@ export const SOP_AUDIENCE_METRICS: SopAudienceMetricDef[] = [
     field: 'software_install',
     label: '安装软件',
     category: 'basic',
-    description: '客户是否已安装并激活指定教学/交易软件。'
+    description: '客户是否已安装并激活指定教学/交易软件（是 / 否）。'
   },
   {
     field: 'order_status',
@@ -140,6 +146,12 @@ export const SOP_AUDIENCE_METRICS: SopAudienceMetricDef[] = [
     label: '开通情况',
     category: 'trade',
     description: '客户在班期间是否已开通相关产品/服务。'
+  },
+  {
+    field: 'last_open_time',
+    label: '上次产品开通时间',
+    category: 'trade',
+    description: '客户上一次开通产品/服务的日期；支持早于/晚于某日期或日期区间比较。'
   }
 ]
 
@@ -227,6 +239,52 @@ export function normalizeAudienceField(field: string) {
   return SOP_AUDIENCE_FIELD_ALIASES[field] || field
 }
 
+/** 与「下单情况」一致：用「是否…」提示 + 是/否单选的指标 */
+export const SOP_YES_NO_PROMPT_LABELS: Record<string, string> = {
+  order_status: '是否有下单情况',
+  opened_status: '是否已开通',
+  software_install: '是否已安装软件',
+  customer_disabled: '是否禁用客户',
+  exclude_disabled: '是否禁用客户',
+  friend_relation: '是否为好友',
+  live_room_status: '是否在直播间'
+}
+
+/** 各指标默认取值（兼容历史字段的默认语义） */
+const SOP_YES_NO_DEFAULT_VALUES: Record<string, '是' | '否'> = {
+  friend_relation: '否'
+}
+
+export function isYesNoAudienceField(field: string) {
+  return Boolean(SOP_YES_NO_PROMPT_LABELS[normalizeAudienceField(field)])
+}
+
+export function yesNoPromptLabel(field: string) {
+  return SOP_YES_NO_PROMPT_LABELS[normalizeAudienceField(field)] ?? ''
+}
+
+export function defaultYesNoAudienceValue(field: string): '是' | '否' {
+  return SOP_YES_NO_DEFAULT_VALUES[normalizeAudienceField(field)] ?? '是'
+}
+
+/** 与「下单情况」同交互：单选项直接点选（非下拉）的枚举指标 */
+export const SOP_RADIO_ENUM_PROMPT_LABELS: Record<string, string> = {
+  resource_type: '资源类型'
+}
+
+export function isRadioEnumAudienceField(field: string) {
+  return Boolean(SOP_RADIO_ENUM_PROMPT_LABELS[normalizeAudienceField(field)])
+}
+
+export function radioEnumPromptLabel(field: string) {
+  return SOP_RADIO_ENUM_PROMPT_LABELS[normalizeAudienceField(field)] ?? ''
+}
+
+/** 以单选项（radio）形式展示的指标：是/否类 + 单选枚举类 */
+export function isRadioChoiceAudienceField(field: string) {
+  return isYesNoAudienceField(field) || isRadioEnumAudienceField(field)
+}
+
 export function isNumericCompareField(field: string) {
   return SOP_NUMERIC_COMPARE_FIELDS.has(normalizeAudienceField(field))
 }
@@ -257,6 +315,11 @@ export function isRecentWindowField(field: string) {
 
 export function isUnpaidCategoryField(field: string) {
   return normalizeAudienceField(field) === 'unpaid_category'
+}
+
+/** 日期比较型指标：上次产品开通时间（早于/晚于/区间） */
+export function isDateCompareField(field: string) {
+  return normalizeAudienceField(field) === 'last_open_time'
 }
 
 /** 枚举多选（取值存 keywords，多项为「或」） */
@@ -299,7 +362,7 @@ export const SOP_AUDIENCE_EXCLUDE_METRICS: SopAudienceMetricDef[] = [
     field: 'friend_relation',
     label: '好友关系',
     category: 'basic',
-    description: '发送时与客户的企微好友关系（是好友 / 不是好友）；按所选关系命中后剔除。'
+    description: '发送时与客户的企微好友关系（是 / 否）；按所选关系命中后剔除。'
   },
   {
     field: 'tags',

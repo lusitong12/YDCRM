@@ -234,7 +234,7 @@
 
   async function handleDelete(row: Department) {
     try {
-      await ElMessageBox.confirm(`确定要删除部门"${row.name}"吗？`, '提示', { type: 'warning' })
+      await ElMessageBox.confirm(`确定要删除该部门吗？`, '提示', { type: 'warning' })
       await departmentApi.delete(row.id)
       ElMessage.success('删除成功')
       loadDepartmentList()

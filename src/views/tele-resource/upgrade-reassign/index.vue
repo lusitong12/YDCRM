@@ -200,7 +200,7 @@
 
   async function handleDelete(row: UpgradeReassignRule) {
     try {
-      await ElMessageBox.confirm(`确定删除「${row.productName}」的再分配规则？`, '删除确认', {
+      await ElMessageBox.confirm(`确定删除该再分配规则吗？`, '删除确认', {
         type: 'warning'
       })
       await deleteUpgradeReassignRule(row.id)

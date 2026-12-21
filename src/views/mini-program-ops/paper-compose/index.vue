@@ -148,7 +148,7 @@
   }
 
   async function onDelete(row: TeachingPaper) {
-    await ElMessageBox.confirm(`确定删除组卷「${row.name}」？`, '提示', { type: 'warning' })
+    await ElMessageBox.confirm(`确定删除该组卷吗？`, '提示', { type: 'warning' })
     try {
       await deletePaper(row.id)
       ElMessage.success('已删除')

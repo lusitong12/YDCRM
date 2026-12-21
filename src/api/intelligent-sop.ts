@@ -44,6 +44,7 @@ import {
   saveCommonPhraseMock,
   deleteCommonPhraseMock,
   batchCommonPhraseStatusMock,
+  listPhraseMaterialRefs,
   fetchDynamicParamsMock,
   saveDynamicParamMock,
   deleteDynamicParamMock
@@ -162,6 +163,15 @@ export function saveIntelliSopCommonPhrase(payload: IntelliSopCommonPhrase) {
 export function deleteIntelliSopCommonPhrase(id: string) {
   if (USE_MOCK) return mockResponse(() => deleteCommonPhraseMock(id))
   return request.post({ url: '/intelligent-sop/common-phrases/delete', data: { id } })
+}
+
+/** 动态文案被素材引用情况（返回引用该文案的素材标题） */
+export function listIntelliSopPhraseRefMaterials(title: string) {
+  if (USE_MOCK) return mockResponse(() => listPhraseMaterialRefs(title))
+  return request.get<string[]>({
+    url: '/intelligent-sop/common-phrases/refs',
+    params: { title }
+  })
 }
 
 /** 批量启用/禁用动态文案 */
@@ -437,7 +447,7 @@ export type IntelliSopTaskReportRow = IntelliSopPlanTaskRun & {
 
 /** 执行报表 · 全量任务明细 */
 export function fetchIntelliSopAllPlanTaskRuns() {
-  if (USE_MOCK) return mockResponse(() => fetchAllPlanTaskRunsMock())
+  if (USE_MOCK) return mockResponse<IntelliSopTaskReportRow[]>(() => fetchAllPlanTaskRunsMock())
   return request.get<IntelliSopTaskReportRow[]>({ url: '/intelligent-sop/plans/task-runs' })
 }
 

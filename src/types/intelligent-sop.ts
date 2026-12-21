@@ -4,7 +4,7 @@ export type ReviewStatus = 'pending' | 'preparing' | 'approved' | 'sent' | 'skip
 export type ImagePathKind = 'edit' | 'generate' | 'api'
 export type MaterialKind = 'text' | 'image' | 'video' | 'file' | 'voice'
 
-/** 语音素材性别 */
+/** 语音素材适用性别 */
 export type MaterialVoiceGender = 'male' | 'female'
 
 export const MATERIAL_VOICE_GENDER_LABEL: Record<MaterialVoiceGender, string> = {
@@ -30,6 +30,10 @@ export interface IntelliSopCommonPhrase {
   title: string
   content: string
   status: MaterialEnableStatus
+  /** 适用部门（覆盖根 id：选上级即含其全部下级，含以后新增的下级） */
+  deptIds: string[]
+  /** 适用部门名称（顿号拼接，列表展示用） */
+  deptNames?: string
   /** 展示：更新人（所在部门） */
   updatedBy?: string
   updatedAt: string
@@ -118,7 +122,7 @@ export interface IntelliSopMaterial {
   needReviewBeforeSend?: boolean
   /** 列表反查：当前启用 SOP 模板引用（历史/已禁用不计） */
   activeSopRefs?: IntelliSopMaterialActiveSopRef[]
-  /** 语音素材性别（kind=voice 必填） */
+  /** 语音素材适用性别（kind=voice 必填） */
   gender?: MaterialVoiceGender
   /** 图片素材：AI 改图参考图（多张；结果图仍在 content） */
   refImages?: string[]
@@ -397,11 +401,36 @@ export type SopPlanStatus = 'running' | 'completed' | 'paused' | 'draft'
 
 /** SOP 实例生命周期：未开始 / 进行中 / 已结束 / 已禁用 */
 export type SopInstancePhase = 'not_started' | 'in_progress' | 'ended' | 'disabled'
+
+/**
+ * 报表「期次维度」的两个互斥区域
+ * - in_progress：在期 SOP —— 只圈「未完期」＝已开始且未结束的期次，一期一行
+ * - stock：库存 SOP —— 只圈「已完期」期次，客户归属按最近一次进班判断，一个 SOP 一行
+ * 「未开始」的期次两个区域都不进，也不进任何模板的候选期次池。
+ */
+export type SopReportRegion = 'in_progress' | 'stock'
+
+export const SOP_REPORT_REGION_LABEL: Record<SopReportRegion, string> = {
+  in_progress: '在期 SOP',
+  stock: '库存 SOP'
+}
+
+export const SOP_REPORT_REGION_HINT: Record<SopReportRegion, string> = {
+  in_progress: '只圈「未完期」期次（已开始且未结束），每个期次的每个 SOP 各占一行。',
+  stock:
+    '只圈「已完期」期次（库存班），客户归属按最近一次进班判断；一个 SOP 一行，期次列展示模板圈定的期次。'
+}
+
 export type SopTaskRunStatus = 'normal' | 'abnormal' | 'pending' | 'cancelled'
 export type SopContentKind = MaterialKind | 'voice'
 
 export type TaskSendContentTab = 'text' | 'image' | 'video' | 'file' | 'voice'
-export type DeliveryStatus = 'success' | 'failed' | 'pending' | 'skipped'
+/**
+ * 单客户触达结果（互斥三态）
+ * 目标数 = 触达成功 + 触达失败 + 待发送。
+ * 非好友、已删好友、未登录等不再单列「已跳过」，一律归 failed，由 failReason 说明具体原因。
+ */
+export type DeliveryStatus = 'success' | 'failed' | 'pending'
 
 export interface SopTemplateTaskContent {
   id: string
@@ -566,6 +595,26 @@ export interface SopTaskGenRemindConfig {
   remindRoles: SopTaskGenRemindRole[]
 }
 
+/**
+ * 待审核任务 · 按「执行组」分派的审核人
+ * 规则：一个任务一个执行组生成一条数据，由**该组主管**审核（小组不设主管，小组任务归一其所属组）；
+ * 业务经理/业务总监作为上级**可代审**，谁先审谁生效，不覆盖组主管的默认审核权。
+ */
+export interface SopReviewAssignment {
+  /** 执行组（适用部门） */
+  groupName: string
+  /** 该组对应的审核角色 */
+  role: SopTaskGenRemindRole
+  /** 审核角色名称 */
+  roleLabel: string
+  /** 默认审核人姓名（组主管） */
+  reviewerName: string
+  /** 审核人所在部门 */
+  reviewerDeptName: string
+  /** 审核人来源说明（含上级可代审名单） */
+  sourceLabel: string
+}
+
 export type SopContentConfirmStatus = 'pending' | 'confirmed' | 'skipped' | 'not_required'
 export type SopDailyConfirmStatus = 'pending' | 'partial' | 'done'
 
@@ -624,6 +673,10 @@ export interface SopAudienceFilterRow {
   /** 通话时长区间（分钟） */
   durationMin?: number
   durationMax?: number
+  /** 上次产品开通时间：单日期（晚于/早于） */
+  dateValue?: string
+  /** 上次产品开通时间：区间 [开始, 结束] */
+  dateRange?: string[]
 }
 
 /** 条件组：组内条件为「或」，组与组之间为「且」 */
@@ -647,6 +700,9 @@ export interface SopAudienceConfig {
 
 export type SopTermScopeMode = 'all' | 'specified'
 
+/** 期次状态：已完期（库存 SOP）/ 未完期（在期 SOP） */
+export type SopTermCompletedState = 'completed' | 'in_progress'
+
 /** 模板适用员工（含所属部门，用于领导可见与执行匹配） */
 export interface SopTemplateScopeEmployee {
   id: string
@@ -655,7 +711,7 @@ export interface SopTemplateScopeEmployee {
   deptName: string
 }
 
-/** 模板适用：课程类型、期型、期次范围、适用员工 */
+/** 模板适用：课程类型、期型、期次范围、适用部门 */
 export interface SopTemplateScope {
   courseType: string
   /**
@@ -669,11 +725,18 @@ export interface SopTemplateScope {
   termIds: string[]
   termScopeLabel?: string
   /**
-   * @deprecated 已由 employeeIds 替代；归一化时由员工反推保留，兼容旧数据
+   * 期次状态（三段联动第一段）：completed=已完期（库存 SOP）、in_progress=未完期（在期 SOP）。
+   * 由该字段推导 isCompletedTerm，二者不可独立配置。
    */
+  termCompletedState?: SopTermCompletedState
+  /** 是否完期：是/否；由 termCompletedState 推导，保留以兼容历史数据 */
+  isCompletedTerm?: 'yes' | 'no'
+  /** 适用部门 id（department 模式下为配置入口，employee 模式下由员工反推） */
   deptIds: string[]
   deptNames?: string
-  /** 适用员工 id */
+  /** 适用范围模式：department=适用部门；employee=旧版适用员工，兼容历史数据 */
+  scopeMode?: 'department' | 'employee'
+  /** 适用员工 id（由适用部门派生，供执行匹配与领导可见性使用） */
   employeeIds: string[]
   /** 适用员工展示文案 */
   employeeLabels?: string
@@ -720,6 +783,12 @@ export interface IntelliSopTemplate extends SopTemplateBasicInfoModel {
   taskCount: number
   updatedAt: string
   days: SopTemplateDay[]
+  /**
+   * 该模板是否已产生过任务（含历史实例上的任务）。
+   * true 时编辑页锁定「课程类型 / 适用期型 / 期次状态 / 触发条件」四项——
+   * 这几项一变会让已生成任务的归属期次与触发口径失效。
+   */
+  hasGeneratedTasks?: boolean
 }
 
 export interface IntelliSopPlanInstance {
@@ -772,6 +841,21 @@ export interface IntelliSopPlanInstance {
   /** 班级/期次 */
   termId?: string
   termName?: string
+  /**
+   * 本行所属报表区域（期次维度报表专用，由模板期次状态决定）：
+   * - in_progress：在期 SOP，只圈「未完期」期次，一期一行
+   * - stock：库存 SOP，只圈「已完期」期次，一个 SOP 一行，期次列展示指定期次
+   * 两类互斥，由 derivePlanReportRegion() 单点推导，不在别处另算。
+   */
+  reportRegion?: SopReportRegion
+  /**
+   * 库存 SOP 行的期次集合：
+   * 模板选「指定期次」时=所选期次；选「全部期次」时=该模板命中的全部已完期期次。
+   * 期次列逗号分隔展示，气泡看全部。
+   */
+  termNameList?: string[]
+  /** 该模板的期次范围模式，报表期次列文案依赖 */
+  termScopeMode?: SopTermScopeMode
   /** 当前服务日（逐日确认内容） */
   serviceDate?: string
   dailyConfirmStatus?: SopDailyConfirmStatus
@@ -833,13 +917,15 @@ export interface IntelliSopPlanTaskRun {
   termName?: string
   /** 取消发送时间 */
   cancelledAt?: string
+  /** 任务生成时算出的唯一归属期次（与客户名单同时冻结，仅作留痕） */
+  lockedTermName?: string
   updatedAt?: string
   updater?: string
   /** 聚合行预计算是否逾期（按子 run 判定） */
   isOverdue?: boolean
 }
 
-/** SOP 待审核发送列表行（按 SOP 模板 + 子任务唯一聚合，可含多期次） */
+/** SOP 待审核发送列表行（按 SOP 模板 + 子任务 + 执行组唯一聚合，可含多期次） */
 export interface IntelliSopSubTaskSendRow {
   id: string
   planId: string
@@ -881,6 +967,12 @@ export interface IntelliSopSubTaskSendRow {
   failCount: number
   /** 聚合行预计算是否逾期（按子 run 判定） */
   isOverdue?: boolean
+  /** 执行组（适用部门）· 一格一组一条数据 */
+  execGroup?: string
+  /** 审核人（按组对应角色向上逐级查找） */
+  reviewAssignment?: SopReviewAssignment
+  /** 生成时归属期次（任务生成这一刻锁定，此后不再复核） */
+  lockedTermName?: string
 }
 
 export interface IntelliSopRecipientDelivery {
@@ -940,8 +1032,7 @@ export const SOP_TASK_RUN_STATUS_LABEL: Record<SopTaskRunStatus, string> = {
 export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
   success: '触达成功',
   failed: '触达失败',
-  pending: '待发送',
-  skipped: '已跳过'
+  pending: '待发送'
 }
 
 export const SOP_TASK_TIME_ANCHOR_LABEL: Record<SopTaskTimeAnchor, string> = {
@@ -974,16 +1065,20 @@ export interface IntelliSopPlanDetailResult {
   templateDays: SopTemplateDay[]
 }
 
-/** 执行总览：相对计划发送时间的互斥落点 */
+/**
+ * 执行总览：相对计划发送时间的互斥落点
+ * 不设「已跳过」：未发只有两种——逾期未发（overdue_unsent）与取消（cancelled，经理标记不发）。
+ * 客群为 0 的任务不会生成，因此不存在「空客群跳过」这类落点。
+ */
 export type SopExecDisposition =
   | 'on_time'
   | 'pending'
   | 'overdue_sent'
   | 'overdue_unsent'
-  | 'skipped'
   | 'cancelled'
 
-export type SopExecSkipReason = 'manager_skip' | 'empty_audience'
+/** 取消原因：仅「经理标记不发」是真实原因 */
+export type SopExecSkipReason = 'manager_skip'
 
 export interface SopExecContentPiece {
   order: number

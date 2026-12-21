@@ -7,12 +7,13 @@
       <SopAudienceRecentWindowInline v-model="row.recentWindow" :disabled="disabled" />
     </div>
 
-    <!-- 下单情况 / 开通情况：是否有… 是/否 -->
-    <div v-if="isYesNoPromptField" class="row-line">
-      <span class="line-label">{{ yesNoPromptLabel }}</span>
+    <!-- 下单/开通/安装/禁用/好友/直播间/资源类型：直接点选（单选按钮） -->
+    <div v-if="isRadioChoiceField" class="row-line">
+      <span class="line-label">{{ currentRadioPromptLabel }}</span>
       <ElRadioGroup v-model="row.value" :disabled="disabled">
-        <ElRadio value="是">是</ElRadio>
-        <ElRadio value="否">否</ElRadio>
+        <ElRadio v-for="o in radioChoiceOptions" :key="o.value" :value="o.value">
+          {{ o.label }}
+        </ElRadio>
       </ElRadioGroup>
     </div>
 
@@ -48,6 +49,31 @@
       >
         <ElOption v-for="(label, op) in operators" :key="op" :label="label" :value="op" />
       </ElSelect>
+
+      <ElDatePicker
+        v-if="isDateField && row.operator !== 'between'"
+        v-model="dateValueModel"
+        type="date"
+        value-format="YYYY-MM-DD"
+        format="YYYY-MM-DD"
+        placeholder="选择日期"
+        class="ctrl ctrl--date"
+        :disabled="disabled"
+        @change="syncDateValue"
+      />
+      <ElDatePicker
+        v-if="isDateField && row.operator === 'between'"
+        v-model="dateRangeModel"
+        type="daterange"
+        value-format="YYYY-MM-DD"
+        format="YYYY-MM-DD"
+        range-separator="至"
+        start-placeholder="开始日期"
+        end-placeholder="结束日期"
+        class="ctrl ctrl--daterange"
+        :disabled="disabled"
+        @change="syncDateValue"
+      />
 
       <ElCascader
         v-if="isUnpaidCategoryField(row.field)"
@@ -196,13 +222,18 @@
     SOP_COURSE_PHASE_OPTIONS,
     SOP_LESSON_NO_OPTIONS,
     isClassroomReplyField,
+    isDateCompareField,
     isDmReplyField,
     isMultiValueAudienceField,
     isNumericCompareField,
     isRecentWindowField,
+    isRadioChoiceAudienceField,
     isStageLessonField,
     isUnpaidCategoryField,
-    normalizeAudienceField
+    isYesNoAudienceField,
+    normalizeAudienceField,
+    radioEnumPromptLabel,
+    yesNoPromptLabel
   } from '@/constants/sop-audience-metrics'
   import {
     SOP_UNPAID_CATEGORY_CASCADER_PROPS,
@@ -232,34 +263,50 @@
 
   const isTagsField = computed(() => fieldKey.value === 'tags')
 
+  const isDateField = computed(() => isDateCompareField(fieldKey.value))
+
   const isMultiEnumField = computed(
     () => isMultiValueAudienceField(fieldKey.value) && !isUnpaidCategoryField(fieldKey.value)
   )
 
-  const isYesNoPromptField = computed(
-    () => fieldKey.value === 'order_status' || fieldKey.value === 'opened_status'
+  const isYesNoPromptField = computed(() => isYesNoAudienceField(props.row.field))
+
+  /** 以单选按钮直接点选的指标（是/否类 + 单选枚举类，如资源类型） */
+  const isRadioChoiceField = computed(() => isRadioChoiceAudienceField(props.row.field))
+
+  const currentYesNoPromptLabel = computed(() => yesNoPromptLabel(props.row.field))
+
+  const currentRadioPromptLabel = computed(() =>
+    isYesNoPromptField.value ? yesNoPromptLabel(props.row.field) : radioEnumPromptLabel(props.row.field)
   )
 
-  const yesNoPromptLabel = computed(() => {
-    if (fieldKey.value === 'order_status') return '是否有下单情况'
-    if (fieldKey.value === 'opened_status') return '是否已开通'
-    return ''
+  /** 单选项：是/否类为「是/否」，其余取字段枚举选项 */
+  const radioChoiceOptions = computed(() => {
+    if (isYesNoPromptField.value) {
+      return [
+        { label: '是', value: '是' },
+        { label: '否', value: '否' }
+      ]
+    }
+    return audienceEnumOptions(fieldKey.value)
   })
 
-  /** 下单/开通用单选行，其余含标签均展示运算符（标签为包含/不包含） */
-  const showOperator = computed(() => !isYesNoPromptField.value)
+  /** 是/否类字段用单选行，其余含标签均展示运算符（标签为包含/不包含） */
+  const showOperator = computed(() => !isRadioChoiceField.value)
 
   const showValueSelect = computed(() => {
-    if (isYesNoPromptField.value) return false
+    if (isRadioChoiceField.value) return false
     if (isNumericCompareField(props.row.field)) return false
+    if (isDateField.value) return false
     if (isUnpaidCategoryField(props.row.field)) return false
     if (isTagsField.value || isMultiEnumField.value) return false
     return isAudienceEnumField(fieldKey.value)
   })
 
   const showTextValue = computed(() => {
-    if (isYesNoPromptField.value) return false
+    if (isRadioChoiceField.value) return false
     if (isNumericCompareField(props.row.field)) return false
+    if (isDateField.value) return false
     if (isUnpaidCategoryField(props.row.field)) return false
     if (isTagsField.value || isMultiEnumField.value) return false
     return !showValueSelect.value
@@ -303,8 +350,41 @@
     row.callDurationMode = 'compare'
   }
 
+  const dateValueModel = computed<string>({
+    get: () => props.row.dateValue ?? '',
+    set: (v) => {
+      props.row.dateValue = v ?? ''
+    }
+  })
+  const dateRangeModel = computed<string[]>({
+    get: () => props.row.dateRange ?? ['', ''],
+    set: (v) => {
+      props.row.dateRange = v ?? ['', '']
+    }
+  })
+
+  /** 日期值同步到 value，供摘要 / 去重 / 校验统一读取 */
+  function syncDateValue() {
+    const row = props.row
+    if (row.operator === 'between') {
+      const [start, end] = row.dateRange ?? []
+      row.value = `${start ?? ''}~${end ?? ''}`
+    } else {
+      row.value = row.dateValue ?? ''
+    }
+  }
+
   function onOperatorChange() {
     const row = props.row
+    if (isDateCompareField(row.field)) {
+      if (row.operator === 'between') {
+        row.dateRange = row.dateRange?.length === 2 ? row.dateRange : ['', '']
+      } else {
+        row.dateValue = row.dateValue ?? ''
+      }
+      syncDateValue()
+      return
+    }
     if (!isNumericCompareField(row.field)) return
     if (row.operator === 'between') {
       row.durationMin = row.durationMin ?? 1
@@ -359,6 +439,14 @@
 
   .ctrl--input {
     width: 180px;
+  }
+
+  .ctrl--date {
+    width: 180px;
+  }
+
+  .ctrl--daterange {
+    width: 260px;
   }
 
   .ctrl--tags {

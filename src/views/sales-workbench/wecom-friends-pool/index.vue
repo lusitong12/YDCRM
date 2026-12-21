@@ -300,7 +300,7 @@
     const target = userScenarios.value.find((s) => s.id === id)
     if (!target) return
     try {
-      await ElMessageBox.confirm(`确定删除场景「${target.name}」？`, '删除场景', {
+      await ElMessageBox.confirm(`确定删除该场景吗？`, '删除场景', {
         type: 'warning',
         confirmButtonText: '删除',
         cancelButtonText: '取消'

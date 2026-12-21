@@ -311,7 +311,7 @@
       row.status === 'active' ? '该策略当前生效中，删除后将立即停止同步。' : ''
     try {
       await ElMessageBox.confirm(
-        `确认删除策略「${row.name}」吗？${activeHint}删除后不可恢复。`,
+        `确定删除该策略吗？${activeHint}删除后不可恢复。`,
         '删除确认',
         {
           type: 'warning',

@@ -43,7 +43,9 @@ export function planStartAfterPrefix(courseType: string, baseAnchor?: SopPlanSta
   return `${planStartAnchorName(courseType, baseAnchor)}后`
 }
 
-export function defaultPlanStartExecMode(courseType?: string): SopPlanStartExecMode {
+export function defaultPlanStartExecMode(
+  courseType?: string
+): Exclude<SopPlanStartExecMode, 'scheduled'> {
   return isCampCourseType(courseType || '') ? 'inbound_start' : 'class_open'
 }
 
@@ -177,4 +179,31 @@ export function syncTemplatePlanStartHint(
     allowTagTrigger,
     triggerTagGroups
   )
+}
+
+/**
+ * 「触发条件」各选项的四段式说明（字段后「?」气泡）
+ * 统一结构：触发时机 / 客户范围 / 期次与挂靠 / 触发次数
+ * 多日 SOP 逐日生成：每天到内容生成提醒时间只生成当天子任务，当天名单在生成时圈定并锁定。
+ */
+const HELP_SUFFIX =
+  '触发次数：同一客户在同一模板的同一个子任务只发送一次（同一天的任务视为同一个子任务）。多日 SOP 逐日生成——每天到内容生成提醒时间只生成当天子任务，客户名单也在这一刻圈定；当天的任务生成后即为最终名单，此后客户进新期次也不改判、不停发。'
+
+const HELP_SCAN_ALL_TERMS =
+  '期次与挂靠：扫描全部期次（含未完期与已完期），任务挂靠客户的唯一归属期次。'
+
+const HELP_IN_PROGRESS_TERMS = '期次与挂靠：只对正在进行中的期次生效，任务挂靠该期次。'
+
+export const SOP_PLAN_START_MODE_HELP: Record<string, string> = {
+  immediate: `触发时机：模板保存 / 启用后立即扫描一次。\n客户范围：模板适用范围内、客户归属期次符合完期设定的客户。\n${HELP_SCAN_ALL_TERMS}\n${HELP_SUFFIX}`,
+  datetime: `触发时机：到达指定日期时间后扫描一次。\n客户范围：模板适用范围内、客户归属期次符合完期设定的客户。\n${HELP_SCAN_ALL_TERMS}\n${HELP_SUFFIX}`,
+  tag_trigger: `触发时机：客户被打上条件组内的标签后触发（组内「或」、组间「且」）。\n客户范围：模板适用范围内、客户归属期次符合完期设定的客户。\n${HELP_SCAN_ALL_TERMS}\n${HELP_SUFFIX}`,
+  inbound_start: `触发时机：以每一期的「进线开始时间」为基准，按「此刻 / 后 N 天 00:00」计算，各期独立计算。\n客户范围：仅归属期次为「正在进行」的客户（期次结束即不再命中）。\n${HELP_IN_PROGRESS_TERMS}\n${HELP_SUFFIX}`,
+  inbound_end: `触发时机：以每一期的「进线结束时间」为基准，按「此刻 / 后 N 天 00:00」计算，各期独立计算。\n客户范围：仅归属期次为「正在进行」的客户（期次结束即不再命中）。\n${HELP_IN_PROGRESS_TERMS}\n${HELP_SUFFIX}`,
+  class_open: `触发时机：以每一期的「开班时间」为基准，按「此刻 / 后 N 天 00:00」计算，各期独立计算。\n客户范围：仅归属期次为「正在进行」的客户（期次结束即不再命中）。\n${HELP_IN_PROGRESS_TERMS}\n${HELP_SUFFIX}`
+}
+
+export function planStartModeHelp(mode?: SopPlanStartExecMode | null) {
+  if (!mode) return ''
+  return SOP_PLAN_START_MODE_HELP[mode] || ''
 }

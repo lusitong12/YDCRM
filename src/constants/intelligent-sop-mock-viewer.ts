@@ -1,6 +1,8 @@
 import {
+  execGroupFullLabel,
   highestOwnerDeptId,
-  INTELLI_SOP_DEPT_TREE
+  INTELLI_SOP_DEPT_TREE,
+  listExecGroupDeptNodes
 } from '@/constants/intelligent-sop-dept-tree'
 import type { RuleDeptNode } from '@/types/mini-program-ops'
 
@@ -73,4 +75,33 @@ export function canEditMaterialByOwnerDepts(
 ): boolean {
   const highest = highestOwnerDeptId(scopeDeptIds)
   return deptAncestorIds(highest).includes(viewer.deptId)
+}
+
+/**
+ * 执行组 → 组织架构归属（原型映射；真实环境由组织服务返回）
+ * 执行组即部门树第三级「组」，三段全名直接反查组节点 id，用于触达内容配置的越权拦截。
+ */
+export const SOP_EXEC_GROUP_DEPT_MAP: Record<string, string> = (() => {
+  const map: Record<string, string> = {}
+  listExecGroupDeptNodes().forEach((g) => {
+    map[execGroupFullLabel(g.id)] = g.id
+  })
+  return map
+})()
+
+/**
+ * 触达内容配置可操作：适用执行组全部落在当前人权限范围内（本部门及其下级）。
+ * 任一组超出权限即拦截，提示「无操作权限，当前权限低于其适用部门」。
+ */
+export function canOperatePlanByExecDepts(
+  viewer: IntelliSopMockViewer,
+  execGroups: string[] | undefined | null
+): boolean {
+  const groups = (execGroups || []).map((g) => String(g).trim()).filter(Boolean)
+  if (!groups.length) return true
+  return groups.every((group) => {
+    const deptId = SOP_EXEC_GROUP_DEPT_MAP[group]
+    if (!deptId) return true
+    return deptAncestorIds(deptId).includes(viewer.deptId)
+  })
 }

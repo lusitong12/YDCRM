@@ -149,7 +149,7 @@
 
   async function onRemove(item: IntelliSopInstructionPrompt) {
     try {
-      await ElMessageBox.confirm(`删除常用提示词「${item.text}」？`, '删除提示词', {
+      await ElMessageBox.confirm(`确定删除该常用提示词吗？`, '删除提示词', {
         type: 'warning',
         confirmButtonText: '删除'
       })
@@ -188,6 +188,10 @@
 
 <style lang="scss" scoped>
   .prompt-panel {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     margin-top: 10px;
     padding: 10px 12px;
     background: var(--el-fill-color-light);
@@ -199,6 +203,7 @@
     flex-wrap: wrap;
     gap: 8px;
     align-items: baseline;
+    min-width: 0;
     margin-bottom: 8px;
 
     .title {
@@ -221,6 +226,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    min-width: 0;
     min-height: 28px;
     margin-bottom: 10px;
 

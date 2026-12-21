@@ -6,6 +6,10 @@
     @close="emit('update:modelValue', false)"
   >
     <ElScrollbar max-height="560px">
+      <div v-if="reviewInfo" class="review-info">
+        <span class="review-info-label">审核分派</span>
+        <span>{{ reviewInfo }}</span>
+      </div>
       <div v-for="item in local" :key="item.id" class="piece">
         <div class="piece-head">
           <span class="piece-title">内容{{ item.order }}</span>
@@ -62,11 +66,7 @@
             </ElUpload>
           </div>
           <div v-if="item.refImages?.length" class="ref-grid">
-            <div
-              v-for="(src, idx) in item.refImages"
-              :key="`${src}-${idx}`"
-              class="ref-item"
-            >
+            <div v-for="(src, idx) in item.refImages" :key="`${src}-${idx}`" class="ref-item">
               <ElImage
                 :src="src"
                 :preview-src-list="item.refImages"
@@ -114,13 +114,6 @@
           >
             <ElButton>重新上传</ElButton>
           </ElUpload>
-          <ElButton
-            v-if="!canPrompt(item.kind)"
-            :disabled="!undoOf(item.id).length"
-            @click="rollback(item)"
-          >
-            回退上一步
-          </ElButton>
         </div>
 
         <div v-if="!readonly && canPrompt(item.kind)" class="prompt">
@@ -135,11 +128,8 @@
           <div class="actions">
             <ElButton :loading="polishId === item.id" @click="polish(item)">润色提示词</ElButton>
             <ElButton type="primary" :loading="generateId === item.id" @click="generate(item)">
-              {{ item.kind === 'image' ? '根据参考图生成并填入' : '一键生成并填入' }}
+              一键生成并填入
             </ElButton>
-            <ElButton :disabled="!undoOf(item.id).length" @click="rollback(item)"
-              >回退上一步</ElButton
-            >
           </div>
         </div>
       </div>
@@ -202,8 +192,10 @@
       contents: SopSendContentPiece[]
       /** 只读查看时是否允许下载素材（待审核/报表默认否） */
       allowDownload?: boolean
+      /** 审核分派说明：执行组 → 审核人（按对应角色向上逐级查找） */
+      reviewInfo?: string
     }>(),
-    { allowDownload: true }
+    { allowDownload: true, reviewInfo: '' }
   )
 
   const emit = defineEmits<{
@@ -211,10 +203,7 @@
     confirm: [SopSendContentPiece[]]
   }>()
 
-  type ContentSnap = { body: string; media: string; name: string }
-
   const local = ref<SopSendContentPiece[]>([])
-  const undoMap = ref<Record<string, ContentSnap[]>>({})
   const polishId = ref('')
   const generateId = ref('')
   const materialPickerOpen = ref(false)
@@ -258,7 +247,6 @@
       if (!open) {
         revokeSessionBlobs()
         local.value = []
-        undoMap.value = {}
         materialPickerOpen.value = false
         return
       }
@@ -270,7 +258,6 @@
         }
         return row
       })
-      undoMap.value = {}
       void loadPhrases()
     }
   )
@@ -303,15 +290,6 @@
     if (kind === 'video') return 'video/*'
     if (kind === 'voice') return 'audio/*,.mp3,.wav,.m4a'
     return '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt'
-  }
-
-  function undoOf(id: string) {
-    return undoMap.value[id] ?? []
-  }
-
-  function pushUndo(item: SopSendContentPiece) {
-    const snap = { body: item.body, media: item.media, name: item.name }
-    undoMap.value = { ...undoMap.value, [item.id]: [...undoOf(item.id), snap] }
   }
 
   function renumber() {
@@ -378,7 +356,6 @@
   }
 
   function removeMedia(item: SopSendContentPiece) {
-    pushUndo(item)
     dropSessionBlob(item.media)
     item.media = ''
     item.body = ''
@@ -387,7 +364,6 @@
   function onUpload(item: SopSendContentPiece, file: UploadFile) {
     const raw = file.raw
     if (!raw) return
-    pushUndo(item)
     dropSessionBlob(item.media)
     const url = URL.createObjectURL(raw)
     sessionBlobs.add(url)
@@ -455,7 +431,6 @@
       return
     }
     generateId.value = item.id
-    pushUndo(item)
     item.body = generatedBody(item, prompt)
     if (item.kind === 'image') {
       // 结果图写入 media，参考图列表保留
@@ -463,24 +438,11 @@
         ? `${item.refImages[0]}${item.refImages[0].includes('?') ? '&' : '?'}ai=1`
         : '/sop-materials/schedule-poster.svg?ai=1'
       item.name = item.name || 'AI改图结果'
-      ElMessage.success(
-        `已根据 ${item.refImages?.length || 0} 张参考图生成并填入，原参考图仍保留`
-      )
+      ElMessage.success(`已根据 ${item.refImages?.length || 0} 张参考图生成并填入，原参考图仍保留`)
     } else {
-      ElMessage.success('已生成，可点回退撤销')
+      ElMessage.success('已生成并填入')
     }
     generateId.value = ''
-  }
-
-  function rollback(item: SopSendContentPiece) {
-    const stack = [...undoOf(item.id)]
-    const prev = stack.pop()
-    if (!prev) return
-    if (item.media !== prev.media) dropSessionBlob(item.media)
-    item.body = prev.body
-    item.media = prev.media
-    item.name = prev.name
-    undoMap.value = { ...undoMap.value, [item.id]: stack }
   }
 
   function confirm() {

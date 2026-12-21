@@ -33,6 +33,7 @@
           </ElSelect>
         </ElFormItem>
         <ElFormItem>
+          <ElButton type="primary" @click="load">查询</ElButton>
           <ElButton @click="resetFilters">重置</ElButton>
         </ElFormItem>
       </ElForm>

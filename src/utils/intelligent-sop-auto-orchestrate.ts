@@ -24,7 +24,9 @@ export type AutoOrchestrateStores = {
   createPlanForTerm: (
     tpl: IntelliSopTemplate,
     term: { id: string; label: string },
-    startAt: string
+    startAt: string,
+    /** 库存 SOP：实例不按期次拆，期次集合挂在 termNameList 上 */
+    stockTermNames?: string[]
   ) => IntelliSopPlanInstance
   spawnTaskRunsForServiceDate: (
     plan: IntelliSopPlanInstance,
@@ -75,7 +77,9 @@ export function syncAutoSopGeneration(stores: AutoOrchestrateStores, now = getIn
       tpl.planStartBaseAnchor,
       tpl.planStartExecMode === 'tag_trigger'
     )
-    const terms = resolveOrchestrateTerms(execMode, stores.resolveTermsForTemplate(tpl))
+    const termState = tpl.scope?.termCompletedState
+    const candidateTerms = stores.resolveTermsForTemplate(tpl)
+    const terms = resolveOrchestrateTerms(execMode, candidateTerms, termState)
     for (const term of terms) {
       let plan = stores.plans.find(
         (p) => p.templateId === tpl.id && p.termId === term.id && p.status !== 'completed'
@@ -92,7 +96,12 @@ export function syncAutoSopGeneration(stores: AutoOrchestrateStores, now = getIn
           const at = dayjs(tpl.planStartDatetime.replace(' ', 'T'))
           if (at.isValid() && now.isBefore(at)) continue
         }
-        plan = stores.createPlanForTerm(tpl, term, resolved)
+        plan = stores.createPlanForTerm(
+          tpl,
+          term,
+          resolved,
+          termState === 'completed' ? candidateTerms.map((t) => t.label) : undefined
+        )
         plan.status = 'running'
         plan.createdAt = resolvedAt.format('YYYY-MM-DD HH:mm')
         stores.plans.unshift(plan)

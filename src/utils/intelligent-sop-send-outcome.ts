@@ -1,13 +1,50 @@
 import type { SopTaskRunStatus } from '@/types/intelligent-sop'
 
-export type SopSendOutcome = 'unsent' | 'sent' | 'partial' | 'failed' | 'cancelled'
+export type SopSendOutcome =
+  | 'unsent'
+  | 'sending'
+  | 'partial'
+  | 'all_success'
+  | 'failed'
+  | 'cancelled'
 
 export const SOP_SEND_OUTCOME_LABEL: Record<SopSendOutcome, string> = {
   unsent: '未发送',
-  sent: '已发送',
-  partial: '部分发送',
+  sending: '发送中',
+  partial: '部分成功',
+  all_success: '全部成功',
   failed: '已失败',
   cancelled: '已取消'
+}
+
+/**
+ * 列表筛选项：去掉「全部成功」（列表已完成统一展示「已发送」，仅凭筛选不能反推明细）。
+ */
+export const SOP_LIST_SEND_OUTCOME_LABEL: Record<
+  Exclude<SopSendOutcome, 'all_success'>,
+  string
+> = {
+  unsent: '未发送',
+  sending: '发送中',
+  partial: '部分成功',
+  failed: '已失败',
+  cancelled: '已取消'
+}
+
+/** 列表展示：全部成功归并显示为「已发送」 */
+export function sopSendOutcomeListLabel(row: Parameters<typeof sopSendOutcome>[0]) {
+  const outcome = sopSendOutcome(row)
+  return outcome === 'all_success' ? '已发送' : SOP_SEND_OUTCOME_LABEL[outcome]
+}
+
+export type SopListSendOutcome = Exclude<SopSendOutcome, 'all_success'>
+
+/** 列表「发送状态」筛选：按展示文案比较（全部成功归并为「已发送」，不会被任一筛选项命中） */
+export function sopSendOutcomeMatchesListFilter(
+  row: Parameters<typeof sopSendOutcome>[0],
+  filter: SopListSendOutcome
+) {
+  return sopSendOutcomeListLabel(row) === SOP_LIST_SEND_OUTCOME_LABEL[filter]
 }
 
 /** 待审核发送 / 任务明细 · 审核状态 */
@@ -61,21 +98,44 @@ export function sopExecDisplayStatusLabel(row: Parameters<typeof sopExecDisplayS
   return SOP_EXEC_DISPLAY_STATUS_LABEL[sopExecDisplayStatus(row)]
 }
 
-/** 子任务发送结果：未发出、已发出、部分成功、整批失败 */
+/**
+ * 子任务发送状态（规则说明）：
+ * 1）已取消：发送任务被取消；
+ * 2）未发送：从未发送过；
+ * 3）发送中：已开始发送，但仍存在待发送；
+ * 4）部分成功：全部执行完毕，存在发送失败；
+ * 5）全部成功：全部执行完毕且全部发送成功（列表统一展示「已发送」）；
+ * 6）已失败：全部执行完毕且全部失败。
+ */
 export function sopSendOutcome(row: {
   status: SopTaskRunStatus
   successCount: number
   failCount: number
+  /** 目标客户数（用于判断是否「全部执行完毕」） */
+  targetTotal?: number
   executedAt?: string
   endedAt?: string
 }): SopSendOutcome {
+  if (row.status === 'cancelled') return 'cancelled'
   const executed = row.executedAt ?? row.endedAt
   const done = Boolean(executed && executed !== '—')
-  if (row.status === 'cancelled') return 'cancelled'
-  if (!done || row.status === 'pending') return 'unsent'
-  if (row.successCount > 0 && row.failCount > 0) return 'partial'
-  if (row.failCount > 0 && row.successCount === 0) return 'failed'
-  if (row.successCount > 0) return 'sent'
+  const success = row.successCount || 0
+  const fail = row.failCount || 0
+  const settled = success + fail
+  const total = typeof row.targetTotal === 'number' ? row.targetTotal : settled
+  if (!done || row.status === 'pending') {
+    // 从未发出
+    if (settled === 0) return 'unsent'
+    // 已开始发送但仍存在待发送
+    if (settled < total) return 'sending'
+    // 已全部处理但未标记完成：按处理结果定性
+    if (fail === 0) return 'all_success'
+    if (success === 0) return 'failed'
+    return 'partial'
+  }
+  if (success > 0 && fail > 0) return 'partial'
+  if (fail > 0 && success === 0) return 'failed'
+  if (success > 0) return 'all_success'
   return 'unsent'
 }
 
@@ -83,6 +143,7 @@ export function sopSendOutcomeLabel(row: {
   status: SopTaskRunStatus
   successCount: number
   failCount: number
+  targetTotal?: number
   executedAt?: string
   endedAt?: string
 }) {
@@ -107,6 +168,22 @@ export function sopSendOutcomeLabelForReviewList(
   return SOP_SEND_OUTCOME_LABEL[sopSendOutcomeForReviewList(row)]
 }
 
+/** 待审核发送列表展示文案：全部成功归并显示为「已发送」 */
+export function sopSendOutcomeListLabelForReviewList(
+  row: Parameters<typeof sopSendOutcomeForReviewList>[0]
+) {
+  const outcome = sopSendOutcomeForReviewList(row)
+  return outcome === 'all_success' ? '已发送' : SOP_SEND_OUTCOME_LABEL[outcome]
+}
+
+/** 待审核发送列表「发送状态」筛选：按展示文案比较 */
+export function sopSendOutcomeMatchesListFilterForReviewList(
+  row: Parameters<typeof sopSendOutcomeForReviewList>[0],
+  filter: SopListSendOutcome
+) {
+  return sopSendOutcomeListLabelForReviewList(row) === SOP_LIST_SEND_OUTCOME_LABEL[filter]
+}
+
 /** 是否逾期：超过计划发送时间且未按时完成（未发按当前时间，已发按实际执行时间） */
 export type SopOverdueStatus = 'overdue' | 'not_overdue'
 
@@ -122,6 +199,13 @@ function parseSopDateTime(value?: string): number | null {
   return Number.isNaN(ts) ? null : ts
 }
 
+/**
+ * 是否逾期：超过计划发送时间且未按时完成。
+ * - 已取消不计逾期；
+ * - 有实际执行：实际执行时间 > 计划发送时间 → 逾期；
+ * - 无实际执行（含待审核、已审核未发送）：当前时间 > 计划发送时间 → 逾期；
+ *   待审核按未执行判断。
+ */
 export function sopIsOverdue(row: {
   scheduledAt: string
   status: SopTaskRunStatus

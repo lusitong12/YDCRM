@@ -572,3 +572,11 @@ html.dark .el-card {
     }
   }
 }
+
+// 操作列：按钮不换行，保持单行展示
+.el-table .op-col-nowrap .cell {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}

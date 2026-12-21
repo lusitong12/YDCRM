@@ -106,17 +106,34 @@
 
   const props = withDefaults(
     defineProps<{
-      scope: Pick<SopTemplateScope, 'courseType' | 'termType' | 'termTypes'>
+      scope: Pick<SopTemplateScope, 'courseType' | 'termType' | 'termTypes' | 'isCompletedTerm'>
       /** 标签触发时仅展示「开始执行时间」（触发当天 / 触发后 x 天） */
       restrictToPlanStart?: boolean
     }>(),
     { restrictToPlanStart: false }
   )
 
-  const anchorTypeOptions = SOP_DAY_ANCHOR_TYPE_OPTIONS.map((value) => ({
-    value,
-    label: SOP_DAY_ANCHOR_LABEL[value]
-  }))
+  const isCompletedTerm = computed(
+    () =>
+      props.scope.isCompletedTerm === 'yes' &&
+      !(props.scope.termTypes || []).includes('服务期')
+  )
+  const anchorTypeOptions = computed(() =>
+    SOP_DAY_ANCHOR_TYPE_OPTIONS.filter(
+      (value) => !isCompletedTerm.value || value === 'plan_start_offset'
+    ).map((value) => ({ value, label: SOP_DAY_ANCHOR_LABEL[value] }))
+  )
+
+  watch(
+    isCompletedTerm,
+    (yes) => {
+      if (yes && schedule.value.anchorType !== 'plan_start_offset') {
+        schedule.value.anchorType = 'plan_start_offset'
+        schedule.value.planOffsetDays = schedule.value.planOffsetDays ?? 0
+      }
+    },
+    { immediate: true }
+  )
 
   const taskDayPlanStartSameLabel = SOP_TASK_DAY_PLAN_START_SAME_LABEL
   const taskDayPlanStartAfterPrefix = SOP_TASK_DAY_PLAN_START_AFTER_PREFIX

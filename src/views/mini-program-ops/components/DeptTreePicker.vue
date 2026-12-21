@@ -59,7 +59,7 @@
         </div>
         <ElTree
           ref="treeRef"
-          :data="data"
+          :data="treeData"
           node-key="id"
           show-checkbox
           :default-expand-all="defaultExpandAll"
@@ -96,6 +96,7 @@
   import type { ElTree } from 'element-plus'
   import { computed, nextTick, ref, watch } from 'vue'
   import {
+    buildDeptTreeWithSelf,
     compressDeptCoverageRoots,
     expandDeptCoverageForTree
   } from '@/constants/intelligent-sop-dept-tree'
@@ -119,6 +120,11 @@
        * 值只存覆盖根，以后新增下级自动纳入。
        */
       coverageMode?: boolean
+      /**
+       * 在每个部门下注入一个「XX本部」子节点（代表部门自身、不含下级）。
+       * 勾选上级部门时含其本部一起全选。
+       */
+      showSelfNode?: boolean
     }>(),
     {
       disabled: false,
@@ -126,7 +132,8 @@
       maxTags: 2,
       valueField: 'label',
       defaultExpandAll: false,
-      coverageMode: false
+      coverageMode: false,
+      showSelfNode: false
     }
   )
 
@@ -136,15 +143,20 @@
   const filterText = ref('')
   const treeRef = ref<InstanceType<typeof ElTree>>()
 
+  /** 选择器实际渲染的树：可选注入「XX本部」节点 */
+  const treeData = computed(() =>
+    props.showSelfNode ? buildDeptTreeWithSelf(props.data) : props.data
+  )
+
   const labelToId = computed(() => {
     const map = new Map<string, string | number>()
-    walk(props.data, (node) => map.set(node.label, node.id))
+    walk(treeData.value, (node) => map.set(node.label, node.id))
     return map
   })
 
   const idToLabel = computed(() => {
     const map = new Map<string, string>()
-    walk(props.data, (node) => map.set(String(node.id), node.label))
+    walk(treeData.value, (node) => map.set(String(node.id), node.label))
     return map
   })
 
@@ -273,7 +285,7 @@
   function selectFiltered() {
     if (!filterText.value) return
     const matched: string[] = []
-    walk(props.data, (node) => {
+    walk(treeData.value, (node) => {
       if (node.label.includes(filterText.value)) {
         matched.push(...collectDescendantNodes(node).map((n) => nodeToValue(n)))
       }

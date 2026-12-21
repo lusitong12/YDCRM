@@ -314,7 +314,7 @@
 
   async function handleDelete(row: IntentLayerItem) {
     try {
-      await ElMessageBox.confirm(`确定删除标签「${row.tagName}」？`, '删除确认', { type: 'warning' })
+      await ElMessageBox.confirm(`确定删除该标签吗？`, '删除确认', { type: 'warning' })
       await deleteIntentLayer(row.id)
       ElMessage.success('删除成功')
       loadList()

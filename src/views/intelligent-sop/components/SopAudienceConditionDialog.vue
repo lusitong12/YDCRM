@@ -108,15 +108,18 @@
     findTaskAudienceBaselineDuplicate,
     formatConditionLabel,
     isAudienceRowFilled,
-    normalizeOrderStatusValue
+    normalizeYesNoAudienceValue
   } from '@/constants/sop-audience-filter'
   import {
     audienceMetricDescription,
+    defaultYesNoAudienceValue,
     isClassroomReplyField,
+    isDateCompareField,
     isDmReplyField,
     isMultiValueAudienceField,
     isRecentWindowField,
     isStageLessonField,
+    isYesNoAudienceField,
     isUnpaidCategoryField,
     metricsByCategory,
     normalizeAudienceField,
@@ -174,16 +177,21 @@
       row.value = String(row.durationMinutes)
       row.operator = row.operator || 'gte'
     }
-    if (row.field === 'order_status') {
+    if (isYesNoAudienceField(row.field)) {
       row.operator = 'eq'
-      row.value = normalizeOrderStatusValue(row.value ?? '')
-    }
-    if (row.field === 'customer_disabled' || row.field === 'opened_status') {
-      row.operator = 'eq'
-      row.value = row.value === '是' || row.value === '否' ? row.value : '是'
+      row.value = normalizeYesNoAudienceValue(row.field, row.value) || defaultYesNoAudienceValue(row.field)
     }
     if (row.field === 'tags' && row.operator !== 'contains' && row.operator !== 'not_contains') {
       row.operator = 'contains'
+    }
+    if (isDateCompareField(row.field)) {
+      if (row.operator === 'between') {
+        row.dateRange = row.dateRange?.length === 2 ? row.dateRange : ['', '']
+        row.value = `${row.dateRange[0]}~${row.dateRange[1]}`
+      } else {
+        row.dateValue = row.dateValue ?? ''
+        row.value = row.dateValue
+      }
     }
     if (isMultiValueAudienceField(row.field)) {
       ensureMultiValueKeywords(row)
@@ -320,6 +328,22 @@
           const leaves = row.keywords ?? []
           if (!leaves.length || leaves.some((v) => !isUnpaidCategoryLeaf(v))) {
             ElMessage.warning('未付款类别请选择末级选项')
+            return
+          }
+        }
+        if (isDateCompareField(row.field)) {
+          if (row.operator === 'between') {
+            const [start, end] = row.dateRange ?? []
+            if (!start || !end) {
+              ElMessage.warning(`${label}请选择开始和结束日期`)
+              return
+            }
+            if (start > end) {
+              ElMessage.warning(`${label}的开始日期不能晚于结束日期`)
+              return
+            }
+          } else if (!(row.dateValue ?? '').trim()) {
+            ElMessage.warning(`${label}请选择日期`)
             return
           }
         }

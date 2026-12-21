@@ -4,6 +4,8 @@ export interface UnpaidCategoryNode {
   label: string
   value: string
   children?: UnpaidCategoryNode[]
+  /** 兼容 ElCascader Option 的索引签名 */
+  [key: string]: unknown
 }
 
 export const SOP_UNPAID_CATEGORY_OPTIONS: UnpaidCategoryNode[] = [

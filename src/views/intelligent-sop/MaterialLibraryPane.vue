@@ -30,12 +30,11 @@
               placeholder="适用部门"
               style="width: 200px"
             >
-              <ElOption
-                v-for="d in deptFilterOptions"
-                :key="d.id"
-                :label="d.label"
-                :value="d.id"
-              />
+              <ElOption v-for="d in deptFilterOptions" :key="d.id" :label="d.label" :value="d.id" />
+            </ElSelect>
+            <ElSelect v-model="statusFilter" clearable placeholder="状态" style="width: 110px">
+              <ElOption label="启用" value="enabled" />
+              <ElOption label="禁用" value="disabled" />
             </ElSelect>
             <ElButton :disabled="!selectedIds.length" @click="batchStatus('enabled')"
               >批量启用</ElButton
@@ -43,10 +42,10 @@
             <ElButton :disabled="!selectedIds.length" @click="batchStatus('disabled')"
               >批量禁用</ElButton
             >
+            <ElButton type="primary" @click="query">查询</ElButton>
+            <ElButton @click="resetFilters">重置</ElButton>
           </div>
-          <ElButton type="primary" @click="openCreate"
-            >新增{{ INTELLI_MATERIAL_KIND_LABEL[tab] }}</ElButton
-          >
+          <ElButton type="primary" @click="openCreate">新增</ElButton>
         </div>
         <ElTable
           v-if="tab !== 'phrase'"
@@ -74,10 +73,7 @@
               </ElTag>
             </template>
           </ElTableColumn>
-          <ElTableColumn v-if="tab === 'image'" label="处理方式" width="96">
-            <template #default>{{ IMAGE_PATH_LABEL.edit }}</template>
-          </ElTableColumn>
-          <ElTableColumn v-if="tab === 'voice'" label="性别" width="72" align="center">
+          <ElTableColumn v-if="tab === 'voice'" label="适用性别" width="88" align="center">
             <template #default="{ row }">
               {{ row.gender === 'male' ? '男生' : row.gender === 'female' ? '女生' : '—' }}
             </template>
@@ -106,7 +102,12 @@
             </template>
           </ElTableColumn>
           <ElTableColumn prop="updatedBy" label="更新人" width="88" show-overflow-tooltip />
-          <ElTableColumn prop="updatedDept" label="更新部门" min-width="120" show-overflow-tooltip />
+          <ElTableColumn
+            prop="updatedDept"
+            label="更新部门"
+            min-width="120"
+            show-overflow-tooltip
+          />
           <ElTableColumn prop="updatedAt" label="更新时间" width="140" />
           <ElTableColumn label="操作" width="220" fixed="right">
             <template #default="{ row }">
@@ -141,13 +142,25 @@
         </ElFormItem>
         <MaterialDeptFields v-model:dept-ids="editing.deptIds" />
         <ElFormItem label="是否审核" required>
+          <template #label>
+            <span class="label-with-tip">
+              是否审核
+              <ElTooltip placement="top" :show-after="200">
+                <template #content>
+                  <span class="tooltip-pre"
+                    >选「是」则执行时审核确认后发送；选「否」则到点直发</span
+                  >
+                </template>
+                <ElIcon class="label-tip-icon" :size="14"><QuestionFilled /></ElIcon>
+              </ElTooltip>
+            </span>
+          </template>
           <ElRadioGroup v-model="editing.needReviewBeforeSend">
             <ElRadio :value="true">是</ElRadio>
             <ElRadio :value="false">否</ElRadio>
           </ElRadioGroup>
-          <span class="field-hint">选「是」则执行时审核确认后发送；选「否」则到点直发</span>
         </ElFormItem>
-        <ElFormItem label="正文">
+        <ElFormItem label="正文" required>
           <TextInsertToolbar v-model="editing.content" :get-textarea="getTextBodyTextarea" />
           <ElInput
             ref="textBodyInputRef"
@@ -175,9 +188,6 @@
             <ElButton type="primary" :loading="aiLoading" @click="runTextAi"
               >一键生成并填入</ElButton
             >
-            <ElButton :disabled="!contentUndoStack.length" @click="rollbackContent"
-              >回退上一步</ElButton
-            >
           </div>
         </ElFormItem>
       </ElForm>
@@ -199,63 +209,126 @@
         </ElFormItem>
         <MaterialDeptFields v-model:dept-ids="editing.deptIds" />
         <ElFormItem label="是否审核" required>
+          <template #label>
+            <span class="label-with-tip">
+              是否审核
+              <ElTooltip placement="top" :show-after="200">
+                <template #content>
+                  <span class="tooltip-pre"
+                    >选「是」则执行时审核确认后发送；选「否」则到点直发</span
+                  >
+                </template>
+                <ElIcon class="label-tip-icon" :size="14"><QuestionFilled /></ElIcon>
+              </ElTooltip>
+            </span>
+          </template>
           <ElRadioGroup v-model="editing.needReviewBeforeSend">
             <ElRadio :value="true">是</ElRadio>
             <ElRadio :value="false">否</ElRadio>
           </ElRadioGroup>
-          <span class="field-hint">选「是」则执行时审核确认后发送；选「否」则到点直发</span>
         </ElFormItem>
-        <ElFormItem label="处理方式">
-          <span>{{ IMAGE_PATH_LABEL.edit }}</span>
-          <p class="path-hint">{{ IMAGE_PATH_HINT.edit }}</p>
+        <ElFormItem label="图片素材" required>
+          <template #label>
+            <span class="label-with-tip">
+              图片素材
+              <ElTooltip placement="top" :show-after="200">
+                <template #content>
+                  <span class="tooltip-pre"
+                    >仅支持上传 1
+                    张，作为发送/展示用图；也可由下方「一键生成并填入」在此覆盖替换。</span
+                  >
+                </template>
+                <ElIcon class="label-tip-icon" :size="14"><QuestionFilled /></ElIcon>
+              </ElTooltip>
+            </span>
+          </template>
+          <div class="upload-field">
+            <div class="image-upload-row">
+              <ElUpload
+                action="#"
+                :auto-upload="false"
+                :show-file-list="false"
+                accept=".jpg,.jpeg,.png"
+                @change="onMaterialImageUpload"
+              >
+                <ElButton>{{ editing.content ? '更换图片素材' : '上传图片素材' }}</ElButton>
+              </ElUpload>
+            </div>
+            <p class="upload-format-hint">{{ INTELLI_MATERIAL_IMAGE_ASSET_HINT }}</p>
+          </div>
+          <div v-if="editing.content" class="image-ref-grid">
+            <div class="image-preview-wrap">
+              <ElImage
+                :src="editing.content"
+                :preview-src-list="[editing.content]"
+                preview-teleported
+                fit="contain"
+                class="preview preview--click"
+              />
+              <div class="image-preview-actions">
+                <ElButton type="danger" link @click="removeMaterialImage">删除</ElButton>
+              </div>
+            </div>
+          </div>
         </ElFormItem>
         <ElFormItem label="参考图">
-          <p class="upload-format-hint">
-            支持上传多张；AI 根据参考图与提示词改图并填入下方结果图，原参考图保留可手动删除
-          </p>
-          <p class="upload-format-hint">{{ INTELLI_MATERIAL_IMAGE_UPLOAD_HINT }}</p>
-          <div class="image-upload-row">
-            <ElUpload
-              action="#"
-              :auto-upload="false"
-              :show-file-list="false"
-              accept=".jpg,.jpeg,.png"
-              multiple
-              @change="onImageRefUpload"
-            >
-              <ElButton>上传参考图</ElButton>
-            </ElUpload>
+          <template #label>
+            <span class="label-with-tip">
+              参考图
+              <ElTooltip placement="top" :show-after="200">
+                <template #content>
+                  <span class="tooltip-pre"
+                    >支持上传，同时支持上传后作为参考图，根据提示词修改参考图片后生成新图片自动上传。最多
+                    5 张。</span
+                  >
+                </template>
+                <ElIcon class="label-tip-icon" :size="14"><QuestionFilled /></ElIcon>
+              </ElTooltip>
+            </span>
+          </template>
+          <div class="upload-field">
+            <div class="image-upload-row">
+              <ElUpload
+                action="#"
+                :auto-upload="false"
+                :show-file-list="false"
+                accept=".jpg,.jpeg,.png"
+                multiple
+                @change="onRefImageUpload"
+              >
+                <ElButton :disabled="refImageList.length >= MAX_REF_IMAGES">上传参考图</ElButton>
+              </ElUpload>
+            </div>
+            <p class="upload-format-hint">{{ INTELLI_MATERIAL_IMAGE_REF_HINT }}</p>
           </div>
-          <div v-if="imageRefList.length" class="image-ref-grid">
-            <div v-for="(src, idx) in imageRefList" :key="`${src}-${idx}`" class="image-preview-wrap">
+          <div v-if="refImageList.length" class="image-ref-grid">
+            <div
+              v-for="(src, idx) in refImageList"
+              :key="`${src}-${idx}`"
+              class="image-preview-wrap"
+            >
               <ElImage
                 :src="src"
-                :preview-src-list="imageRefList"
+                :preview-src-list="refImageList"
                 :initial-index="idx"
                 preview-teleported
                 fit="contain"
                 class="preview preview--click"
               />
-              <ElButton class="image-preview-del" type="danger" link @click="removeImageRef(idx)">
-                删除
-              </ElButton>
+              <div class="image-preview-actions">
+                <ElUpload
+                  action="#"
+                  :auto-upload="false"
+                  :show-file-list="false"
+                  accept=".jpg,.jpeg,.png"
+                  @change="(file) => onRefImageReplace(idx, file)"
+                >
+                  <ElButton type="primary" link>更换</ElButton>
+                </ElUpload>
+                <ElButton type="danger" link @click="removeRefImage(idx)">删除</ElButton>
+              </div>
             </div>
           </div>
-        </ElFormItem>
-        <ElFormItem label="结果图">
-          <div v-if="editing.content" class="image-preview-wrap">
-            <ElImage
-              :src="editing.content"
-              :preview-src-list="[editing.content]"
-              preview-teleported
-              fit="contain"
-              class="preview preview--click"
-            />
-            <ElButton class="image-preview-del" type="danger" link @click="clearImage">
-              删除
-            </ElButton>
-          </div>
-          <span v-else class="muted">尚未生成，请上传参考图后一键生成并填入</span>
         </ElFormItem>
         <ElFormItem label="修改提示词">
           <ElInput
@@ -270,10 +343,7 @@
               >润色提示词</ElButton
             >
             <ElButton type="primary" :loading="aiLoading" @click="runImageAi"
-              >根据参考图生成并填入</ElButton
-            >
-            <ElButton :disabled="!contentUndoStack.length" @click="rollbackContent"
-              >回退上一步</ElButton
+              >一键生成并填入</ElButton
             >
           </div>
           <p v-if="imageAiNote" class="ai-note">{{ imageAiNote }}</p>
@@ -303,19 +373,31 @@
         </ElFormItem>
         <MaterialDeptFields v-model:dept-ids="editing.deptIds" />
         <ElFormItem label="是否审核" required>
+          <template #label>
+            <span class="label-with-tip">
+              是否审核
+              <ElTooltip placement="top" :show-after="200">
+                <template #content>
+                  <span class="tooltip-pre"
+                    >选「是」则执行时审核确认后发送；选「否」则到点直发</span
+                  >
+                </template>
+                <ElIcon class="label-tip-icon" :size="14"><QuestionFilled /></ElIcon>
+              </ElTooltip>
+            </span>
+          </template>
           <ElRadioGroup v-model="editing.needReviewBeforeSend">
             <ElRadio :value="true">是</ElRadio>
             <ElRadio :value="false">否</ElRadio>
           </ElRadioGroup>
-          <span class="field-hint">选「是」则执行时审核确认后发送；选「否」则到点直发</span>
         </ElFormItem>
-        <ElFormItem v-if="editing.kind === 'voice'" label="性别" required>
+        <ElFormItem v-if="editing.kind === 'voice'" label="适用性别" required>
           <ElRadioGroup v-model="editing.gender">
             <ElRadio value="male">男生</ElRadio>
             <ElRadio value="female">女生</ElRadio>
           </ElRadioGroup>
         </ElFormItem>
-        <ElFormItem :label="assetFileLabel">
+        <ElFormItem :label="assetFileLabel" required>
           <p class="upload-format-hint">{{ assetUploadHint }}</p>
           <div class="asset-upload-row">
             <ElUpload
@@ -370,8 +452,10 @@
         <div v-else-if="previewRow.kind === 'voice'" class="preview-body preview-body--asset">
           <p class="preview-asset-name">{{ assetFileName(previewRow.content) }}</p>
           <p class="preview-asset-meta">
-            语音附件 ·
-            {{ previewRow.gender === 'male' ? '男生' : previewRow.gender === 'female' ? '女生' : '—' }}
+            语音附件 · 适用性别
+            {{
+              previewRow.gender === 'male' ? '男生' : previewRow.gender === 'female' ? '女生' : '—'
+            }}
           </p>
         </div>
         <div v-else class="preview-body preview-body--asset">
@@ -380,7 +464,6 @@
         </div>
       </template>
     </ElDialog>
-
   </div>
 </template>
 
@@ -389,6 +472,7 @@
 
   import { computed, onMounted, reactive, ref } from 'vue'
   import { ElMessage, ElMessageBox, type InputInstance } from 'element-plus'
+  import { QuestionFilled } from '@element-plus/icons-vue'
   import {
     aiEditIntelliSopMaterialImage,
     aiTuneIntelliSopMaterialText,
@@ -403,6 +487,8 @@
   import { MATERIAL_INSTRUCTION_PLACEHOLDER } from '@/constants/intelligent-sop-material-instruction'
   import {
     INTELLI_MATERIAL_FILE_UPLOAD_HINT,
+    INTELLI_MATERIAL_IMAGE_ASSET_HINT,
+    INTELLI_MATERIAL_IMAGE_REF_HINT,
     INTELLI_MATERIAL_IMAGE_UPLOAD_HINT,
     INTELLI_MATERIAL_VIDEO_UPLOAD_HINT
   } from '@/constants/intelligent-sop-material-upload'
@@ -413,12 +499,7 @@
     MaterialKind,
     MaterialLibraryTab
   } from '@/types/intelligent-sop'
-  import {
-    IMAGE_PATH_HINT,
-    IMAGE_PATH_LABEL,
-    INTELLI_MATERIAL_KIND_LABEL,
-    MATERIAL_ENABLE_LABEL
-  } from '@/types/intelligent-sop'
+  import { INTELLI_MATERIAL_KIND_LABEL, MATERIAL_ENABLE_LABEL } from '@/types/intelligent-sop'
   import {
     compressDeptCoverageRoots,
     deptCoverageIntersects,
@@ -446,6 +527,11 @@
   const activeGroupId = ref('')
   const titleSearch = ref('')
   const usableDeptFilter = ref<string[]>([])
+  const statusFilter = ref<'' | IntelliSopMaterial['status']>('')
+  /** 已生效的筛选项：点击「查询」后才写入，避免边输边筛 */
+  const appliedTitle = ref('')
+  const appliedDept = ref<string[]>([])
+  const appliedStatus = ref<'' | IntelliSopMaterial['status']>('')
   const tab = ref<MaterialLibraryTab>('text')
   const selectedIds = ref<string[]>([])
   const textBodyInputRef = ref<InputInstance>()
@@ -457,10 +543,13 @@
   const instruction = ref('')
   const imgInstruction = ref('')
   const imageAiNote = ref('')
-  const contentUndoStack = ref<string[]>([])
-  /** 图片素材：多张参考图，AI 据此改图并填入主图；原图可保留在列表中手动删 */
-  const imageRefList = ref<string[]>([])
+  /** 图片素材弹窗：图片素材（1 张，写入 content） */
+  const materialImage = ref('')
+  /** 图片素材弹窗：参考图（最多 5 张，写入 refImages） */
+  const refImageList = ref<string[]>([])
   const dialogMode = ref<'create' | 'edit' | 'copy'>('create')
+
+  const MAX_REF_IMAGES = 5
 
   const materialDialogTitle = computed(() => {
     const label = INTELLI_MATERIAL_KIND_LABEL[editing.kind]
@@ -470,7 +559,8 @@
 
   const assetUploadHint = computed(() => {
     if (editing.kind === 'video') return INTELLI_MATERIAL_VIDEO_UPLOAD_HINT
-    if (editing.kind === 'voice') return '支持 mp3 / wav / m4a，建议清晰人声、时长适中'
+    if (editing.kind === 'voice')
+      return '支持 mp3 / wav / m4a，建议清晰人声、时长适中，不要使用黄暴等敏感词。'
     return INTELLI_MATERIAL_FILE_UPLOAD_HINT
   })
 
@@ -487,7 +577,6 @@
     name: '',
     groupId: 'grp-1',
     content: '',
-    imagePath: 'edit',
     imageSource: 'upload',
     aigcLabeled: false,
     updatedBy: '',
@@ -513,13 +602,33 @@
     if (tab.value === 'phrase') return []
     let rows = list.value.filter((m) => m.kind === tab.value)
     if (activeGroupId.value) rows = rows.filter((m) => m.groupId === activeGroupId.value)
-    const kw = titleSearch.value.trim()
+    const kw = appliedTitle.value.trim()
     if (kw) rows = rows.filter((m) => (m.title || m.name).includes(kw))
-    if (usableDeptFilter.value.length) {
-      rows = rows.filter((m) => deptCoverageIntersects(m.deptIds, usableDeptFilter.value))
+    if (appliedDept.value.length) {
+      rows = rows.filter((m) => deptCoverageIntersects(m.deptIds, appliedDept.value))
+    }
+    if (appliedStatus.value) {
+      rows = rows.filter((m) => m.status === appliedStatus.value)
     }
     return rows
   })
+
+  /** 点击「查询」：将当前输入写入生效筛选 */
+  function query() {
+    appliedTitle.value = titleSearch.value
+    appliedDept.value = [...usableDeptFilter.value]
+    appliedStatus.value = statusFilter.value
+  }
+
+  /** 点击「重置」：清空输入并同步清空生效筛选 */
+  function resetFilters() {
+    titleSearch.value = ''
+    usableDeptFilter.value = []
+    statusFilter.value = ''
+    appliedTitle.value = ''
+    appliedDept.value = []
+    appliedStatus.value = ''
+  }
 
   const { page, pageSize, total, pagedList, onSizeChange } = useClientPagination(filtered)
 
@@ -596,7 +705,6 @@
   }
 
   function resetEditing(kind: MaterialKind) {
-    contentUndoStack.value = []
     const defaultDepts = defaultViewerDeptIds()
     Object.assign(editing, {
       id: '',
@@ -604,17 +712,7 @@
       title: '',
       name: '',
       groupId: groups.value[0]?.id || 'grp-1',
-      content:
-        kind === 'image'
-          ? '/sop-materials/schedule-poster.svg'
-          : kind === 'video'
-            ? 'mock://video/new-video.mp4'
-            : kind === 'file'
-              ? 'mock://file/new-file.pdf'
-              : kind === 'voice'
-                ? 'mock://voice/new-voice.mp3'
-                : '',
-      imagePath: 'edit',
+      content: '',
       imageSource: 'upload',
       aigcLabeled: false,
       updatedBy: '',
@@ -627,7 +725,8 @@
     instruction.value = ''
     imgInstruction.value = ''
     imageAiNote.value = ''
-    imageRefList.value = []
+    materialImage.value = ''
+    refImageList.value = []
   }
 
   function openCreate() {
@@ -638,28 +737,28 @@
       void reloadPhrases()
       textVisible.value = true
     } else if (tab.value === 'image') {
-      editing.imagePath = 'edit'
       imageVisible.value = true
     } else assetMaintainVisible.value = true
   }
 
   function openEdit(row: IntelliSopMaterial) {
     if (!canEditMaterialByOwnerDepts(INTELLI_SOP_MOCK_VIEWER, row.deptIds)) {
-      ElMessage.warning('无权编辑：当前权限低于该素材适用部门的最高部门')
+      ElMessage.warning('无操作权限，当前权限低于其适用部门')
       return
     }
     dialogMode.value = 'edit'
-    contentUndoStack.value = []
     Object.assign(editing, row)
     if (!editing.deptIds?.length) {
       editing.deptIds = defaultViewerDeptIds()
     }
     if (editing.kind === 'image') {
-      editing.imagePath = 'edit'
-      imageRefList.value =
-        row.refImages?.length ? [...row.refImages] : row.content ? [row.content] : []
+      materialImage.value = row.content || ''
+      refImageList.value = [...(row.refImages ?? [])]
+        .filter((s) => s && s !== row.content)
+        .slice(0, MAX_REF_IMAGES)
     } else {
-      imageRefList.value = []
+      materialImage.value = ''
+      refImageList.value = []
     }
     instruction.value = ''
     imgInstruction.value = ''
@@ -673,11 +772,10 @@
 
   function openCopy(row: IntelliSopMaterial) {
     if (!canEditMaterialByOwnerDepts(INTELLI_SOP_MOCK_VIEWER, row.deptIds)) {
-      ElMessage.warning('无权复制：当前权限低于该素材适用部门的最高部门')
+      ElMessage.warning('无操作权限，当前权限低于其适用部门')
       return
     }
     dialogMode.value = 'copy'
-    contentUndoStack.value = []
     Object.assign(editing, {
       ...row,
       id: '',
@@ -689,11 +787,13 @@
     })
     if (!editing.deptIds?.length) editing.deptIds = defaultViewerDeptIds()
     if (editing.kind === 'image') {
-      editing.imagePath = 'edit'
-      imageRefList.value =
-        row.refImages?.length ? [...row.refImages] : row.content ? [row.content] : []
+      materialImage.value = row.content || ''
+      refImageList.value = [...(row.refImages ?? [])]
+        .filter((s) => s && s !== row.content)
+        .slice(0, MAX_REF_IMAGES)
     } else {
-      imageRefList.value = []
+      materialImage.value = ''
+      refImageList.value = []
     }
     instruction.value = ''
     imgInstruction.value = ''
@@ -705,15 +805,6 @@
     else assetMaintainVisible.value = true
   }
 
-  function pushUndoSnapshot() {
-    contentUndoStack.value.push(editing.content)
-  }
-
-  function rollbackContent() {
-    const prev = contentUndoStack.value.pop()
-    if (prev !== undefined) editing.content = prev
-  }
-
   async function ensureSaved() {
     if (editing.id) return true
     if (!editing.title.trim()) {
@@ -721,6 +812,10 @@
       return false
     }
     if (!editing.deptIds?.length) editing.deptIds = defaultViewerDeptIds()
+    if (editing.kind === 'image') {
+      if (materialImage.value) editing.content = materialImage.value
+      editing.refImages = [...refImageList.value]
+    }
     const saved = await saveIntelliSopMaterial({ ...editing })
     editing.id = saved.data.id
     await load()
@@ -752,22 +847,30 @@
       return
     }
     if (!(await ensureSaved())) return
-    pushUndoSnapshot()
     aiLoading.value = true
     try {
       const res = await aiTuneIntelliSopMaterialText(editing.id, instruction.value)
       editing.content = res.data.content
-      ElMessage.success('已生成，可点回退撤销')
+      ElMessage.success('已生成并填入')
     } catch (error) {
-      contentUndoStack.value.pop()
       ElMessage.error(error instanceof Error ? error.message : '生成失败')
     } finally {
       aiLoading.value = false
     }
   }
 
+  function syncImageContent() {
+    editing.content = materialImage.value
+  }
+
+  function imageUrlFromFile(file: { name?: string; raw?: File }) {
+    return file.raw
+      ? URL.createObjectURL(file.raw)
+      : `/sop-materials/schedule-poster.svg?t=${Date.now()}`
+  }
+
   async function runImageAi() {
-    if (!imageRefList.value.length) {
+    if (!refImageList.value.length) {
       ElMessage.warning('请先上传至少一张参考图')
       return
     }
@@ -776,48 +879,60 @@
       return
     }
     if (!(await ensureSaved())) return
-    pushUndoSnapshot()
     aiLoading.value = true
     try {
-      const path = editing.imagePath === 'generate' ? 'generate' : 'edit'
-      const res = await aiEditIntelliSopMaterialImage(editing.id, imgInstruction.value, path)
-      // 参考图保留不动；结果图写入 content，原结果可回退
-      editing.content = res.data.content
-      imageAiNote.value = `${res.data.message}（已参考 ${imageRefList.value.length} 张图）`
+      const referenceCount = refImageList.value.length
+      const res = await aiEditIntelliSopMaterialImage(editing.id, imgInstruction.value, 'edit')
+      // 生成图填入「图片素材」处；已有则替换，参考图列表保留
+      const replaced = Boolean(materialImage.value)
+      materialImage.value = res.data.content
+      syncImageContent()
+      imageAiNote.value = `${res.data.message}（已参考 ${referenceCount} 张图，${replaced ? '已替换图片素材' : '已填入图片素材'}）`
       editing.aigcLabeled = true
       editing.imageSource = 'ai'
-      ElMessage.success('已根据参考图生成并填入，原参考图仍保留')
+      ElMessage.success(replaced ? '已生成并替换图片素材' : '已生成并填入图片素材')
     } catch (error) {
-      contentUndoStack.value.pop()
       ElMessage.error(error instanceof Error ? error.message : '处理失败')
     } finally {
       aiLoading.value = false
     }
   }
 
-  function onImageRefUpload(file: { name?: string; raw?: File }) {
-    editing.imageSource = 'upload'
-    editing.aigcLabeled = false
-    const url = file.raw
-      ? URL.createObjectURL(file.raw)
-      : `/sop-materials/schedule-poster.svg?t=${Date.now()}`
-    imageRefList.value = [...imageRefList.value, url]
-    if (!editing.content) editing.content = url
+  /** 上传图片素材：仅 1 张，已有则替换 */
+  function onMaterialImageUpload(file: { name?: string; raw?: File }) {
+    const replaced = Boolean(materialImage.value)
+    materialImage.value = imageUrlFromFile(file)
+    syncImageContent()
+    ElMessage.success(replaced ? '已替换图片素材' : '已添加图片素材')
+  }
+
+  function removeMaterialImage() {
+    materialImage.value = ''
+    syncImageContent()
+    if (!materialImage.value) imageAiNote.value = ''
+  }
+
+  /** 上传参考图：最多 5 张 */
+  function onRefImageUpload(file: { name?: string; raw?: File }) {
+    if (refImageList.value.length >= MAX_REF_IMAGES) {
+      ElMessage.warning(`参考图最多上传 ${MAX_REF_IMAGES} 张`)
+      return
+    }
+    refImageList.value = [...refImageList.value, imageUrlFromFile(file)]
     ElMessage.success('已添加参考图')
   }
 
-  function removeImageRef(idx: number) {
-    const next = [...imageRefList.value]
-    next.splice(idx, 1)
-    imageRefList.value = next
+  function onRefImageReplace(idx: number, file: { name?: string; raw?: File }) {
+    const next = [...refImageList.value]
+    next.splice(idx, 1, imageUrlFromFile(file))
+    refImageList.value = next
+    ElMessage.success('已更换参考图')
   }
 
-  function clearImage() {
-    editing.content = ''
-    editing.imageSource = 'upload'
-    editing.aigcLabeled = false
-    imageAiNote.value = ''
-    ElMessage.success('已删除结果图')
+  function removeRefImage(idx: number) {
+    const next = [...refImageList.value]
+    next.splice(idx, 1)
+    refImageList.value = next
   }
 
   function onAssetUpload(file: { name?: string }) {
@@ -834,16 +949,32 @@
       return
     }
     if (editing.kind === 'voice' && !editing.gender) {
-      ElMessage.warning('请选择语音性别（男生/女生）')
+      ElMessage.warning('请选择适用性别（男生/女生）')
       return
     }
     if (!editing.deptIds?.length) {
       ElMessage.warning('请选择适用部门')
       return
     }
+    if (editing.kind === 'text' && !editing.content.trim()) {
+      ElMessage.warning('请填写正文')
+      return
+    }
+    if (editing.kind === 'image' && !materialImage.value) {
+      ElMessage.warning('请上传图片素材')
+      return
+    }
+    if (
+      (editing.kind === 'video' || editing.kind === 'file' || editing.kind === 'voice') &&
+      !editing.content
+    ) {
+      ElMessage.warning(`请上传${assetFileLabel.value}`)
+      return
+    }
     editing.name = editing.title
     if (editing.kind === 'image') {
-      editing.refImages = [...imageRefList.value]
+      editing.content = materialImage.value
+      editing.refImages = [...refImageList.value]
     }
     try {
       await saveIntelliSopMaterial({ ...editing })
@@ -862,14 +993,14 @@
     if (canEditMaterialByOwnerDepts(INTELLI_SOP_MOCK_VIEWER, row.deptIds)) {
       return true
     }
-    ElMessage.warning('无权操作：当前权限低于该素材适用部门的最高部门')
+    ElMessage.warning('无操作权限，当前权限低于其适用部门')
     return false
   }
 
   async function removeMaterial(row: IntelliSopMaterial) {
     if (!assertUiCanEditMaterial(row)) return
     try {
-      await ElMessageBox.confirm(`确定删除「${row.title}」？`, '删除素材')
+      await ElMessageBox.confirm(`确定删除该素材吗？`, '删除素材')
       await deleteIntelliSopMaterial(row.id)
       ElMessage.success('已删除')
       load()
@@ -881,12 +1012,34 @@
 
   async function batchStatus(status: IntelliSopMaterial['status']) {
     const targets = list.value.filter((m) => selectedIds.value.includes(m.id))
+    if (!targets.length) {
+      ElMessage.warning(status === 'enabled' ? '请选择要启用的素材' : '请选择要禁用的素材')
+      return
+    }
+    const sameState = targets.find((m) => m.status === status)
+    if (sameState) {
+      ElMessage.warning(
+        status === 'enabled' ? '已启用的素材不可操作启用' : '已禁用的素材不可操作禁用'
+      )
+      return
+    }
     const denied = targets.find(
       (m) => !canEditMaterialByOwnerDepts(INTELLI_SOP_MOCK_VIEWER, m.deptIds)
     )
     if (denied) {
-      ElMessage.warning(`无权操作「${denied.title}」：当前权限低于其适用部门的最高部门`)
+      ElMessage.warning('无操作权限，当前权限低于其适用部门')
       return
+    }
+    // 禁用：素材变更不影响已保存 SOP 模板（模板内为快照），无需引用校验
+    if (status === 'disabled') {
+      try {
+        await ElMessageBox.confirm(
+          '禁用后该素材不再可用于新编排，已保存的 SOP 模板与已生成任务不受影响。',
+          '禁用素材'
+        )
+      } catch {
+        return
+      }
     }
     try {
       await batchIntelliSopMaterialStatus(selectedIds.value, status)
@@ -951,10 +1104,26 @@
     color: var(--el-text-color-secondary);
   }
 
-  .field-hint {
-    margin-left: 8px;
-    font-size: 12px;
+  .label-with-tip {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .label-tip-icon {
     color: var(--el-text-color-secondary);
+    cursor: help;
+
+    &:hover {
+      color: var(--el-color-primary);
+    }
+  }
+
+  .tooltip-pre {
+    display: inline-block;
+    max-width: 320px;
+    line-height: 1.55;
+    white-space: normal;
   }
 
   .param-preview-box {
@@ -1044,6 +1213,11 @@
     color: var(--el-color-primary-light-3);
   }
 
+  .upload-field {
+    width: 100%;
+    min-width: 0;
+  }
+
   .upload-format-hint {
     margin: 0 0 10px;
     font-size: 12px;
@@ -1064,12 +1238,14 @@
     display: inline-block;
   }
 
-  .image-preview-del {
+  .image-preview-actions {
     position: absolute;
     top: 4px;
     right: 4px;
     z-index: 1;
-    padding: 0 6px;
+    display: flex;
+    gap: 6px;
+    padding: 2px 4px;
     background: rgb(255 255 255 / 88%);
     border-radius: 4px;
   }
@@ -1122,7 +1298,6 @@
     margin-top: 8px;
   }
 
-  .path-hint,
   .ai-note {
     margin: 8px 0 0;
     font-size: 12px;
@@ -1136,4 +1311,3 @@
     margin-top: 8px;
   }
 </style>
-

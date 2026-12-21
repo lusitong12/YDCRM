@@ -91,11 +91,14 @@
           </div>
           <!-- 设置 -->
           <div class="btn-box" v-if="shouldShowSettings" @click="openSetting">
+            <!-- 引导气泡：默认不显示，鼠标移入设置按钮时显示 -->
             <ElPopover
-              :visible="showSettingGuide"
+              trigger="hover"
               placement="bottom-start"
               :width="190"
               :offset="0"
+              :show-arrow="false"
+              popper-class="setting-guide-popover"
             >
               <template #reference>
                 <div class="btn setting-btn">
@@ -220,7 +223,6 @@
   const {
     menuOpen,
     systemThemeColor,
-    showSettingGuide,
     menuType,
     isDark,
     tabStyle,
@@ -346,11 +348,6 @@
    */
   const openSetting = (): void => {
     mittBus.emit('openSetting')
-
-    // 隐藏设置引导提示
-    if (showSettingGuide.value) {
-      settingStore.hideSettingGuide()
-    }
   }
 
   /**

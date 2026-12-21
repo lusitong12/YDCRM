@@ -63,7 +63,7 @@
         <ElFormItem label="发送状态">
           <ElSelect v-model="filters.sendStatus" clearable placeholder="全部" style="width: 120px">
             <ElOption
-              v-for="(label, value) in SOP_SEND_OUTCOME_LABEL"
+              v-for="(label, value) in SOP_LIST_SEND_OUTCOME_LABEL"
               :key="value"
               :label="label"
               :value="value"
@@ -83,7 +83,12 @@
           <template #default="{ row }">{{ confirmLabel(row.contentConfirmStatus) }}</template>
         </ElTableColumn>
         <ElTableColumn label="发送状态" width="96">
-          <template #default="{ row }">{{ sopSendOutcomeLabel(row) }}</template>
+          <template #default="{ row }">{{ sopSendOutcomeListLabel(row) }}</template>
+        </ElTableColumn>
+        <ElTableColumn label="生成时归属期" width="160" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span :class="{ muted: !row.lockedTermName }">{{ row.lockedTermName || '—' }}</span>
+          </template>
         </ElTableColumn>
         <ElTableColumn prop="targetTotal" label="目标客户数" width="100" align="center" />
         <ElTableColumn prop="successCount" label="成功客户数" width="100" align="center" />
@@ -115,9 +120,9 @@
             <ElButton link type="primary" @click="openSendContent(row)">查看</ElButton>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="操作" width="100" fixed="right">
+        <ElTableColumn label="操作" width="100" fixed="right" class-name="op-col-nowrap">
           <template #default="{ row }">
-            <ElButton link type="primary" @click="goRecipients(row.id)">客户明细</ElButton>
+            <ElButton link type="primary" @click="goRecipients(row.id)">明细</ElButton>
           </template>
         </ElTableColumn>
       </ElTable>
@@ -159,10 +164,10 @@
     SOP_INSTANCE_PHASE_LABEL
   } from '@/types/intelligent-sop'
   import {
-    SOP_SEND_OUTCOME_LABEL,
-    sopSendOutcome,
-    sopSendOutcomeLabel,
-    type SopSendOutcome
+    SOP_LIST_SEND_OUTCOME_LABEL,
+    sopSendOutcomeMatchesListFilter,
+    sopSendOutcomeListLabel,
+    type SopListSendOutcome
   } from '@/utils/intelligent-sop-send-outcome'
   import { useClientPagination } from './composables/use-client-pagination'
   import SendContentDialog from './components/SendContentDialog.vue'
@@ -176,7 +181,7 @@
   const contentPieces = ref<SopSendContentPiece[]>([])
   const filters = reactive({
     taskDateRange: null as [string, string] | null,
-    sendStatus: '' as '' | SopSendOutcome
+    sendStatus: '' as '' | SopListSendOutcome
   })
 
   const completedTasks = computed(() => taskRuns.value.filter((r) => r.endedAt !== '—').length)
@@ -188,7 +193,8 @@
         const day = row.serviceDate || row.scheduledAt.slice(0, 10)
         if (day < from || day > to) return false
       }
-      if (filters.sendStatus && sopSendOutcome(row) !== filters.sendStatus) return false
+      if (filters.sendStatus && !sopSendOutcomeMatchesListFilter(row, filters.sendStatus))
+        return false
       return true
     })
   )

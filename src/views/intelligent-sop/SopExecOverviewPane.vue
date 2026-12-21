@@ -20,7 +20,7 @@
           @change="onMonthChange"
         />
       </ElFormItem>
-      <ElFormItem label="适用部门">
+      <ElFormItem label="执行组">
         <ElSelect
           v-model="deptFilter"
           multiple
@@ -63,7 +63,7 @@
 
       <div class="section-head team-head">
         <h3 class="section-title">团队任务情况对比</h3>
-        <p class="section-hint">按部门汇总；表现趋势对比上一等长统计区间的执行率</p>
+        <p class="section-hint">按执行组汇总；表现趋势对比上一等长统计区间的执行率</p>
       </div>
       <SopExecTeamCompareTable :rows="teamRows" />
     </template>
@@ -117,10 +117,10 @@
 
   const trendHint = computed(() => {
     if (periodKind.value === 'day')
-      return '横轴=部门；本周期 vs 上周期（日）各团队任务数 / 执行率 / 逾期执行率'
+      return '横轴=执行组；本周期 vs 上周期（日）各团队任务数 / 执行率 / 逾期执行率'
     if (periodKind.value === 'week')
-      return '横轴=部门；本周期 vs 上周期（近7天段）各团队任务数 / 执行率 / 逾期执行率'
-    return '横轴=部门；本周期 vs 上周期（月）各团队任务数 / 执行率 / 逾期执行率'
+      return '横轴=执行组；本周期 vs 上周期（近7天段）各团队任务数 / 执行率 / 逾期执行率'
+    return '横轴=执行组；本周期 vs 上周期（月）各团队任务数 / 执行率 / 逾期执行率'
   })
 
   const scopedData = computed((): SopExecOverviewData | null => {
@@ -163,7 +163,7 @@
       return
     }
     const rows = teamRows.value.map((row) => ({
-      部门: row.deptName,
+      执行组: row.deptName,
       已生成: row.generated,
       无需审核数: row.notRequired,
       已审核: row.reviewed,

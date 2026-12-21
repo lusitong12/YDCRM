@@ -67,8 +67,8 @@ export const useSettingStore = defineStore(
     const showLanguage = ref(true)
     /** 是否显示进度条 */
     const showNprogress = ref(true)
-    /** 是否显示设置引导 */
-    const showSettingGuide = ref(true)
+    /** 是否显示设置引导（默认不显示，避免顶栏气泡常驻遮挡内容） */
+    const showSettingGuide = ref(false)
     /** 是否显示节日文本 */
     const showFestivalText = ref(false)
     /** 是否显示水印 */

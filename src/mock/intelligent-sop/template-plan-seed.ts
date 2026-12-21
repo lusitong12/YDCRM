@@ -16,8 +16,14 @@ import {
 import {
   defaultTemplateScope,
   normalizeTemplateScope,
-  SOP_TEMPLATE_TERM_OPTIONS
+  SOP_TEMPLATE_TERM_OPTIONS,
+  termOptionMatchesTermTypes
 } from '@/constants/intelligent-sop-template-scope'
+import {
+  execGroupFullLabel,
+  expandCoverageToExecGroups
+} from '@/constants/intelligent-sop-dept-tree'
+import { isTermCompleted, isTermInProgress } from '@/constants/intelligent-sop-term-calendar'
 import {
   defaultTaskGenRemindConfig,
   normalizeTaskGenRemindConfig
@@ -65,18 +71,35 @@ import {
   resolveSendTimeToken
 } from '@/utils/intelligent-sop-schedule'
 import { formatPlanTriggerCondition } from '@/utils/intelligent-sop-trigger-display'
+import { derivePlanReportRegion } from '@/utils/intelligent-sop-report-region'
 import { SOP_EXEC_DEPT_OPTIONS } from '@/constants/intelligent-sop-exec-depts'
+import {
+  resolveSopReviewerByGroup,
+  sopReviewerSourceLabel
+} from '@/constants/intelligent-sop-review-org'
 
 /** 递增以在 HMR 后强制重建种子（否则 templates.length 短路导致样例改不动） */
-const SEED_VERSION = 6
+const SEED_VERSION = 10
 let appliedSeedVersion = 0
 
 const templates: IntelliSopTemplate[] = []
 const plans: IntelliSopPlanInstance[] = []
 
-/** 按学员轮转分配负责销售部门（一期可跨多部门） */
-function pickDeliveryDept(seed: number) {
-  return SOP_EXEC_DEPT_OPTIONS[seed % SOP_EXEC_DEPT_OPTIONS.length]
+/**
+ * 模板适用部门 → 执行组（组层级）。
+ * 选到业务部/销售部时自动展开为下属每个组，各自成一条数据、各归该组主管。
+ */
+function templateExecGroups(tpl?: IntelliSopTemplate | null): string[] {
+  if (!tpl) return []
+  const groupIds = expandCoverageToExecGroups(tpl.scope?.deptIds)
+  const names = groupIds.map((id) => execGroupFullLabel(id)).filter(Boolean)
+  return names.length ? names : [...SOP_EXEC_DEPT_OPTIONS]
+}
+
+/** 按执行组轮转分配（同一模板覆盖多个组时，客户落到各组） */
+function pickDeliveryDept(groups: string[], seed: number) {
+  if (!groups.length) return SOP_EXEC_DEPT_OPTIONS[0]
+  return groups[seed % groups.length]
 }
 
 function deptNamesForRunIds(runIds: string[]): string[] {
@@ -181,11 +204,20 @@ function buildPlanDeptSlice(
 /**
  * 期次维度以「期次 + SOP」为唯一行：同一期次下多个 SOP 各占一行；
  * 多部门合并进适用部门字段，不再按部门拆行。
+ *
+ * 库存 SOP 不按期次拆行（一个 SOP 一行）：它的实例没有 termId，
+ * 所以库存行的唯一键退化为 templateId，避免多个库存期次被误合并或错拆。
  */
+function planRowKeyOf(plan: IntelliSopPlanInstance) {
+  const isStock = plan.reportRegion === 'stock'
+  if (isStock) return `stock|${plan.templateId || plan.templateName || plan.id}`
+  return `${plan.termId || plan.termName || '—'}|${plan.templateId || plan.templateName || '—'}`
+}
+
 function expandPlanInstancesByDept(source: IntelliSopPlanInstance[]) {
   const byTermSop = new Map<string, IntelliSopPlanInstance>()
   for (const plan of source) {
-    const key = `${plan.termId || plan.termName || '—'}|${plan.templateId || plan.templateName || '—'}`
+    const key = planRowKeyOf(plan)
     const runs = taskRuns.filter((r) => r.planId === plan.id)
     const depts = deptNamesForRunIds(runs.map((r) => r.id))
     const mergedDepts = depts.length
@@ -511,7 +543,8 @@ export function initTemplatePlanSeed() {
       termTypes: ['社群期'],
       termScopeMode: 'specified',
       termIds: ['term-32-soc', 'term-31-soc'],
-      employeeIds: ['staff-01', 'staff-02', 'staff-03']
+      employeeIds: ['staff-01', 'staff-02', 'staff-03'],
+      termCompletedState: 'in_progress'
     }),
     execConfig: defaultExecConfig(),
     objectRule: 'static',
@@ -635,7 +668,7 @@ export function initTemplatePlanSeed() {
     id: 'plan-demo-1',
     templateId: 'tpl-camp-1',
     templateName: '量化训练营·理念1私聊SOP',
-    planCode: 'SLSOP202606101001',
+    planCode: 'SLSOP202612051001',
     creator: '张敏',
     contentTags: ['语音-第五天', '文本话术'],
     managedAccountStatus: '全部掉线 0/2',
@@ -650,13 +683,13 @@ export function initTemplatePlanSeed() {
     successCount: 22,
     failCount: 1112,
     lostCount: 20,
-    startAt: '2026-06-10 00:00',
-    createdAt: '2026-06-09 18:20',
-    status: 'completed',
-    instancePhase: 'ended',
+    startAt: '2026-12-05 00:00',
+    createdAt: '2026-12-04 18:20',
+    status: 'running',
+    instancePhase: 'in_progress',
     termId: 'term-32-soc',
-    termName: '2026年第32期·社群期',
-    serviceDate: '2026-06-10',
+    termName: '2026年第32期·新购训练营（社群期）',
+    serviceDate: '2026-12-05',
     dailyConfirmStatus: 'done'
   })
 
@@ -680,13 +713,13 @@ export function initTemplatePlanSeed() {
     successCount: 720,
     failCount: 140,
     lostCount: 8,
-    startAt: '2026-06-10 00:00',
-    createdAt: '2026-06-09 19:00',
+    startAt: '2026-12-05 00:00',
+    createdAt: '2026-12-04 19:00',
     status: 'running',
     instancePhase: 'in_progress',
     termId: 'term-32-soc',
-    termName: '2026年第32期·社群期',
-    serviceDate: '2026-06-10',
+    termName: '2026年第32期·新购训练营（社群期）',
+    serviceDate: '2026-12-05',
     dailyConfirmStatus: 'partial'
   })
 
@@ -714,7 +747,7 @@ export function initTemplatePlanSeed() {
     status: 'running',
     instancePhase: 'in_progress',
     termId: 'term-32-open',
-    termName: '2026年第32期·新购训练营（社群期）',
+    termName: '2026年第32期·新购训练营（开户期）',
     serviceDate: '2026-12-05',
     dailyConfirmStatus: 'partial'
   })
@@ -739,7 +772,8 @@ export function initTemplatePlanSeed() {
       courseType: '实战掘金',
       termType: '服务期',
       termScopeMode: 'specified',
-      termIds: ['term-31-soc'],
+      termIds: ['term-32-svc'],
+      termCompletedState: 'in_progress',
       employeeIds: ['staff-06', 'staff-07']
     }),
     execConfig: defaultExecConfig(),
@@ -779,7 +813,7 @@ export function initTemplatePlanSeed() {
   plans.push({
     id: 'plan-demo-3',
     templateId: 'tpl-service-all',
-    templateName: '2026年第33期·社群期·全员关怀',
+    templateName: '2026年第32期·实战掘金（服务期）·全员关怀',
     planCode: 'SLSOP202612200031',
     creator: '李华',
     contentTags: ['文本话术'],
@@ -795,14 +829,202 @@ export function initTemplatePlanSeed() {
     successCount: 0,
     failCount: 0,
     lostCount: 0,
-    startAt: '2026-12-20 00:00',
+    startAt: '2026-12-02 00:00',
     createdAt: '2026-12-05 09:00',
     status: 'draft',
     instancePhase: 'not_started',
-    termId: 'term-31-soc',
-    termName: '2026年第31期·新购训练营（社群期）',
-    serviceDate: '2026-12-20',
+    termId: 'term-32-svc',
+    termName: '2026年第32期·实战掘金（服务期）',
+    serviceDate: '2026-12-02',
     dailyConfirmStatus: 'pending'
+  })
+
+  /**
+   * 演示「模板重叠提示」的两个对照模板：
+   * - tpl-camp-1-clone：与「量化训练营·理念1私聊SOP」范围类 5 项完全一致 → 保存时弹二次确认
+   * - tpl-camp-1-partial：仅课程类型 / 期型 / 是否完期一致 → 列表标记「范围交叉」
+   */
+  templates.push({
+    id: 'tpl-camp-1-clone',
+    name: '量化训练营·理念2私聊SOP',
+    instanceNameSuffix: '·理念2私聊SOP',
+    creator: '张敏',
+    audienceConfig: campAudience,
+    audienceSummary: formatAudienceSummary(campAudience),
+    scope: normalizeTemplateScope({
+      courseType: '训练营',
+      termType: '社群期',
+      termTypes: ['社群期'],
+      termScopeMode: 'specified',
+      termIds: ['term-32-soc', 'term-31-soc'],
+      employeeIds: ['staff-01', 'staff-02', 'staff-03'],
+      termCompletedState: 'in_progress'
+    }),
+    execConfig: defaultExecConfig(),
+    objectRule: 'static',
+    sendMode: 'precise',
+    planStartExecMode: 'immediate',
+    planStartOffsetDays: 0,
+    planStartBaseAnchor: 'inbound_start',
+    plannedStartHint: '立即执行',
+    taskGenRemind: defaultTaskGenRemindConfig(),
+    status: 'enabled',
+    dayCount: 1,
+    taskCount: 1,
+    updatedAt: '2026-12-06',
+    days: [
+      {
+        dayIndex: 1,
+        tasks: [
+          task(1, {
+            id: 'tt-clone-1',
+            order: 1,
+            name: '任务01',
+            schedule: { anchor: 'plan_start', planTimeKind: 'day_clock', clockTime: '10:00:00' },
+            contents: [{ id: 'tc-clone-1', kind: 'text', materialName: '理念2话术', preview: '…' }]
+          })
+        ]
+      }
+    ]
+  })
+
+  templates.push({
+    id: 'tpl-camp-1-partial',
+    name: '量化训练营·课后回访私聊SOP',
+    instanceNameSuffix: '·课后回访',
+    creator: '王芳',
+    audienceConfig: campAudience,
+    audienceSummary: formatAudienceSummary(campAudience),
+    scope: normalizeTemplateScope({
+      courseType: '训练营',
+      termType: '社群期',
+      termTypes: ['社群期'],
+      termScopeMode: 'specified',
+      termIds: ['term-32-soc'],
+      employeeIds: ['staff-01', 'staff-02'],
+      termCompletedState: 'in_progress'
+    }),
+    execConfig: defaultExecConfig(),
+    objectRule: 'static',
+    sendMode: 'precise',
+    planStartExecMode: 'immediate',
+    planStartOffsetDays: 0,
+    planStartBaseAnchor: 'inbound_start',
+    plannedStartHint: '立即执行',
+    taskGenRemind: defaultTaskGenRemindConfig(),
+    status: 'enabled',
+    dayCount: 1,
+    taskCount: 1,
+    updatedAt: '2026-12-07',
+    days: [
+      {
+        dayIndex: 1,
+        tasks: [
+          task(1, {
+            id: 'tt-partial-1',
+            order: 1,
+            name: '任务01',
+            schedule: { anchor: 'plan_start', planTimeKind: 'day_clock', clockTime: '11:00:00' },
+            contents: [{ id: 'tc-partial-1', kind: 'text', materialName: '回访话术', preview: '…' }]
+          })
+        ]
+      }
+    ]
+  })
+
+  // ---- 库存 SOP 验收模板（期次状态=已完期，报表进「库存 SOP」区域）----
+  // ① 全部期次：期次列为该模板命中的全部已完期期次
+  templates.push({
+    id: 'tpl-stock-all',
+    name: '库存班·老学员唤醒私聊SOP',
+    instanceNameSuffix: '·老学员唤醒',
+    creator: '张敏',
+    audienceConfig: campAudience,
+    audienceSummary: formatAudienceSummary(campAudience),
+    scope: normalizeTemplateScope({
+      courseType: '训练营',
+      termType: '开户期、社群期',
+      termTypes: ['开户期', '社群期'],
+      termScopeMode: 'all',
+      termIds: [],
+      termCompletedState: 'completed',
+      employeeIds: ['staff-01', 'staff-02']
+    }),
+    execConfig: defaultExecConfig(),
+    objectRule: 'static',
+    sendMode: 'precise',
+    planStartExecMode: 'immediate',
+    planStartOffsetDays: 0,
+    planStartBaseAnchor: 'inbound_start',
+    plannedStartHint: '立即执行',
+    taskGenRemind: defaultTaskGenRemindConfig(),
+    status: 'enabled',
+    dayCount: 1,
+    taskCount: 1,
+    updatedAt: '2026-12-05',
+    days: [
+      {
+        dayIndex: 1,
+        tasks: [
+          task(1, {
+            id: 'tt-stock-all-1',
+            order: 1,
+            name: '任务01',
+            schedule: { anchor: 'plan_start', planTimeKind: 'day_clock', clockTime: '10:30:00' },
+            contents: [
+              { id: 'tc-stock-all-1', kind: 'text', materialName: '老学员唤醒话术', preview: '…' }
+            ]
+          })
+        ]
+      }
+    ]
+  })
+
+  // ② 指定期次：期次列只显示模板勾选的那两期（逗号分隔，气泡看全部）
+  templates.push({
+    id: 'tpl-stock-specified',
+    name: '库存班·结课复盘私聊SOP',
+    instanceNameSuffix: '·结课复盘',
+    creator: '王芳',
+    audienceConfig: campAudience,
+    audienceSummary: formatAudienceSummary(campAudience),
+    scope: normalizeTemplateScope({
+      courseType: '训练营',
+      termType: '社群期',
+      termTypes: ['社群期'],
+      termScopeMode: 'specified',
+      termIds: ['term-30-soc', 'term-29-open'],
+      termCompletedState: 'completed',
+      employeeIds: ['staff-02', 'staff-03']
+    }),
+    execConfig: defaultExecConfig(),
+    objectRule: 'static',
+    sendMode: 'precise',
+    planStartExecMode: 'immediate',
+    planStartOffsetDays: 0,
+    planStartBaseAnchor: 'inbound_start',
+    plannedStartHint: '立即执行',
+    taskGenRemind: defaultTaskGenRemindConfig(),
+    status: 'enabled',
+    dayCount: 1,
+    taskCount: 1,
+    updatedAt: '2026-12-05',
+    days: [
+      {
+        dayIndex: 1,
+        tasks: [
+          task(1, {
+            id: 'tt-stock-spec-1',
+            order: 1,
+            name: '任务01',
+            schedule: { anchor: 'plan_start', planTimeKind: 'day_clock', clockTime: '15:00:00' },
+            contents: [
+              { id: 'tc-stock-spec-1', kind: 'text', materialName: '结课复盘话术', preview: '…' }
+            ]
+          })
+        ]
+      }
+    ]
   })
 
   const sampleRuns: IntelliSopPlanTaskRun[] = [
@@ -821,12 +1043,12 @@ export function initTemplatePlanSeed() {
       successCount: 2,
       failCount: 52,
       taskAudienceScope: '看课状态等于「未到课」 且 分层等于「S」',
-      serviceDate: '2026-06-10',
+      serviceDate: '2026-12-05',
       contentGenRemindAt: '2026-06-10 12:11',
       contentConfirmStatus: 'confirmed',
       reviewedAt: '2026-06-10 12:40',
       templateName: '量化训练营·理念1私聊SOP',
-      termName: '2026年第32期·社群期'
+      termName: '2026年第32期·新购训练营（社群期）'
     },
     {
       id: 'run-2',
@@ -843,7 +1065,7 @@ export function initTemplatePlanSeed() {
       successCount: 1,
       failCount: 53,
       taskAudienceScope: '按条件选择（用户分层） 且 备注名 包含「158」',
-      serviceDate: '2026-06-10',
+      serviceDate: '2026-12-05',
       contentGenRemindAt: '2026-06-10 06:00',
       contentConfirmStatus: 'confirmed',
       reviewedAt: '2026-06-10 06:20',
@@ -859,7 +1081,7 @@ export function initTemplatePlanSeed() {
         }
       ],
       templateName: '量化训练营·理念1私聊SOP',
-      termName: '2026年第32期·社群期'
+      termName: '2026年第32期·新购训练营（社群期）'
     },
     {
       id: 'run-3',
@@ -880,6 +1102,7 @@ export function initTemplatePlanSeed() {
       contentGenRemindAt: '2026-12-14 16:00',
       contentConfirmStatus: 'confirmed',
       reviewedAt: '2026-12-14 16:20',
+      lockedTermName: '2026年第32期·社群期',
       sendContents: [
         {
           id: 'tc-d1-2-review',
@@ -892,7 +1115,7 @@ export function initTemplatePlanSeed() {
         }
       ],
       templateName: '量化训练营·理念1私聊SOP',
-      termName: '2026年第32期·社群期',
+      termName: '2026年第32期·新购训练营（社群期）',
       updatedAt: '2026-12-13 16:20',
       updater: '张敏'
     },
@@ -915,7 +1138,7 @@ export function initTemplatePlanSeed() {
       contentGenRemindAt: '2026-12-14 06:00',
       contentConfirmStatus: 'pending',
       templateName: '量化训练营·理念1私聊SOP',
-      termName: '2026年第32期·社群期'
+      termName: '2026年第32期·新购训练营（社群期）'
     },
     {
       id: 'run-rs-sent-ok',
@@ -926,7 +1149,7 @@ export function initTemplatePlanSeed() {
       taskName: '任务03·已审核已发送',
       scheduledAt: '2026-12-12 09:00',
       endedAt: '2026-12-12 08:58',
-      status: 'success',
+      status: 'normal',
       managedAccountStatus: '在线 2/2',
       targetTotal: 48,
       successCount: 48,
@@ -936,6 +1159,7 @@ export function initTemplatePlanSeed() {
       contentGenRemindAt: '2026-12-12 07:00',
       contentConfirmStatus: 'confirmed',
       reviewedAt: '2026-12-12 08:55',
+      lockedTermName: '2026年第32期·社群期',
       sendContents: [
         {
           id: 'tc-4',
@@ -979,7 +1203,7 @@ export function initTemplatePlanSeed() {
         }
       ],
       templateName: '量化训练营·理念1私聊SOP',
-      termName: '2026年第32期·社群期',
+      termName: '2026年第32期·新购训练营（社群期）',
       updatedAt: '2026-12-12 09:12',
       updater: '张敏'
     },
@@ -1027,7 +1251,7 @@ export function initTemplatePlanSeed() {
       taskName: '任务02·已审核已发送',
       scheduledAt: '2026-12-13 15:00',
       endedAt: '2026-12-13 15:08',
-      status: 'success',
+      status: 'normal',
       managedAccountStatus: '在线 2/2',
       targetTotal: 40,
       successCount: 40,
@@ -1066,7 +1290,7 @@ export function initTemplatePlanSeed() {
       contentGenRemindAt: '2026-12-15 14:00',
       contentConfirmStatus: 'pending',
       templateName: '量化训练营·理念1私聊SOP',
-      termName: '2026年第32期·社群期'
+      termName: '2026年第32期·新购训练营（社群期）'
     },
     {
       id: 'run-rs-reviewed-overdue',
@@ -1082,11 +1306,12 @@ export function initTemplatePlanSeed() {
       targetTotal: 22,
       successCount: 0,
       failCount: 0,
-      taskAudienceScope: '全部在班客户',
+      taskAudienceScope: '全部在期客户',
       serviceDate: '2026-12-10',
       contentGenRemindAt: '2026-12-10 07:30',
       contentConfirmStatus: 'confirmed',
       reviewedAt: '2026-12-10 08:45',
+      lockedTermName: '2026年第32期·社群期',
       sendContents: [
         {
           id: 'tc-5-overdue-run',
@@ -1100,7 +1325,7 @@ export function initTemplatePlanSeed() {
         }
       ],
       templateName: '量化训练营·理念1私聊SOP',
-      termName: '2026年第32期·社群期',
+      termName: '2026年第32期·新购训练营（社群期）',
       updatedAt: '2026-12-10 08:45',
       updater: '张敏'
     }
@@ -1116,7 +1341,7 @@ export function initTemplatePlanSeed() {
       customerName: '王先生',
       remarkName: '158****8821',
       salesperson: '张敏',
-      deptName: '销售一部·升级一组',
+      deptName: '业务一部·销售一部一组',
       managedAccount: '升级经理-01',
       status: 'success',
       failReason: '—',
@@ -1130,7 +1355,7 @@ export function initTemplatePlanSeed() {
       customerName: '李女士',
       remarkName: '158体验-未正式',
       salesperson: '张敏',
-      deptName: '销售一部·升级一组',
+      deptName: '业务一部·销售一部一组',
       managedAccount: '升级经理-01',
       status: 'failed',
       failReason: '托管账号掉线',
@@ -1144,7 +1369,7 @@ export function initTemplatePlanSeed() {
       customerName: '赵先生',
       remarkName: '正式-已流失',
       salesperson: '李华',
-      deptName: '销售一部·升级二组',
+      deptName: '业务一部·销售一部二组',
       managedAccount: '升级经理-02',
       status: 'failed',
       failReason: '客户已删好友',
@@ -1158,7 +1383,7 @@ export function initTemplatePlanSeed() {
       customerName: '陈女士',
       remarkName: '158新线索',
       salesperson: '李华',
-      deptName: '销售一部·升级二组',
+      deptName: '业务一部·销售一部二组',
       managedAccount: '升级经理-02',
       status: 'success',
       failReason: '—',
@@ -1172,7 +1397,7 @@ export function initTemplatePlanSeed() {
       customerName: '周先生',
       remarkName: '158-C层',
       salesperson: '张敏',
-      deptName: '销售一部·升级一组',
+      deptName: '业务一部·销售一部一组',
       managedAccount: '升级经理-01',
       status: 'pending',
       failReason: '—',
@@ -1186,7 +1411,7 @@ export function initTemplatePlanSeed() {
       customerName: '孙女士',
       remarkName: '',
       salesperson: '张敏',
-      deptName: '销售一部·升级一组',
+      deptName: '业务一部·销售一部一组',
       managedAccount: '升级经理-01',
       status: 'pending',
       failReason: '—',
@@ -1200,7 +1425,7 @@ export function initTemplatePlanSeed() {
       customerName: '吴先生',
       remarkName: '',
       salesperson: '李华',
-      deptName: '销售一部·升级二组',
+      deptName: '业务一部·销售一部二组',
       managedAccount: '升级经理-02',
       status: 'pending',
       failReason: '—',
@@ -1214,7 +1439,7 @@ export function initTemplatePlanSeed() {
       customerName: '郑女士',
       remarkName: '',
       salesperson: '张敏',
-      deptName: '销售一部·升级一组',
+      deptName: '业务一部·销售一部一组',
       managedAccount: '升级经理-01',
       status: 'pending',
       failReason: '—',
@@ -1228,7 +1453,7 @@ export function initTemplatePlanSeed() {
       customerName: '冯先生',
       remarkName: '',
       salesperson: '李华',
-      deptName: '销售一部·升级二组',
+      deptName: '业务一部·销售一部二组',
       managedAccount: '升级经理-02',
       status: 'pending',
       failReason: '—',
@@ -1242,7 +1467,7 @@ export function initTemplatePlanSeed() {
       customerName: '陈先生',
       remarkName: '',
       salesperson: '张敏',
-      deptName: '销售一部·升级一组',
+      deptName: '业务一部·销售一部一组',
       managedAccount: '升级经理-01',
       status: 'pending',
       failReason: '—',
@@ -1256,7 +1481,7 @@ export function initTemplatePlanSeed() {
       customerName: '已审待发客户甲',
       remarkName: '',
       salesperson: '李华',
-      deptName: '销售一部·升级二组',
+      deptName: '业务一部·销售一部二组',
       managedAccount: '升级经理-02',
       status: 'pending',
       failReason: '—',
@@ -1270,7 +1495,7 @@ export function initTemplatePlanSeed() {
       customerName: '已审待发客户乙',
       remarkName: '',
       salesperson: '李华',
-      deptName: '销售一部·升级二组',
+      deptName: '业务一部·销售一部二组',
       managedAccount: '升级经理-02',
       status: 'pending',
       failReason: '—',
@@ -1284,7 +1509,7 @@ export function initTemplatePlanSeed() {
       customerName: '已审已发客户甲',
       remarkName: '',
       salesperson: '李华',
-      deptName: '销售一部·升级二组',
+      deptName: '业务一部·销售一部二组',
       managedAccount: '升级经理-02',
       status: 'success',
       failReason: '—',
@@ -1298,7 +1523,7 @@ export function initTemplatePlanSeed() {
       customerName: '已审已发客户乙',
       remarkName: '',
       salesperson: '李华',
-      deptName: '销售一部·升级二组',
+      deptName: '业务一部·销售一部二组',
       managedAccount: '升级经理-02',
       status: 'success',
       failReason: '—',
@@ -1312,10 +1537,38 @@ export function initTemplatePlanSeed() {
       customerName: '未到课客户甲',
       remarkName: '',
       salesperson: '张敏',
-      deptName: '销售一部·升级一组',
+      deptName: '业务一部·销售一部一组',
       managedAccount: '升级经理-01',
       status: 'success',
       failReason: '—',
+      sentAt: '2026-12-12 09:10'
+    },
+    {
+      id: 'del-rs-skip-1',
+      planId: 'plan-demo-1',
+      taskRunId: 'run-rs-sent-ok',
+      customerId: 'C10086402',
+      customerName: '未到课客户乙',
+      remarkName: '',
+      salesperson: '张敏',
+      deptName: '业务一部·销售一部一组',
+      managedAccount: '升级经理-01',
+      status: 'failed',
+      failReason: '非好友（已删除好友，无法发起会话）',
+      sentAt: '2026-12-12 09:10'
+    },
+    {
+      id: 'del-rs-skip-2',
+      planId: 'plan-demo-1',
+      taskRunId: 'run-rs-sent-ok',
+      customerId: 'C10086403',
+      customerName: '未到课客户丙',
+      remarkName: '',
+      salesperson: '张敏',
+      deptName: '业务一部·销售一部一组',
+      managedAccount: '升级经理-01',
+      status: 'failed',
+      failReason: '托管账号未登录句子（登录态失效）',
       sentAt: '2026-12-12 09:10'
     }
   ]
@@ -1332,7 +1585,8 @@ export function fetchTemplatesMock() {
         ...t,
         scope,
         dayCount: t.days.length,
-        taskCount: t.days.reduce((n, d) => n + d.tasks.length, 0)
+        taskCount: t.days.reduce((n, d) => n + d.tasks.length, 0),
+        hasGeneratedTasks: templateHasGeneratedTasks(t.id)
       }
     })
     .filter((t) => {
@@ -1383,6 +1637,7 @@ export function fetchTemplateDetailMock(id: string) {
   const detail = {
     ...hit,
     instanceNameSuffix: normalizeInstanceNameSuffix(hit.instanceNameSuffix),
+    hasGeneratedTasks: templateHasGeneratedTasks(hit.id),
     audienceConfig,
     sendMode: 'precise' as const,
     scope,
@@ -1493,7 +1748,7 @@ function isTaskRunUnsent(run: (typeof taskRuns)[number]) {
   return !ended || ended === '—'
 }
 
-function aggKeyForRun(run: (typeof taskRuns)[number]) {
+function aggKeyBaseForRun(run: (typeof taskRuns)[number]) {
   const plan = plans.find((p) => p.id === run.planId)
   const tplId = plan?.templateId || run.templateName || '—'
   return `agg:${tplId}|${run.taskId}`
@@ -1502,10 +1757,28 @@ function aggKeyForRun(run: (typeof taskRuns)[number]) {
 /** 聚合行 id 或单条 runId → 同一 SOP 子任务下全部 run（一并审核/取消） */
 function matchAggRuns(id: string) {
   if (id.startsWith('agg:')) {
-    return taskRuns.filter((r) => aggKeyForRun(r) === id)
+    const parts = id.slice(4).split('|')
+    const [tplId, taskId, group] = parts
+    return taskRuns.filter((r) => {
+      const plan = plans.find((p) => p.id === r.planId)
+      const runTplId = plan?.templateId || r.templateName || '—'
+      if (runTplId !== tplId || r.taskId !== taskId) return false
+      if (!group) return true
+      return groupNamesForRunIds([r.id]).includes(group)
+    })
   }
   const hit = taskRuns.find((r) => r.id === id)
   return hit ? [hit] : []
+}
+
+/** 单个 run 落在哪些执行组（适用部门） */
+function groupNamesForRunIds(runIds: string[]): string[] {
+  const idSet = new Set(runIds)
+  return [
+    ...new Set(
+      deliveries.filter((d) => idSet.has(d.taskRunId) && d.deptName).map((d) => d.deptName)
+    )
+  ].sort((a, b) => a.localeCompare(b, 'zh-CN'))
 }
 
 /** 模板发送内容变更后：取消未发送任务；未生成的由提醒时刻再按新内容挂载 */
@@ -1604,8 +1877,40 @@ export function fetchPlansMock() {
     if (tpl?.audienceSummary) p.audienceRule = tpl.audienceSummary
     refreshPlanTaskStats(p)
     p.triggerConditionLabel = formatPlanTriggerCondition(p, tpl)
+    syncPlanReportRegion(p, tpl)
   }
   return expandPlanInstancesByDept(plans.slice())
+}
+
+/**
+ * 回填报表分区字段（幂等）。历史种子实例只写了 termId，这里统一补齐：
+ * - reportRegion：在期 / 库存，由期次完期状态推导
+ * - termNameList：期次名集合；库存且模板选「全部期次」时=该模板命中的全部已完期期次
+ */
+function syncPlanReportRegion(p: IntelliSopPlanInstance, tpl?: IntelliSopTemplate) {
+  const region = derivePlanReportRegion(p)
+  p.reportRegion = region
+  p.termScopeMode = tpl?.scope?.termScopeMode || p.termScopeMode
+
+  if (region === 'in_progress') {
+    p.termNameList = p.termName ? [p.termName] : []
+    return
+  }
+  // 库存：模板圈定「全部期次」时，把该模板命中的全部已完期期次都列出来
+  if (tpl?.scope?.termScopeMode === 'all') {
+    const all = resolveTermsForTemplate(tpl)
+    if (all.length) {
+      p.termNameList = all.map((t) => t.label)
+      p.termName = p.termNameList.join('、')
+      return
+    }
+  }
+  p.termNameList = p.termName
+    ? p.termName
+        .split(/[、,，]/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : []
 }
 
 export function fetchPlanDetailMock(id: string) {
@@ -1623,16 +1928,37 @@ export function fetchPlanDetailMock(id: string) {
       const audienceScope = liveTask
         ? formatTaskAudienceSummary(
             liveTask.taskAudienceExtra,
-            template?.audienceSummary || plan.audienceRule || '全部在班客户'
+            template?.audienceSummary || plan.audienceRule || '全部在期客户'
           )
         : run.taskAudienceScope || plan.audienceRule || '—'
       return {
         ...run,
         taskAudienceScope: audienceScope,
-        sendContents: sendContentsOf(run, template)
+        sendContents: sendContentsOf(run, template),
+        // 生成时归属期次：任务生成这一刻锁定，此后不再复核（仅留痕）
+        lockedTermName: deriveLockedTermName(run)
       }
     })
   return { plan, taskRuns: runs, templateDays: template?.days ?? [] }
+}
+
+/**
+ * 生成时归属期次：任务在「内容生成提醒时间」生成，同时解析客户唯一归属期次并圈定名单。
+ *
+ * 口径（对应文档 2.5.2 表「生成时结果」）：
+ *   名单已锁定        客户解析出唯一归属期次 → 按该期次挂靠并写入发送名单，此后冻结；
+ *   无归属·不生成     客户无任何进班记录 → 五关判定②不通过，不生成任务；
+ *   后续变更不追溯    生成后客户进新期次 / 退期次 / 客户数据变更 → 名单与归属期次均不回算。
+ *
+ * 约束：
+ *   - 仅「待发送」任务展示生成时归属期次，已执行/异常/已取消均为历史任务，展示「—」；
+ *   - 发送前不再复核归属，因此本字段只做留痕，不参与任何拦截判定。
+ */
+function deriveLockedTermName(run: IntelliSopPlanTaskRun): string | undefined {
+  // 仅「待发送」任务展示生成时归属期次；已执行/异常/已取消的历史任务展示「—」
+  if (run.status !== 'pending') return undefined
+  const plan = plans.find((p) => p.id === run.planId)
+  return plan?.termName || run.termName || undefined
 }
 
 /** 手工样例行优先，避免自动编排覆盖演示状态（与待审核发送列表一致） */
@@ -1682,7 +2008,7 @@ function buildTaskReportRow(
   const audienceScope = liveTask
     ? formatTaskAudienceSummary(
         liveTask.taskAudienceExtra,
-        tpl?.audienceSummary || plan?.audienceRule || '全部在班客户'
+        tpl?.audienceSummary || plan?.audienceRule || '全部在期客户'
       )
     : first.taskAudienceScope || plan?.audienceRule || '—'
   const termNames = [
@@ -1711,7 +2037,7 @@ function buildTaskReportRow(
         r.contentConfirmStatus === 'skipped' ||
         r.contentConfirmStatus === 'not_required'
     )
-  const contentConfirmStatus = allCancelled
+  const contentConfirmStatus: IntelliSopPlanTaskRun['contentConfirmStatus'] = allCancelled
     ? 'skipped'
     : anyPending
       ? 'pending'
@@ -1838,22 +2164,44 @@ function resolveTermsForTemplate(tpl: IntelliSopTemplate) {
       label: SOP_TEMPLATE_TERM_OPTIONS.find((t) => t.id === id)?.label || id
     }))
   }
-  return SOP_TEMPLATE_TERM_OPTIONS.slice(0, 2).map((t) => ({ id: t.id, label: t.label }))
+  // 全部期次：按课程类型 + 期型 + 期次状态（已完期/未完期）筛出候选期次
+  const courseType = scope.courseType || '训练营'
+  const termTypes = scope.termTypes?.length
+    ? scope.termTypes
+    : scope.termType
+      ? [scope.termType]
+      : []
+  const expectCompleted =
+    scope.termCompletedState === 'completed' || scope.isCompletedTerm === 'yes'
+  return SOP_TEMPLATE_TERM_OPTIONS.filter((t) => {
+    if (t.courseType !== courseType) return false
+    if (termTypes.length && !termTypes.includes(t.termType)) return false
+    return expectCompleted ? isTermCompleted(t.id) : isTermInProgress(t.id)
+  }).map((t) => ({ id: t.id, label: t.label }))
 }
 
+/**
+ * 按期次创建计划实例。
+ * 库存 SOP（期次状态=已完期）不按期次拆实例：一个模板只建一个实例，期次不落到实例的
+ * termId 上，改为把模板圈定的期次集合挂到 termNameList，报表「库存 SOP」据此展示期次列。
+ */
 function createPlanForTerm(
   tpl: IntelliSopTemplate,
   term: { id: string; label: string },
   startAt: string,
-  displayName?: string
+  stockTermNames?: string[]
 ): IntelliSopPlanInstance {
   const seq = plans.length + 1
+  const suffix = normalizeInstanceNameSuffix(tpl.instanceNameSuffix)
+  const isStock = Boolean(stockTermNames?.length)
+  const termNames = isStock ? [...stockTermNames!] : [term.label]
   return {
-    id: `plan-${seq}-${term.id}`,
+    id: `plan-${seq}-${isStock ? 'stock' : term.id}`,
     templateId: tpl.id,
-    templateName:
-      displayName ||
-      formatSopInstanceDisplayName(term.label, normalizeInstanceNameSuffix(tpl.instanceNameSuffix)),
+    // 库存 SOP 无单一期次，实例名只带模板后缀；在期 SOP = 期次名称 + 后缀
+    templateName: isStock
+      ? formatSopInstanceDisplayName(tpl.name, suffix)
+      : formatSopInstanceDisplayName(term.label, suffix),
     planCode: `SLSOP${startAt.slice(0, 10).replace(/-/g, '')}${String(seq).padStart(3, '0')}-${term.id.slice(-3)}`,
     creator: '当前用户',
     contentTags: ['文本话术'],
@@ -1873,8 +2221,11 @@ function createPlanForTerm(
     createdAt: '2026-12-05 16:00',
     status: 'draft',
     instancePhase: 'not_started',
-    termId: term.id,
-    termName: term.label,
+    termId: isStock ? undefined : term.id,
+    termName: isStock ? termNames.join('、') : term.label,
+    termNameList: termNames,
+    termScopeMode: tpl.scope?.termScopeMode,
+    reportRegion: isStock ? 'stock' : 'in_progress',
     serviceDate: startAt.slice(0, 10),
     dailyConfirmStatus: 'pending'
   }
@@ -1892,7 +2243,12 @@ function ensureTaskContentReviewFlags(task: {
 }
 
 /** 任务生成即圈定目标客户；未发送前客户明细仍可查看（状态=pending） */
-function seedPendingDeliveriesForRun(plan: IntelliSopPlanInstance, runId: string, count: number) {
+function seedPendingDeliveriesForRun(
+  plan: IntelliSopPlanInstance,
+  runId: string,
+  count: number,
+  groups: string[]
+) {
   const exist = deliveries.some((d) => d.taskRunId === runId)
   if (exist) return
   for (let i = 0; i < count; i++) {
@@ -1905,7 +2261,7 @@ function seedPendingDeliveriesForRun(plan: IntelliSopPlanInstance, runId: string
       customerName: `客户${i + 1}`,
       remarkName: '',
       salesperson: plan.staffName || `销售${(seq % 6) + 1}`,
-      deptName: pickDeliveryDept(seq + i),
+      deptName: pickDeliveryDept(groups, i),
       managedAccount: '托管账号-01',
       status: 'pending',
       failReason: '—',
@@ -1974,7 +2330,7 @@ function spawnTaskRunsForServiceDate(
       updatedAt: formatDateTime(remindAt),
       updater: '系统'
     })
-    seedPendingDeliveriesForRun(plan, runId, audienceReach)
+    seedPendingDeliveriesForRun(plan, runId, audienceReach, templateExecGroups(tpl))
   }
   refreshPlanTaskStats(plan)
   plan.serviceDate = serviceDate.slice(0, 10)
@@ -2100,7 +2456,7 @@ export function generatePlanFromTemplateMock(templateId: string, ..._args: strin
   initTemplatePlanSeed()
   runAutoSopSync()
   const hit = plans.find((p) => p.templateId === templateId)
-  if (!hit) throw new Error('尚未到达计划开始时间或无可应用班级')
+  if (!hit) throw new Error('尚未到达计划开始时间或无可应用期次')
   return hit
 }
 
@@ -2207,13 +2563,17 @@ export function saveSubTaskSendReviewMock(id: string, contents: SopSendContentPi
   const reviewedAt = '2026-12-13 19:10'
   const targets = matchAggRuns(id)
   if (!targets.length) throw new Error('任务不存在')
+  /** 由该执行组对应角色的审核人完成审核（无则按组织树向上找到的人） */
+  const group = id.startsWith('agg:') ? id.slice(4).split('|')[2] || '' : ''
+  const reviewer = group ? resolveSopReviewerByGroup(group) : null
   for (const run of targets) {
     if (run.status === 'cancelled') continue
     run.sendContents = persisted.map((item) => ({ ...item }))
     run.contentConfirmStatus = 'confirmed'
     run.reviewedAt = reviewedAt
     run.updatedAt = reviewedAt
-    run.updater = '当前用户'
+    run.updater = reviewer?.reviewerName || '当前用户'
+    ;(run as { updaterDept?: string }).updaterDept = reviewer?.reviewerDeptName || ''
   }
   return {
     reviewedAt,
@@ -2222,9 +2582,23 @@ export function saveSubTaskSendReviewMock(id: string, contents: SopSendContentPi
 }
 
 /**
- * 按「SOP 模板 + 子任务」唯一聚合（期次不拆行）。
- * 审核内容来自 SOP 任务定义，多期次共用一行审核。
+ * 按「SOP 模板 + 子任务 + 执行组」唯一聚合（期次不拆行）。
+ * 一个任务一个组生成一条数据，由该组对应角色的人审核；
+ * 该组没有该角色的人时，沿组织树向上逐级查找（见 reviewAssignment）。
  */
+/**
+ * 聚合行「生成时归属期次」：取本行覆盖 run 中第一个可用值。
+ * 同一条聚合行往往跨越多个期次（期次名称已在「期次名称」列展示），
+ * 此列只做留痕，多值以「等 N 期次」收口，不参与任何拦截判定。
+ */
+function aggregateLockedTermName(runs: IntelliSopPlanTaskRun[]): string | undefined {
+  const names = runs.map((r) => deriveLockedTermName(r)).filter(Boolean) as string[]
+  if (!names.length) return undefined
+  const unique = [...new Set(names)]
+  if (unique.length === 1) return unique[0]
+  return `${unique[0]} 等 ${unique.length} 个期次`
+}
+
 export function fetchSubTaskSendListMock(): IntelliSopSubTaskSendRow[] {
   initTemplatePlanSeed()
   runAutoSopSync()
@@ -2232,23 +2606,40 @@ export function fetchSubTaskSendListMock(): IntelliSopSubTaskSendRow[] {
     key: string
     runs: typeof taskRuns
     tpl?: IntelliSopTemplate
+    group: string
   }
   const buckets = new Map<string, Bucket>()
   for (const r of taskRuns) {
     if (r.contentConfirmStatus === 'not_required' && r.status !== 'cancelled') continue
     const plan = plans.find((p) => p.id === r.planId)
     const tpl = templates.find((t) => t.id === plan?.templateId)
-    const tplId = plan?.templateId || r.templateName || '—'
-    const key = `agg:${tplId}|${r.taskId}`
-    const hit = buckets.get(key)
-    if (hit) hit.runs.push(r)
-    else buckets.set(key, { key, runs: [r], tpl })
+    const groups = groupNamesForRunIds([r.id])
+    const groupList = groups.length ? groups : [SOP_EXEC_DEPT_OPTIONS[0]]
+    for (const group of groupList) {
+      /** 一格一组：SOP + 子任务 + 执行组 唯一 */
+      const key = `${aggKeyBaseForRun(r)}|${group}`
+      const hit = buckets.get(key)
+      if (hit) hit.runs.push(r)
+      else buckets.set(key, { key, runs: [r], tpl, group })
+    }
   }
   const rows: IntelliSopSubTaskSendRow[] = []
   for (const bucket of buckets.values()) {
     /** 手工样例优先，避免自动编排同 taskId 的「待审核」覆盖演示状态 */
     const runs = pickHandcraftedRuns(bucket.runs)
     const first = runs[0]
+    const group = bucket.group
+    const reviewAssignment = (() => {
+      const res = resolveSopReviewerByGroup(group)
+      return {
+        groupName: res.groupName,
+        role: res.role,
+        roleLabel: res.roleLabel,
+        reviewerName: res.reviewerName,
+        reviewerDeptName: res.reviewerDeptName,
+        sourceLabel: sopReviewerSourceLabel(res)
+      }
+    })()
     const plan = plans.find((p) => p.id === first.planId)
     const tpl = bucket.tpl || templates.find((t) => t.id === plan?.templateId)
     const liveTask = tpl?.days.flatMap((d) => d.tasks).find((t) => t.id === first.taskId)
@@ -2296,7 +2687,7 @@ export function fetchSubTaskSendListMock(): IntelliSopSubTaskSendRow[] {
       liveTask && tpl
         ? formatTaskAudienceSummary(
             liveTask.taskAudienceExtra,
-            tpl.audienceSummary || first.taskAudienceScope || '全部在班客户'
+            tpl.audienceSummary || first.taskAudienceScope || '全部在期客户'
           )
         : first.taskAudienceScope || '—'
     const scheduledSorted = [...runs].sort((a, b) =>
@@ -2310,8 +2701,13 @@ export function fetchSubTaskSendListMock(): IntelliSopSubTaskSendRow[] {
       .at(-1)
     const reviewPending = contentConfirmStatus === 'pending'
     const activeRuns = runs.filter((r) => r.status !== 'cancelled')
-    let aggSuccess = activeRuns.reduce((n, r) => n + (r.successCount || 0), 0)
-    let aggFail = activeRuns.reduce((n, r) => n + (r.failCount || 0), 0)
+    /** 本行仅统计「该执行组」范围内的投递，避免一格一组时数字重复累加 */
+    const groupStats = deliveryStatsForRunIds(
+      activeRuns.map((r) => r.id),
+      group
+    )
+    let aggSuccess = groupStats.successCount
+    let aggFail = groupStats.failCount
     let aggExecutedAt = latestEnded || '—'
     let aggStatus = allCancelled ? 'cancelled' : earliest.status
     if (reviewPending) {
@@ -2355,17 +2751,19 @@ export function fetchSubTaskSendListMock(): IntelliSopSubTaskSendRow[] {
       sendContents: sendContentsForTaskReport(runs, tpl),
       contentConfirmStatus,
       status: aggStatus,
-      targetTotal: activeRuns.reduce((n, r) => n + (r.targetTotal || 0), 0),
+      targetTotal: groupStats.targetTotal,
       successCount: aggSuccess,
       failCount: aggFail,
-      deptNameList: deptNamesForRunIds(runs.map((r) => r.id)),
-      deptNames: (() => {
-        const depts = deptNamesForRunIds(runs.map((r) => r.id))
-        return depts.length ? depts.join('、') : undefined
-      })(),
+      /** 一格一组：本行仅承载该执行组（适用部门） */
+      execGroup: group,
+      reviewAssignment,
+      deptNameList: [group],
+      deptNames: group,
       isOverdue: sopAnyRunOverdue(
         reviewPending ? runs.map((r) => ({ ...r, endedAt: '—' as const })) : runs
-      )
+      ),
+      /** 生成时归属期次：仅作留痕，发送前不再复核 */
+      lockedTermName: aggregateLockedTermName(runs)
     })
   }
   const sorted = rows.sort((a, b) => {
@@ -2375,7 +2773,9 @@ export function fetchSubTaskSendListMock(): IntelliSopSubTaskSendRow[] {
     const pb = pinFirst(b)
     if (pa !== pb) return pa - pb
     if (a.templateName !== b.templateName) return a.templateName.localeCompare(b.templateName, 'zh')
-    return a.taskName.localeCompare(b.taskName, 'zh')
+    if (a.taskName !== b.taskName) return a.taskName.localeCompare(b.taskName, 'zh')
+    /** 同一任务下按执行组排列，便于演示「一格一组一条数据」 */
+    return String(a.execGroup || '').localeCompare(String(b.execGroup || ''), 'zh')
   })
   /** 无论排序结果如何，强制首条为「已审核 + 未发送」，操作显示「查看」 */
   applyFirstRowReviewedWaitingDemo(sorted)

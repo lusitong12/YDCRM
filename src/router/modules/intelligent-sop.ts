@@ -59,7 +59,7 @@ export const intelligentSopRoutes: AppRouteRecord = {
     {
       path: 'plans',
       name: 'IntelligentSopPlans',
-      redirect: { path: '/intelligent-sop/report', query: { tab: 'overview' } },
+      redirect: { path: '/intelligent-sop/report', query: { tab: 'terms' } },
       meta: { title: 'menus.intelligentSop.report', isHide: true }
     },
     {

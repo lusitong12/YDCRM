@@ -162,6 +162,32 @@
   max-width: 520px;
 }
 
+.term-scope--three-stage .term-scope__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.term-scope__caption {
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+  white-space: nowrap;
+}
+
+.term-scope__caption--range {
+  margin-left: 8px;
+}
+
+.term-scope__state {
+  width: 132px;
+}
+
+.term-state-hint-wrap {
+  margin-top: -8px;
+  padding-left: 168px;
+}
+
 .audience-block {
   margin-top: 8px;
   padding: 12px;
@@ -199,4 +225,34 @@
 
 .tooltip-pre {
   white-space: pre-line;
+}
+
+/* 开始执行时间：标签后「?」说明 */
+.plan-start-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  &__help {
+    color: var(--el-text-color-secondary);
+    cursor: help;
+  }
+}
+
+/* 已产生任务 → 范围/触发四字段锁定提示条 */
+.scope-lock-alert {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+
+  :deep(.el-alert__title) {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+
+  :deep(.el-alert__description) {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 18px;
+  }
 }

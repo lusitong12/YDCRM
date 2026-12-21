@@ -107,7 +107,7 @@
   // 删除岗位
   async function handleDelete(row: Position) {
     try {
-      await ElMessageBox.confirm(`确定要删除岗位"${row.name}"吗？`, '提示', {
+      await ElMessageBox.confirm(`确定要删除该岗位吗？`, '提示', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
         type: 'warning'

@@ -10,9 +10,7 @@ export const SOP_TASK_GEN_REMIND_MODES: { value: SopTaskGenRemindMode; label: st
 ]
 
 export const SOP_TASK_GEN_REMIND_ROLES: { value: SopTaskGenRemindRole; label: string }[] = [
-  { value: 'upgrade_leader', label: '升级组长' },
   { value: 'upgrade_supervisor', label: '升级主管（经理）' },
-  { value: 'new_purchase_leader', label: '新购组长' },
   { value: 'new_purchase_supervisor', label: '新购主管（经理）' },
   { value: 'business_manager', label: '业务经理（副总监）' },
   { value: 'business_director', label: '业务总监' }
@@ -31,14 +29,14 @@ const VALID_REMIND_ROLES = new Set<SopTaskGenRemindRole>(
   SOP_TASK_GEN_REMIND_ROLES.map((r) => r.value)
 )
 
-/** 历史单选 remindRole / 旧枚举 → 新角色 */
+/** 已废弃的组长角色 → 就近归到主管（历史数据兼容） */
 const LEGACY_REMIND_ROLE_MAP: Record<string, SopTaskGenRemindRole> = {
   dept_manager: 'upgrade_supervisor',
   class_teacher: 'upgrade_supervisor',
   sales_supervisor: 'business_manager',
-  upgrade_leader: 'upgrade_leader',
+  upgrade_leader: 'upgrade_supervisor',
   upgrade_supervisor: 'upgrade_supervisor',
-  new_purchase_leader: 'new_purchase_leader',
+  new_purchase_leader: 'new_purchase_supervisor',
   new_purchase_supervisor: 'new_purchase_supervisor',
   business_manager: 'business_manager',
   business_director: 'business_director'
@@ -46,7 +44,7 @@ const LEGACY_REMIND_ROLE_MAP: Record<string, SopTaskGenRemindRole> = {
 
 /** 子任务生成 · 标签旁 ? 气泡文案 */
 export const SOP_TASK_GEN_TOOLTIP =
-  '到达上述时刻将自动生成当日子任务内容，并提醒所选角色审核确认后发送（与适用部门联动）。'
+  '到达上述时刻将自动生成当日子任务内容，并提醒所选角色审核确认后发送。组主管始终是默认审核人；勾选业务经理或业务总监表示该级别也可代审并同时收到提醒，谁先审谁生效。'
 
 /** @deprecated 使用 {@link SOP_TASK_GEN_TOOLTIP} */
 export const SOP_TASK_GEN_HELP = SOP_TASK_GEN_TOOLTIP

@@ -14,13 +14,29 @@ import type { SopPlanStartExecMode, SopTemplateBasicInfoModel } from '@/types/in
 const MODE_SAME = '此刻'
 const MODE_AFTER = '后'
 
+/** 完期=是时仅允许这三种触发条件 */
+const COMPLETED_TERM_MODE_OPTIONS: { value: SopPlanStartExecMode; label: string }[] = [
+  { value: 'immediate', label: '立即执行' },
+  { value: 'datetime', label: '定时执行' },
+  { value: 'tag_trigger', label: '标签触发' }
+]
+const COMPLETED_TERM_MODE_SET = new Set<string>(COMPLETED_TERM_MODE_OPTIONS.map((o) => o.value))
+
 export function useSopBasicInfoPlanStart(
   form: Ref<SopTemplateBasicInfoModel>,
   enableTagTrigger: Ref<boolean>
 ) {
   const isCampCourse = computed(() => isCampCourseType(form.value.scope.courseType))
+  const isCompletedTerm = computed(() => form.value.scope.isCompletedTerm === 'yes')
+
+  /** 完期=是时把不在白名单里的触发条件收敛为立即执行 */
+  function normalizeModeForCompletedTerm(mode: SopPlanStartExecMode): SopPlanStartExecMode {
+    if (isCompletedTerm.value && !COMPLETED_TERM_MODE_SET.has(mode)) return 'immediate'
+    return mode
+  }
 
   const planStartExecModeOptions = computed(() => {
+    if (isCompletedTerm.value) return COMPLETED_TERM_MODE_OPTIONS
     const base: { value: SopPlanStartExecMode; label: string }[] = [
       { value: 'immediate', label: '立即执行' },
       { value: 'datetime', label: '定时执行' }
@@ -41,18 +57,22 @@ export function useSopBasicInfoPlanStart(
 
   const planStartExecMode = computed({
     get: () =>
-      normalizePlanStartExecMode(
-        form.value.planStartExecMode,
-        form.value.scope.courseType,
-        form.value.planStartBaseAnchor,
-        enableTagTrigger.value
+      normalizeModeForCompletedTerm(
+        normalizePlanStartExecMode(
+          form.value.planStartExecMode,
+          form.value.scope.courseType,
+          form.value.planStartBaseAnchor,
+          enableTagTrigger.value
+        )
       ),
     set: (mode: SopPlanStartExecMode) => {
-      form.value.planStartExecMode = normalizePlanStartExecMode(
-        mode,
-        form.value.scope.courseType,
-        form.value.planStartBaseAnchor,
-        enableTagTrigger.value
+      form.value.planStartExecMode = normalizeModeForCompletedTerm(
+        normalizePlanStartExecMode(
+          mode,
+          form.value.scope.courseType,
+          form.value.planStartBaseAnchor,
+          enableTagTrigger.value
+        )
       )
       form.value.planStartBaseAnchor = execModeToBaseAnchor(
         form.value.planStartExecMode,
@@ -110,11 +130,13 @@ export function useSopBasicInfoPlanStart(
   }
 
   function normalizePlanStart() {
-    form.value.planStartExecMode = normalizePlanStartExecMode(
-      form.value.planStartExecMode,
-      form.value.scope.courseType,
-      form.value.planStartBaseAnchor,
-      enableTagTrigger.value
+    form.value.planStartExecMode = normalizeModeForCompletedTerm(
+      normalizePlanStartExecMode(
+        form.value.planStartExecMode,
+        form.value.scope.courseType,
+        form.value.planStartBaseAnchor,
+        enableTagTrigger.value
+      )
     )
     form.value.planStartBaseAnchor = execModeToBaseAnchor(
       form.value.planStartExecMode,
@@ -169,6 +191,8 @@ export function useSopBasicInfoPlanStart(
   return {
     planStartModeSameShort: MODE_SAME,
     planStartModeAfterShort: MODE_AFTER,
+    isCompletedTerm,
+    normalizeModeForCompletedTerm,
     planStartExecModeOptions,
     planStartExecModeSelectStyle,
     planStartModeSelectStyle,

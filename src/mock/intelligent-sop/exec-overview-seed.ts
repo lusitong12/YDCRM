@@ -166,8 +166,7 @@ const TASKS: SopExecTaskFact[] = [
     termName: '社群261116-1期',
     phase: '理念期',
     staffName: '周宁',
-    disposition: 'skipped',
-    skipReason: 'empty_audience',
+    disposition: 'overdue_unsent',
     plannedSendAt: '11:00'
   }),
   sent({
@@ -310,8 +309,7 @@ const TASKS: SopExecTaskFact[] = [
     termName: '量化训练营32期',
     phase: '理念期',
     staffName: '赵启',
-    disposition: 'skipped',
-    skipReason: 'empty_audience',
+    disposition: 'overdue_unsent',
     plannedSendAt: '19:00'
   }),
   sent({

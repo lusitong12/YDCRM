@@ -253,7 +253,7 @@
       return
     }
     try {
-      await ElMessageBox.confirm(`确定删除行为「${row.action}」吗？`, '提示', { type: 'warning' })
+      await ElMessageBox.confirm(`确定删除该行为吗？`, '提示', { type: 'warning' })
     } catch {
       return
     }

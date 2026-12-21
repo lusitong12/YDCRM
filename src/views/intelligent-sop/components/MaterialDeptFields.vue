@@ -6,6 +6,7 @@
       :data="deptTree"
       value-field="id"
       coverage-mode
+      show-self-node
       placeholder="请选择适用部门（选上级含下级，新增下级自动纳入）"
       @update:model-value="onUsableChange"
     />

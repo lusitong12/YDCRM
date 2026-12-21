@@ -71,7 +71,7 @@
   const props = withDefaults(
     defineProps<{
       activeDay: number
-      scope: Pick<SopTemplateScope, 'courseType' | 'termType' | 'termTypes'>
+      scope: Pick<SopTemplateScope, 'courseType' | 'termType' | 'termTypes' | 'isCompletedTerm'>
       /** 标签触发时新增/编辑任务日仅显示开始执行时间 */
       restrictToPlanStart?: boolean
       /** 查看模式：不可增删改任务日 */
@@ -136,7 +136,7 @@
     const title = day.name?.trim() || dayLabel(day)
     try {
       await ElMessageBox.confirm(
-        `确定删除任务日「${title}」？其下子任务将一并删除。`,
+        `确定删除该任务日吗？其下子任务将一并删除。`,
         '删除任务日',
         {
           type: 'warning',

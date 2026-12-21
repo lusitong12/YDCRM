@@ -51,7 +51,7 @@
             size="small"
             class="gender-filter"
           >
-            <ElRadioButton value="all">全部性别</ElRadioButton>
+            <ElRadioButton value="all">全部适用性别</ElRadioButton>
             <ElRadioButton value="male">男生</ElRadioButton>
             <ElRadioButton value="female">女生</ElRadioButton>
           </ElRadioGroup>
@@ -95,7 +95,7 @@
               </ElTag>
             </template>
           </ElTableColumn>
-          <ElTableColumn v-if="showGenderColumn" label="性别" width="72" align="center">
+          <ElTableColumn v-if="showGenderColumn" label="适用性别" width="88" align="center">
             <template #default="{ row }">
               {{ genderLabel(row.gender) }}
             </template>

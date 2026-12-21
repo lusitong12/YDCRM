@@ -39,13 +39,14 @@ export {
   batchSetIntelliSopPlanEnabledMock,
   listActiveSopRefsByMaterialMock
 } from '@/mock/intelligent-sop/template-plan-seed'
-import { setPhraseMaterialBodiesProvider } from '@/mock/intelligent-sop/common-phrases'
+import { setPhraseMaterialRefTitlesProvider } from '@/mock/intelligent-sop/common-phrases'
 
 export {
   fetchCommonPhrasesMock,
   saveCommonPhraseMock,
   deleteCommonPhraseMock,
-  batchCommonPhraseStatusMock
+  batchCommonPhraseStatusMock,
+  listPhraseMaterialRefs
 } from '@/mock/intelligent-sop/common-phrases'
 export {
   fetchDynamicParamsMock,
@@ -177,8 +178,7 @@ const materials: IntelliSopMaterial[] = [
 const instructionPrompts: IntelliSopInstructionPrompt[] = [
   { id: 'ip-1', text: '今日行情下跌', updatedAt: '2026-12-01 10:00' },
   { id: 'ip-2', text: '今日沪深300跌1.2%，情绪偏谨慎', updatedAt: '2026-12-01 10:00' },
-  { id: 'ip-3', text: '把语气改得更稳健', updatedAt: '2026-12-01 10:00' },
-  { id: 'ip-4', text: '强调长期持有，勿用抄底措辞', updatedAt: '2026-12-02 09:00' }
+  { id: 'ip-3', text: '把语气改得更稳健', updatedAt: '2026-12-01 10:00' }
 ]
 
 export function fetchInstructionPromptsMock() {
@@ -469,7 +469,9 @@ appendCampSeed(
   reportRows
 )
 
-setPhraseMaterialBodiesProvider(() => materials.map((m) => m.content || ''))
+setPhraseMaterialRefTitlesProvider((token: string) =>
+  materials.filter((m) => (m.content || '').includes(token)).map((m) => m.title || m.name)
+)
 
 export const DASHBOARD_PROTOS: DashboardProtoItem[] = [
   {
@@ -529,7 +531,7 @@ export function deleteMaterialGroupMock(id: string) {
 export function fetchMaterialsMock() {
   return materials.map((m) => {
     resolveMaterialMeta(m)
-    // 素材库改动不再影响已引用 SOP（模板内快照），不再回填有效引用列表
+    // 素材库改动不影响已引用 SOP（模板内快照），不返回有效引用列表
     const { activeSopRefs: _omit, ...rest } = m
     void _omit
     return { ...rest, activeSopRefs: undefined }
@@ -566,28 +568,25 @@ function resolveMaterialMeta(row: IntelliSopMaterial) {
   }
   if (!row.updatedDept) {
     row.updatedDept =
-      legacy.dept ||
-      deptLabelById(INTELLI_SOP_MOCK_VIEWER.deptId) ||
-      DEFAULT_MATERIAL_UPDATE_DEPT
+      legacy.dept || deptLabelById(INTELLI_SOP_MOCK_VIEWER.deptId) || DEFAULT_MATERIAL_UPDATE_DEPT
   }
 }
 
 export function saveMaterialMock(row: IntelliSopMaterial) {
   if (row.kind === 'voice' && !row.gender) {
-    throw new Error('请选择语音性别（男生/女生）')
+    throw new Error('请选择语音适用性别（男生/女生）')
   }
   resolveMaterialMeta(row)
   const hit = materials.find((m) => m.id === row.id)
   const scopeForAcl = row.deptIds?.length ? row.deptIds : hit?.deptIds
   // 新建与更新均按适用部门最高层级判定编辑权（复制保存同走此路径）
   if (!canEditMaterialByOwnerDepts(INTELLI_SOP_MOCK_VIEWER, scopeForAcl)) {
-    throw new Error('无权编辑：当前权限低于该素材适用部门的最高部门')
+    throw new Error('无操作权限，当前权限低于其适用部门')
   }
   const stamp = {
     updatedAt: '2026-12-03 15:00',
     updatedBy: splitLegacyUpdater(INTELLI_SOP_MOCK_VIEWER.name).name || DEFAULT_MATERIAL_UPDATER,
-    updatedDept:
-      deptLabelById(INTELLI_SOP_MOCK_VIEWER.deptId) || DEFAULT_MATERIAL_UPDATE_DEPT
+    updatedDept: deptLabelById(INTELLI_SOP_MOCK_VIEWER.deptId) || DEFAULT_MATERIAL_UPDATE_DEPT
   }
   if (hit) {
     Object.assign(hit, row, stamp)
@@ -605,7 +604,7 @@ export function duplicateMaterialMock(id: string, opts?: { groupId?: string; tit
   const src = materials.find((m) => m.id === id)
   if (!src) throw new Error('素材不存在')
   if (!canEditMaterialByOwnerDepts(INTELLI_SOP_MOCK_VIEWER, src.deptIds)) {
-    throw new Error('无权复制：当前权限低于该素材适用部门的最高部门')
+    throw new Error('无操作权限，当前权限低于其适用部门')
   }
   const title = opts?.title?.trim() || `${src.title}（副本）`
   const copy: IntelliSopMaterial = {
@@ -628,7 +627,7 @@ export function duplicateMaterialMock(id: string, opts?: { groupId?: string; tit
 function assertCanEditMaterialRow(row: IntelliSopMaterial) {
   resolveMaterialMeta(row)
   if (!canEditMaterialByOwnerDepts(INTELLI_SOP_MOCK_VIEWER, row.deptIds)) {
-    throw new Error('无权操作：当前权限低于该素材适用部门的最高部门')
+    throw new Error('无操作权限，当前权限低于其适用部门')
   }
 }
 

@@ -171,7 +171,7 @@
   }
 
   async function onDelete(row: QuestionItem) {
-    await ElMessageBox.confirm(`确认删除题目「${row.title}」？`, '删除题目', { type: 'warning' })
+    await ElMessageBox.confirm(`确定删除该题目吗？`, '删除题目', { type: 'warning' })
     try {
       await deleteQuestion(row.id)
       ElMessage.success('已删除')

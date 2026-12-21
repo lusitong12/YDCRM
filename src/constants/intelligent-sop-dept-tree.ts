@@ -1,56 +1,83 @@
 import type { RuleDeptNode } from '@/types/mini-program-ops'
 
-/** 智能 SOP 模板 · 权限内适用部门树（与服务部门树交互一致） */
-export const INTELLI_SOP_DEPT_TREE: RuleDeptNode[] = [
-  {
-    id: 'dept-biz1',
-    label: '业务一部',
-    children: [
-      { id: 'dept-biz1-general', label: '综合部' },
-      {
-        id: 'dept-biz1-sales-ops',
-        label: '销售运营部',
-        children: [
-          { id: 'dept-biz1-content', label: '内容运营组' },
-          { id: 'dept-biz1-strategy', label: '策略运营组' }
-        ]
-      },
-      {
-        id: 'dept-sales4',
-        label: '销售四部',
-        children: [
-          {
-            id: 'dept-sales4-g3',
-            label: '销售四部三组',
-            children: [
-              { id: 'dept-sales4-g3-1', label: '销售四部三组一小组' },
-              { id: 'dept-sales4-g3-2', label: '销售四部三组二小组' }
-            ]
-          }
-        ]
+/**
+ * 智能 SOP 模板 · 权限内适用部门树（与服务部门树交互一致）
+ *
+ * 真实组织架构为四级：业务部 → 销售部 → 组 → 小组。
+ * 三个业务部同构，各自含「销售一部、销售二部」，每个销售部含「一组、二组」，
+ * 每个组含「一小组、二小组」。
+ *
+ * 注意：三个业务部下都有名为「销售一部一组」的组，标签会重名。
+ * 执行组一律用三段全名（业务一部·销售一部一组）区分，见 intelligent-sop-exec-depts.ts。
+ */
+function buildSalesDept(bizId: string, salesId: string, salesLabel: string): RuleDeptNode {
+  return {
+    id: `${bizId}-${salesId}`,
+    label: salesLabel,
+    children: [1, 2].map((groupNo) => {
+      const groupId = `${bizId}-${salesId}-g${groupNo}`
+      const groupLabel = `${salesLabel}${groupNo === 1 ? '一' : '二'}组`
+      return {
+        id: groupId,
+        label: groupLabel,
+        children: [1, 2].map((subNo) => ({
+          id: `${groupId}-${subNo}`,
+          label: `${groupLabel}${subNo === 1 ? '一' : '二'}小组`
+        }))
       }
-    ]
-  },
-  {
-    id: 'dept-biz2',
-    label: '业务二部',
-    children: [
-      { id: 'dept-biz2-g1', label: '业务二部一组' },
-      { id: 'dept-biz2-g2', label: '业务二部二组' }
-    ]
-  },
-  {
-    id: 'dept-biz3',
-    label: '业务三部',
-    children: [{ id: 'dept-biz3-g1', label: '业务三部一组' }]
+    })
   }
+}
+
+function buildBizDept(bizId: string, bizLabel: string): RuleDeptNode {
+  return {
+    id: bizId,
+    label: bizLabel,
+    children: [buildSalesDept(bizId, 's1', '销售一部'), buildSalesDept(bizId, 's2', '销售二部')]
+  }
+}
+
+export const INTELLI_SOP_DEPT_TREE: RuleDeptNode[] = [
+  buildBizDept('dept-biz1', '业务一部'),
+  buildBizDept('dept-biz2', '业务二部'),
+  buildBizDept('dept-biz3', '业务三部')
 ]
 
+/** 历史平铺部门 id → 树节点 id（旧结构：综合部、销售运营部、销售四部） */
 const LEGACY_FLAT_DEPT_MAP: Record<string, string> = {
   'd-all': 'dept-biz1',
   'd-up1': 'dept-biz1',
   'd-up2': 'dept-biz2',
-  'd-mkt': 'dept-biz1-sales-ops'
+  'd-mkt': 'dept-biz1',
+  'dept-biz1-general': 'dept-biz1',
+  'dept-biz1-sales-ops': 'dept-biz1',
+  'dept-biz1-content': 'dept-biz1',
+  'dept-biz1-strategy': 'dept-biz1',
+  'dept-sales4': 'dept-biz1',
+  'dept-sales4-g3': 'dept-biz1-s1-g1',
+  'dept-sales4-g3-1': 'dept-biz1-s1-g1',
+  'dept-sales4-g3-2': 'dept-biz1-s1-g1',
+  'dept-biz2-g1': 'dept-biz2-s1-g1',
+  'dept-biz2-g2': 'dept-biz2-s1-g2',
+  'dept-biz3-g1': 'dept-biz3-s1-g1'
+}
+
+/** 「本部」节点 id 后缀：部门自身（不含下级），例如 dept-biz1#self */
+export const DEPT_SELF_SUFFIX = '#self'
+
+/** 是否为「本部」节点 id */
+export function isDeptSelfId(id: string) {
+  return typeof id === 'string' && id.endsWith(DEPT_SELF_SUFFIX)
+}
+
+/** 取部门基础 id（去掉 #self 后缀） */
+export function deptBaseId(id: string) {
+  return isDeptSelfId(id) ? id.slice(0, -DEPT_SELF_SUFFIX.length) : id
+}
+
+/** 构造部门「本部」节点 id */
+export function deptSelfId(id: string) {
+  return `${deptBaseId(id)}${DEPT_SELF_SUFFIX}`
 }
 
 const deptIdSet = new Set<string>()
@@ -69,6 +96,14 @@ walk(INTELLI_SOP_DEPT_TREE, (node) => {
   deptLabelByIdMap.set(id, node.label)
 })
 
+/** 注册每个部门的「本部」节点 id 与展示名 */
+walk(INTELLI_SOP_DEPT_TREE, (node) => {
+  const id = String(node.id)
+  const selfId = deptSelfId(id)
+  deptIdSet.add(selfId)
+  deptLabelByIdMap.set(selfId, `${node.label}本部`)
+})
+
 /** 历史平铺部门 id → 树节点 id */
 export function normalizeIntelliSopDeptIds(ids: string[] | undefined): string[] {
   if (!ids?.length) return ['dept-biz1']
@@ -84,14 +119,30 @@ export function deptLabelById(id: string) {
   return deptLabelByIdMap.get(id)
 }
 
-export function deptNamesFromTreeIds(ids: string[]) {
-  return normalizeIntelliSopDeptIds(ids)
-    .map((id) => deptLabelById(id) || id)
-    .join('、')
+/** 适用部门展示分隔符：多个「最高部门」之间用逗号隔开 */
+export const DEPT_NAME_SEPARATOR = '，'
+
+/**
+ * 取「最高部门」基础 id 列表：
+ * 先做覆盖根压缩（去掉已被上级覆盖的下级），再把「本部」节点归到其所属部门，去重。
+ * 同级多个则并列返回。
+ */
+export function highestDeptDisplayIds(ids: string[] | undefined): string[] {
+  const roots = compressDeptCoverageRoots(ids)
+  return [...new Set(roots.map((id) => deptBaseId(id)))]
 }
 
-/** 部门自身及全部下级 id（含自身） */
+/** 列表展示：所选的「最高部门」名称，多个用逗号隔开 */
+export function deptNamesFromTreeIds(ids: string[]) {
+  return highestDeptDisplayIds(ids)
+    .map((id) => deptLabelById(id) || id)
+    .join(DEPT_NAME_SEPARATOR)
+}
+
+/** 部门自身及全部下级 id（含自身、含各级「本部」节点） */
 export function deptSelfAndDescendantIds(rootId: string): string[] {
+  // 「本部」节点仅代表部门自身，不含下级
+  if (isDeptSelfId(rootId)) return [rootId]
   const result: string[] = []
   function findNode(nodes: RuleDeptNode[]): RuleDeptNode | null {
     for (const n of nodes) {
@@ -105,11 +156,15 @@ export function deptSelfAndDescendantIds(rootId: string): string[] {
   }
   function collect(n: RuleDeptNode) {
     result.push(String(n.id))
+    result.push(deptSelfId(String(n.id)))
     n.children?.forEach(collect)
   }
   const root = findNode(INTELLI_SOP_DEPT_TREE)
   if (root) collect(root)
-  else if (deptIdSet.has(rootId)) result.push(rootId)
+  else if (deptIdSet.has(rootId)) {
+    result.push(rootId)
+    result.push(deptSelfId(rootId))
+  }
   return result.length ? result : normalizeIntelliSopDeptIds([rootId])
 }
 
@@ -123,16 +178,18 @@ function indexParentMap(nodes: RuleDeptNode[], parentId: string | null = null) {
 indexParentMap(INTELLI_SOP_DEPT_TREE)
 
 function findParentId(id: string) {
+  // 「本部」节点的上级即其所属部门
+  if (isDeptSelfId(id)) return deptBaseId(id)
   return parentIdByChild.get(id) ?? null
 }
 
 /** 多部门中的「最高部门」：组织树上最靠近根（祖先链最短） */
 export function highestOwnerDeptId(deptIds: string[] | undefined): string {
-  const ids = normalizeIntelliSopDeptIds(deptIds)
-  if (!ids.length) return 'dept-biz1'
-  let best = ids[0]
+  const bases = [...new Set(normalizeIntelliSopDeptIds(deptIds).map((id) => deptBaseId(id)))]
+  if (!bases.length) return 'dept-biz1'
+  let best = bases[0]
   let bestDepth = Number.POSITIVE_INFINITY
-  for (const id of ids) {
+  for (const id of bases) {
     let depth = 0
     let cur: string | null = id
     const guard = new Set<string>()
@@ -147,6 +204,18 @@ export function highestOwnerDeptId(deptIds: string[] | undefined): string {
     }
   }
   return best
+}
+
+/**
+ * 适用于选择器的展示树：为每个部门注入一个「XX本部」叶子节点（排在最前）。
+ * 「本部」代表部门自身（不含下级），用于「只选部门本身、不选下级」的场景。
+ */
+export function buildDeptTreeWithSelf(nodes: RuleDeptNode[]): RuleDeptNode[] {
+  return nodes.map((n) => {
+    const children = (n.children || []).map((c) => buildDeptTreeWithSelf([c])[0])
+    const selfNode: RuleDeptNode = { id: deptSelfId(String(n.id)), label: `${n.label}本部` }
+    return { ...n, children: [selfNode, ...children] }
+  })
 }
 
 /** 祖先链（含自身），根在前 */
@@ -203,4 +272,71 @@ export function deptCoverageIntersects(coverageRoots: string[] | undefined, filt
     (fid) =>
       isDeptCoveredByRoots(fid, roots) || roots.some((root) => isDeptCoveredByRoots(root, [fid]))
   )
+}
+
+/** 部门树全部「组」层级节点（执行组来源，第三级），按树序返回 */
+export function listExecGroupDeptNodes(): { id: string; label: string; bizId: string; salesId: string }[] {
+  const out: { id: string; label: string; bizId: string; salesId: string }[] = []
+  INTELLI_SOP_DEPT_TREE.forEach((biz) => {
+    ;(biz.children || []).forEach((sales) => {
+      ;(sales.children || []).forEach((group) => {
+        out.push({
+          id: String(group.id),
+          label: group.label,
+          bizId: String(biz.id),
+          salesId: String(sales.id)
+        })
+      })
+    })
+  })
+  return out
+}
+
+/** 组 id → 「业务部·组名」三段全名，例如 业务一部·销售一部一组 */
+export function execGroupFullLabel(groupDeptId: string): string {
+  const chain = deptAncestorChain(deptBaseId(groupDeptId))
+  if (chain.length >= 3) {
+    const bizLabel = deptLabelById(chain[0]) || chain[0]
+    const groupLabel = deptLabelById(chain[chain.length - 1]) || chain[chain.length - 1]
+    return `${bizLabel}·${groupLabel}`
+  }
+  return deptLabelById(groupDeptId) || groupDeptId
+}
+
+/** 组 id → 所属业务部 id */
+export function execGroupBizDeptId(groupDeptId: string): string {
+  const chain = deptAncestorChain(deptBaseId(groupDeptId))
+  return chain[0] || ''
+}
+
+/** 组 id → 所属销售部 id */
+export function execGroupSalesDeptId(groupDeptId: string): string {
+  const chain = deptAncestorChain(deptBaseId(groupDeptId))
+  return chain.length >= 3 ? chain[1] : ''
+}
+
+/**
+ * 覆盖范围 → 执行组（组层级）id 列表。
+ * 选到业务部/销售部时自动展开成下属每个组，各自成一条任务。
+ */
+export function expandCoverageToExecGroups(deptIds: string[] | undefined): string[] {
+  const roots = compressDeptCoverageRoots(deptIds)
+  const allGroups = listExecGroupDeptNodes()
+  if (!roots.length) return allGroups.map((g) => g.id)
+  const hit = allGroups.filter((g) =>
+    roots.some((root) => {
+      const base = deptBaseId(root)
+      const chain = deptAncestorChain(g.id)
+      return chain.includes(base)
+    })
+  )
+  return hit.length ? hit.map((g) => g.id) : allGroups.map((g) => g.id)
+}
+
+/** 客户归属部门 id → 所属执行组 id（小组自动向上归到组） */
+export function resolveExecGroupOfDept(deptId: string): string {
+  const chain = deptAncestorChain(deptBaseId(deptId))
+  // 业务部 → 销售部 → 组 → 小组，组是第三级
+  if (chain.length >= 3) return chain[2]
+  return chain[chain.length - 1] || deptId
 }

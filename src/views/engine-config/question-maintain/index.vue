@@ -171,7 +171,7 @@
   /** 删除问题，确认后从列表移除 */
   async function handleDelete(row: QuestionMaintainItem) {
     try {
-      await ElMessageBox.confirm(`确定删除问题「${row.title}」？`, '删除确认', { type: 'warning' })
+      await ElMessageBox.confirm(`确定删除该问题吗？`, '删除确认', { type: 'warning' })
       await deleteQuestionMaintain(row.id)
       ElMessage.success('删除成功')
       if (list.value.length === 1 && query.page > 1) query.page -= 1

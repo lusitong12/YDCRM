@@ -9,12 +9,17 @@ import {
   SOP_AUDIENCE_METRICS,
   isClassroomReplyField,
   isCodeReplyField,
+  isDateCompareField,
   isDmReplyField,
   isMultiValueAudienceField,
   isStageLessonField,
   isNumericCompareField,
+  isRadioEnumAudienceField,
   isUnpaidCategoryField,
-  normalizeAudienceField
+  isYesNoAudienceField,
+  defaultYesNoAudienceValue,
+  normalizeAudienceField,
+  yesNoPromptLabel
 } from '@/constants/sop-audience-metrics'
 import {
   formatUnpaidCategoryLabel,
@@ -63,8 +68,8 @@ export const SOP_AUDIENCE_ENUM_OPTIONS: Record<
     { label: '部分到课', value: '部分到课' }
   ],
   live_room_status: [
-    { label: '在直播间', value: '在直播间' },
-    { label: '不在直播间', value: '不在直播间' }
+    { label: '是', value: '是' },
+    { label: '否', value: '否' }
   ],
   customer_level: [
     { label: 'S', value: 'S' },
@@ -97,8 +102,8 @@ export const SOP_AUDIENCE_ENUM_OPTIONS: Record<
     { label: '未预约活动', value: '未预约活动' }
   ],
   friend_relation: [
-    { label: '是好友', value: '是好友' },
-    { label: '不是好友', value: '不是好友' }
+    { label: '是', value: '是' },
+    { label: '否', value: '否' }
   ],
   kick_order_status: [
     { label: '新增报价', value: '新增报价' },
@@ -106,8 +111,8 @@ export const SOP_AUDIENCE_ENUM_OPTIONS: Record<
     { label: '未报价', value: '未报价' }
   ],
   software_install: [
-    { label: '已安装', value: '已安装' },
-    { label: '未安装', value: '未安装' }
+    { label: '是', value: '是' },
+    { label: '否', value: '否' }
   ],
   order_status: [
     { label: '是', value: '是' },
@@ -124,6 +129,10 @@ export const SOP_AUDIENCE_ENUM_OPTIONS: Record<
   customer_disabled: [
     { label: '是', value: '是' },
     { label: '否', value: '否' }
+  ],
+  resource_type: [
+    { label: '当期资源', value: '当期资源' },
+    { label: '库存资源', value: '库存资源' }
   ],
   opened_status: [
     { label: '是', value: '是' },
@@ -195,10 +204,20 @@ export function operatorsForAudienceField(
       between: SOP_FILTER_OPERATOR_LABEL.between
     }
   }
+  if (isDateCompareField(f)) {
+    return {
+      lt: '早于',
+      gt: '晚于',
+      between: '区间'
+    }
+  }
   if (f === 'class_opened') {
     return { eq: SOP_FILTER_OPERATOR_LABEL.eq, neq: SOP_FILTER_OPERATOR_LABEL.neq }
   }
-  if (f === 'exclude_disabled' || f === 'friend_relation') {
+  if (isYesNoAudienceField(f)) {
+    return { eq: SOP_FILTER_OPERATOR_LABEL.eq }
+  }
+  if (isRadioEnumAudienceField(f)) {
     return { eq: SOP_FILTER_OPERATOR_LABEL.eq }
   }
   if (f === 'tags') {
@@ -207,13 +226,9 @@ export function operatorsForAudienceField(
       not_contains: SOP_FILTER_OPERATOR_LABEL.not_contains
     }
   }
-  if (f === 'customer_disabled' || f === 'opened_status' || f === 'order_status') {
-    return { eq: SOP_FILTER_OPERATOR_LABEL.eq }
-  }
   if (
     isCodeReplyField(f) ||
     f === 'homework_status' ||
-    f === 'live_room_status' ||
     f === 'ai_behavior_capture' ||
     f === 'class_booking' ||
     f === 'kick_order_status' ||
@@ -243,6 +258,8 @@ function clearRowExtras(row: SopAudienceFilterRow) {
   row.durationMinutes = undefined
   row.durationMin = undefined
   row.durationMax = undefined
+  row.dateValue = undefined
+  row.dateRange = undefined
   if (!isStageLessonField(row.field)) {
     row.stage = undefined
     row.lessonNo = undefined
@@ -256,6 +273,19 @@ export function resetAudienceRowOnFieldChange(row: SopAudienceFilterRow) {
   const keys = Object.keys(allowed) as SopFilterOperator[]
   if (!keys.includes(row.operator)) {
     row.operator = keys[0]
+  }
+  if (isYesNoAudienceField(row.field)) {
+    row.operator = 'eq'
+    row.value = normalizedYesNoWithDefault(row.field, row.value)
+    clearRowExtras(row)
+    return
+  }
+  if (isRadioEnumAudienceField(row.field)) {
+    row.operator = 'eq'
+    const opts = audienceEnumOptions(row.field)
+    row.value = opts.some((o) => o.value === row.value) ? row.value : (opts[0]?.value ?? '')
+    clearRowExtras(row)
+    return
   }
   if (row.field === 'user_layer') {
     row.operator = 'eq'
@@ -346,19 +376,6 @@ export function resetAudienceRowOnFieldChange(row: SopAudienceFilterRow) {
     row.recentWindow = undefined
     return
   }
-  if (row.field === 'live_room_status') {
-    row.operator = 'eq'
-    const opts = audienceEnumOptions('live_room_status')
-    row.value = opts.some((o) => o.value === row.value) ? row.value : '在直播间'
-    row.stage = undefined
-    row.lessonNo = undefined
-    row.keywords = undefined
-    row.checkSchedule = undefined
-    row.homeworkCorrect = ''
-    row.aiAction = undefined
-    row.recentWindow = undefined
-    return
-  }
   if (row.field === 'tags') {
     row.operator = row.operator === 'not_contains' ? 'not_contains' : 'contains'
     row.value = ''
@@ -369,27 +386,6 @@ export function resetAudienceRowOnFieldChange(row: SopAudienceFilterRow) {
     row.homeworkCorrect = ''
     row.aiAction = undefined
     row.recentWindow = undefined
-    return
-  }
-  if (row.field === 'order_status') {
-    row.operator = 'eq'
-    row.value = normalizeOrderStatusValue(row.value ?? '')
-    clearRowExtras(row)
-    return
-  }
-  if (row.field === 'customer_disabled' || row.field === 'opened_status') {
-    row.operator = 'eq'
-    row.value = row.value === '是' || row.value === '否' ? row.value : '是'
-    clearRowExtras(row)
-    return
-  }
-  if (row.field === 'friend_relation') {
-    row.operator = 'eq'
-    const opts = audienceEnumOptions('friend_relation')
-    row.value = opts.some((o) => o.value === row.value) ? row.value : '不是好友'
-    row.keywords = undefined
-    row.stage = undefined
-    row.lessonNo = undefined
     return
   }
   if (row.field === 'booking_status' || row.field === 'watch_status') {
@@ -432,6 +428,24 @@ export function resetAudienceRowOnFieldChange(row: SopAudienceFilterRow) {
     row.lessonNo = undefined
     row.homeworkCorrect = ''
     row.aiAction = undefined
+    return
+  }
+  if (isDateCompareField(row.field)) {
+    row.operator = row.operator === 'gt' || row.operator === 'between' ? row.operator : 'lt'
+    if (row.operator === 'between') {
+      row.dateRange = row.dateRange?.length === 2 ? row.dateRange : ['', '']
+      row.value = `${row.dateRange[0]}~${row.dateRange[1]}`
+    } else {
+      row.dateValue = row.dateValue ?? ''
+      row.value = row.dateValue
+    }
+    row.keywords = undefined
+    row.checkSchedule = undefined
+    row.stage = undefined
+    row.lessonNo = undefined
+    row.homeworkCorrect = ''
+    row.aiAction = undefined
+    row.recentWindow = undefined
     return
   }
   if (isAudienceEnumField(row.field)) {
@@ -483,7 +497,10 @@ export function isAudienceRowFilled(row: SopAudienceFilterRow) {
     if (row.value === '做作业') return Boolean(row.homeworkCorrect)
     return true
   }
-  if (field === 'class_booking' || field === 'live_room_status' || field === 'friend_relation') {
+  if (isYesNoAudienceField(field)) {
+    return row.value === '是' || row.value === '否'
+  }
+  if (field === 'class_booking') {
     return Boolean(row.value.trim())
   }
   if (field === 'tags' || isMultiValueAudienceField(field)) {
@@ -495,6 +512,13 @@ export function isAudienceRowFilled(row: SopAudienceFilterRow) {
   }
   if (field === 'booking_status' || field === 'watch_status') {
     return Boolean(hasStageLesson(row) && row.value.trim())
+  }
+  if (isDateCompareField(field)) {
+    if (row.operator === 'between') {
+      const [start, end] = row.dateRange ?? []
+      return Boolean(start && end && start <= end)
+    }
+    return Boolean((row.dateValue ?? '').trim())
   }
   if (isNumericCompareField(field)) {
     if (!isRecentWindowFilled(row.recentWindow)) return false
@@ -588,12 +612,28 @@ export function migrateFilterRowsToGroups(
   return groups
 }
 
-/** 下单情况旧值兼容：已下单/未下单 → 是/否 */
+const SOP_YES_NO_TRUE_VALUES = new Set(['是', '已下单', '已开通', '已安装', '是好友', '在直播间'])
+const SOP_YES_NO_FALSE_VALUES = new Set(['否', '未下单', '未开通', '未安装', '不是好友', '不在直播间'])
+
+/** 是/否类字段旧值兼容：已安装/是好友/在直播间 等 → 是/否 */
+export function normalizeYesNoAudienceValue(
+  field: string,
+  value: unknown,
+  fallback: '是' | '否' | '' = ''
+): '是' | '否' | '' {
+  const raw = String(value ?? '').trim()
+  if (SOP_YES_NO_TRUE_VALUES.has(raw)) return '是'
+  if (SOP_YES_NO_FALSE_VALUES.has(raw)) return '否'
+  return fallback
+}
+
+function normalizedYesNoWithDefault(field: string, value: unknown): '是' | '否' {
+  return normalizeYesNoAudienceValue(field, value) || defaultYesNoAudienceValue(field)
+}
+
+/** @deprecated 下单情况旧值兼容，统一走 normalizeYesNoAudienceValue */
 export function normalizeOrderStatusValue(value: string) {
-  if (value === '已下单') return '是'
-  if (value === '未下单') return '否'
-  if (value === '是' || value === '否') return value
-  return '是'
+  return normalizeYesNoAudienceValue('order_status', value, '是') as '是' | '否'
 }
 
 function cloneAudienceRow(row: SopAudienceFilterRow): SopAudienceFilterRow {
@@ -603,15 +643,19 @@ function cloneAudienceRow(row: SopAudienceFilterRow): SopAudienceFilterRow {
     field,
     keywords: row.keywords ? [...row.keywords] : undefined,
     checkSchedule: row.checkSchedule ? { ...row.checkSchedule } : undefined,
-    recentWindow: row.recentWindow ? { ...row.recentWindow } : undefined
+    recentWindow: row.recentWindow ? { ...row.recentWindow } : undefined,
+    dateRange: row.dateRange ? [...row.dateRange] : undefined
   }
-  if (field === 'order_status') {
+  if (isYesNoAudienceField(field)) {
     next.operator = 'eq'
-    next.value = normalizeOrderStatusValue(next.value ?? '')
+    next.value = normalizedYesNoWithDefault(field, next.value)
   }
-  if (field === 'customer_disabled' || field === 'opened_status') {
+  if (isRadioEnumAudienceField(field)) {
     next.operator = 'eq'
-    next.value = next.value === '是' || next.value === '否' ? next.value : '是'
+    if (next.value) {
+      const opts = audienceEnumOptions(field)
+      if (!opts.some((o) => o.value === next.value)) next.value = opts[0]?.value ?? ''
+    }
   }
   if (isMultiValueAudienceField(field)) {
     ensureMultiValueKeywords(next)
@@ -787,6 +831,11 @@ function formatAudienceConditionValue(row: SopAudienceFilterRow) {
     }
     return `${row.durationMinutes ?? row.value}分钟`
   }
+  if (isDateCompareField(field)) {
+    return row.operator === 'between'
+      ? `${row.dateRange?.[0] || '—'}~${row.dateRange?.[1] || '—'}`
+      : row.dateValue || '—'
+  }
   const matched = audienceEnumOptions(field).find((o) => o.value === row.value)
   return matched?.label ?? row.value
 }
@@ -816,6 +865,10 @@ export function formatConditionLabel(row: SopAudienceFilterRow) {
         : op
     return `${field}·${formatRecentWindow(row.recentWindow)}${modeOp}「${val}」`
   }
+  if (isDateCompareField(fieldKey)) {
+    const dateOp = row.operator === 'lt' ? '早于' : row.operator === 'gt' ? '晚于' : '区间在'
+    return `${field}${dateOp}「${val}」`
+  }
   if (isMultiValueAudienceField(fieldKey)) {
     return `${field}${op}「${val || '—'}」（或）`
   }
@@ -823,11 +876,8 @@ export function formatConditionLabel(row: SopAudienceFilterRow) {
     const tags = (row.keywords ?? []).join(' / ')
     return `${field}${op}「${tags || '—'}」（或）`
   }
-  if (fieldKey === 'order_status') {
-    return `${field}·是否有下单情况「${val}」`
-  }
-  if (fieldKey === 'opened_status') {
-    return `${field}·是否已开通「${val}」`
+  if (isYesNoAudienceField(fieldKey)) {
+    return `${field}·${yesNoPromptLabel(fieldKey)}「${val}」`
   }
   return `${field}${stage}${op}「${val}」`
 }
@@ -858,7 +908,7 @@ export function formatConditionGroupsSummary(groups: SopAudienceConditionGroup[]
 /** 列表/摘要展示文案 */
 export function formatAudienceSummary(config: SopAudienceConfig) {
   if (config.selectMode === 'all') {
-    return '全部在班客户'
+    return '全部在期客户'
   }
   if (config.selectMode === 'precise') {
     return '按条件 · —'

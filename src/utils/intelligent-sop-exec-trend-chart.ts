@@ -7,7 +7,7 @@ const METRIC_META: Record<SopExecBarMetricKey, { title: string; unit: 'count' | 
   overdueExecutedRate: { title: '逾期执行率', unit: 'rate' }
 }
 
-/** 执行总览 · 单指标柱图（横轴=部门，系列=近2周期） */
+/** 执行总览 · 单指标柱图（横轴=执行组，系列=近2周期） */
 export function buildExecBarChartOption(
   trend: SopExecBarTrendData | null,
   metric: SopExecBarMetricKey

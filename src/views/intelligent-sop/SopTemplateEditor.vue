@@ -14,6 +14,7 @@
         plan-start-label="触发条件"
         enable-tag-trigger
         :readonly="isViewMode"
+        :lock-scope-fields="scopeLockedByTasks"
         @scope-change="onBasicScopeChange"
       />
     </ElCard>
@@ -46,6 +47,8 @@
               :template-summary="form.audienceSummary"
               :template-baseline-groups="templateAudienceBaselineGroups"
               :show-tag-time-option="showTagTimeOption"
+              :hide-course-time="isCompletedTermYes || isTagTrigger"
+              :hide-fixed-time="isTagTrigger"
               @remove="removeTask(task.id)"
               @pick-material="openMaterialPicker(task)"
               @replace-material="(idx) => openReplaceMaterial(task, idx)"
@@ -77,19 +80,28 @@
       @picked="onMaterialsPicked"
       @pick="onSingleMaterialPicked"
     />
+
+    <SopOverlapConfirmDialog
+      v-model="overlapDialogOpen"
+      :self="overlapSelf"
+      :others="overlapOthers"
+      :results="overlapResults"
+      @confirm="doSave"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
   defineOptions({ name: 'IntelligentSopTemplateEditor' })
 
-  import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+  import { computed, nextTick, onMounted, reactive, ref, toRaw, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import {
     fetchIntelliSopMaterialGroups,
     fetchIntelliSopMaterials,
     fetchIntelliSopTemplateDetail,
+    fetchIntelliSopTemplates,
     saveIntelliSopTemplate
   } from '@/api/intelligent-sop'
   import type {
@@ -143,6 +155,8 @@
   import SopTemplateDayPanel from './components/SopTemplateDayPanel.vue'
   import SopTemplateTaskCard from './components/SopTemplateTaskCard.vue'
   import MaterialPickerDialog from './components/MaterialPickerDialog.vue'
+  import { compareTemplateOverlap } from '@/utils/intelligent-sop-template-overlap'
+  import SopOverlapConfirmDialog from './components/SopOverlapConfirmDialog.vue'
 
   const route = useRoute()
   const router = useRouter()
@@ -154,6 +168,10 @@
   const pickerTask = ref<SopTemplateTask | null>(null)
   const replaceTarget = ref<{ task: SopTemplateTask; contentIndex: number } | null>(null)
   const basicInfoRef = ref<InstanceType<typeof SopTemplateBasicInfoForm> | null>(null)
+  const overlapDialogOpen = ref(false)
+  const overlapSelf = ref<IntelliSopTemplate | null>(null)
+  const overlapOthers = ref<IntelliSopTemplate[]>([])
+  const overlapResults = ref<ReturnType<typeof compareTemplateOverlap>>([])
 
   const emptyTemplate = (): IntelliSopTemplate => ({
     id: '',
@@ -183,6 +201,13 @@
   const isNew = computed(() => String(route.params.id || '') === 'new')
   const isCopy = computed(() => isNew.value && Boolean(route.query.copyFrom))
   const isViewMode = computed(() => String(route.query.mode || '') === 'view')
+  /**
+   * 模板已产生任务后锁定「课程类型 / 适用期型 / 期次状态 / 触发条件」。
+   * 复制模板（copyFrom）是新建，不继承锁定。
+   */
+  const scopeLockedByTasks = computed(
+    () => !isNew.value && Boolean(form.hasGeneratedTasks) && !isViewMode.value
+  )
   const pageTitle = computed(() => {
     const name = form.name?.trim()
     if (isViewMode.value) return name ? `${name}（查看）` : '查看私聊SOP模板'
@@ -200,20 +225,12 @@
   const currentDay = computed(() => form.days.find((d) => d.dayIndex === activeDay.value))
   const currentTasks = computed(() => currentDay.value?.tasks ?? [])
   const isTagTrigger = computed(() => form.planStartExecMode === 'tag_trigger')
-  const isCurrentDayTriggerDay = computed(() => {
-    const day = currentDay.value
-    if (!day) return false
-    const schedule = day.schedule
-    if (!schedule || schedule.anchorType !== 'plan_start_offset') return false
-    return (schedule.planOffsetDays ?? 0) === 0
-  })
-  const showTagTimeOption = computed(() => isTagTrigger.value && isCurrentDayTriggerDay.value)
+  const isCompletedTermYes = computed(() => form.scope.isCompletedTerm === 'yes')
+  /** 标签触发时，所有任务日的子任务发送时间都只用「打标签时间」 */
+  const showTagTimeOption = computed(() => isTagTrigger.value)
 
-  function dayAllowsTagTime(day: SopTemplateDay) {
-    if (!isTagTrigger.value) return false
-    const schedule = day.schedule
-    if (!schedule || schedule.anchorType !== 'plan_start_offset') return false
-    return (schedule.planOffsetDays ?? 0) === 0
+  function dayAllowsTagTime(_day: SopTemplateDay) {
+    return isTagTrigger.value
   }
 
   function normalizeAllTasks() {
@@ -497,6 +514,31 @@
     await applyTemplateDetail(res.data)
   }
 
+  /**
+   * 保存前检查模板重叠：只提示、不阻断。
+   * 范围类 5 项全同 → 弹二次确认；部分一致 → 仅在列表标记（此处不打断保存）。
+   */
+  async function checkOverlapThenSave() {
+    try {
+      const res = await fetchIntelliSopTemplates()
+      const others = (res.data || []).filter((t) => t.id !== form.id)
+      const results = compareTemplateOverlap(form, others)
+      const high = results.filter((r) => r.level === 'high')
+      if (!high.length) {
+        await doSave()
+        return
+      }
+      // form 为 reactive Proxy，structuredClone 无法克隆，改用 toRaw + JSON 深拷贝
+      overlapSelf.value = JSON.parse(JSON.stringify(toRaw(form))) as IntelliSopTemplate
+      overlapOthers.value = others
+      overlapResults.value = results
+      overlapDialogOpen.value = true
+    } catch {
+      // 重叠检测失败不阻断正常保存
+      await doSave()
+    }
+  }
+
   async function save() {
     if (isViewMode.value) return
     const basicError = basicInfoRef.value?.prepareForSave()
@@ -531,6 +573,11 @@
     }
     normalizeTemplateDays(form.days, form.scope)
     normalizeAllTasks()
+    await checkOverlapThenSave()
+  }
+
+  async function doSave() {
+    if (isViewMode.value) return
     saving.value = true
     try {
       await saveIntelliSopTemplate({ ...form, days: form.days as SopTemplateDay[] })

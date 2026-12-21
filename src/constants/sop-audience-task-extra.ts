@@ -39,7 +39,7 @@ export function formatTaskAudienceSummary(
   extra: SopTaskAudienceExtra | undefined,
   templateSummary: string
 ) {
-  const sopPart = templateSummary?.trim() || '全部在班客户'
+  const sopPart = templateSummary?.trim() || '全部在期客户'
   if (!extra?.enabled) return sopPart
   const groups = ensureTaskAudienceConditionGroups(extra)
   const addon = formatConditionGroupsSummary(groups)

@@ -11,7 +11,7 @@ export interface SopExecDaySummary {
   pending: number
   overdueSent: number
   overdueUnsent: number
-  skipped: number
+  cancelled: number
   coverage: number | null
 }
 
@@ -97,8 +97,7 @@ export interface SopExecDetailTask {
 }
 
 const SKIP_REASON: Record<SopExecSkipReason, string> = {
-  manager_skip: '经理标记不发',
-  empty_audience: '客群为0'
+  manager_skip: '经理标记不发'
 }
 
 export function isExecuted(disposition: SopExecDisposition) {
@@ -111,9 +110,8 @@ export function isReviewNotRequired(task: SopExecTaskFact) {
 
 export function isReviewed(task: SopExecTaskFact) {
   if (isReviewNotRequired(task)) return false
-  if (isExecuted(task.disposition)) return true
-  if (task.disposition === 'cancelled') return true
-  return task.disposition === 'skipped' && task.skipReason === 'manager_skip'
+  // 已执行（准点/逾期已发）与已取消都算审核已闭环；待发与逾期未发才是待审核
+  return isExecuted(task.disposition) || task.disposition === 'cancelled'
 }
 
 export function rateOf(num: number, den: number) {
@@ -249,7 +247,7 @@ export function teamRowsByDept(
         return { ...base, executedRateDelta: null, trend: 'none' as const }
       }
       const delta = Math.round((base.executedRate - prevSummary.executedRate) * 10) / 10
-      const trend = delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'
+      const trend: SopExecTeamRow['trend'] = delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'
       return { ...base, executedRateDelta: delta, trend }
     })
     .filter((row) => row.generated > 0 || row.executedRateDelta != null)
@@ -418,7 +416,7 @@ export function daySummary(data: SopExecOverviewData, date: string): SopExecDayS
     pending: rows.filter((item) => item.disposition === 'pending').length,
     overdueSent: rows.filter((item) => item.disposition === 'overdue_sent').length,
     overdueUnsent: rows.filter((item) => item.disposition === 'overdue_unsent').length,
-    skipped: rows.filter((item) => item.disposition === 'skipped').length,
+    cancelled: rows.filter((item) => item.disposition === 'cancelled').length,
     coverage: rateOf(success, should)
   }
 }
@@ -472,7 +470,7 @@ function buildTermRow(
 export function gapRows(
   data: SopExecOverviewData,
   date: string,
-  kind: 'overdue_unsent' | 'skipped'
+  kind: 'overdue_unsent' | 'cancelled'
 ): SopExecGapRow[] {
   return data.tasks
     .filter((item) => item.serviceDate === date && item.disposition === kind)
@@ -485,10 +483,10 @@ export function gapRows(
     }))
 }
 
-function gapReason(task: SopExecTaskFact, kind: 'overdue_unsent' | 'skipped') {
+function gapReason(task: SopExecTaskFact, kind: 'overdue_unsent' | 'cancelled') {
   if (kind === 'overdue_unsent') return '逾期未审核'
   if (task.skipReason) return SKIP_REASON[task.skipReason]
-  return '未发'
+  return '经理标记不发'
 }
 
 export function detailTasks(data: SopExecOverviewData, date: string, termName: string) {

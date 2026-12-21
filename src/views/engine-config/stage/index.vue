@@ -264,7 +264,7 @@
 
   async function handleDelete(row: StageItem) {
     try {
-      await ElMessageBox.confirm(`确定删除阶段「${row.name}」？`, '删除确认', { type: 'warning' })
+      await ElMessageBox.confirm(`确定删除该阶段吗？`, '删除确认', { type: 'warning' })
       await deleteStage(row.id)
       ElMessage.success('删除成功')
       loadList()

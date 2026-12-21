@@ -336,7 +336,7 @@
 
   async function handleDelete(row: AdminUser) {
     try {
-      await ElMessageBox.confirm(`确定要删除用户"${row.realName}"吗？`, '提示', { type: 'warning' })
+      await ElMessageBox.confirm(`确定要删除该用户吗？`, '提示', { type: 'warning' })
       await userApi.delete(row.id)
       ElMessage.success('删除成功')
       loadUserList()

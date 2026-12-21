@@ -179,7 +179,7 @@
 
   async function remove(row: SopStrategy) {
     try {
-      await ElMessageBox.confirm(`删除策略「${row.name}」？`, '删除策略', { type: 'warning' })
+      await ElMessageBox.confirm(`确定删除该策略吗？`, '删除策略', { type: 'warning' })
     } catch {
       return
     }

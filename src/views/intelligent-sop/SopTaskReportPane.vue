@@ -30,7 +30,7 @@
             style="width: 160px"
           />
         </ElFormItem>
-        <ElFormItem label="适用部门">
+        <ElFormItem label="执行组">
           <ElSelect
             v-model="filters.deptNames"
             multiple
@@ -62,7 +62,7 @@
         <ElFormItem label="发送状态">
           <ElSelect v-model="filters.sendStatus" clearable placeholder="全部" style="width: 120px">
             <ElOption
-              v-for="(label, value) in SOP_SEND_OUTCOME_LABEL"
+              v-for="(label, value) in SOP_LIST_SEND_OUTCOME_LABEL"
               :key="value"
               :label="label"
               :value="value"
@@ -138,7 +138,7 @@
             </template>
           </ElTableColumn>
           <ElTableColumn prop="planName" label="SOP模板" min-width="140" show-overflow-tooltip />
-          <ElTableColumn label="适用部门" min-width="160" show-overflow-tooltip>
+          <ElTableColumn label="执行组" min-width="160" show-overflow-tooltip>
             <template #default="{ row }">
               {{ formatPlanRowDeptDisplay(row) }}
             </template>
@@ -164,9 +164,9 @@
               <ElButton link type="primary" @click="openSendContent(row)">查看</ElButton>
             </template>
           </ElTableColumn>
-          <ElTableColumn label="操作" width="100" fixed="right">
+          <ElTableColumn label="操作" width="100" fixed="right" class-name="op-col-nowrap">
             <template #default="{ row }">
-              <ElButton link type="primary" @click="goRecipients(row)">客户明细</ElButton>
+              <ElButton link type="primary" @click="goRecipients(row)">明细</ElButton>
             </template>
           </ElTableColumn>
         </ElTable>
@@ -194,6 +194,7 @@
 <script setup lang="ts">
   import { computed, onMounted, reactive, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
+  import type { LocationQueryRaw } from 'vue-router'
   import { ElMessage } from 'element-plus'
   import {
     fetchIntelliSopAllPlanTaskRuns,
@@ -208,19 +209,19 @@
   } from '@/utils/intelligent-sop-dept-filter'
   import { exportSopReportSheet, sopExportStamp } from '@/utils/intelligent-sop-export-sheet'
   import {
+    SOP_LIST_SEND_OUTCOME_LABEL,
     SOP_OVERDUE_STATUS_LABEL,
     SOP_REVIEW_LIST_STATUS_LABEL,
-    SOP_SEND_OUTCOME_LABEL,
     sopIsOverdue,
     sopOverdueStatus,
     sopOverdueStatusLabel,
     sopReviewListStatus,
     sopReviewListStatusLabel,
-    sopSendOutcomeForReviewList,
-    sopSendOutcomeLabelForReviewList,
+    sopSendOutcomeMatchesListFilterForReviewList,
+    sopSendOutcomeListLabelForReviewList,
+    type SopListSendOutcome,
     type SopOverdueStatus,
-    type SopReviewListStatus,
-    type SopSendOutcome
+    type SopReviewListStatus
   } from '@/utils/intelligent-sop-send-outcome'
   import { ensureSendContentsWithMedia } from '@/utils/intelligent-sop-send-content'
   import { useClientPagination } from './composables/use-client-pagination'
@@ -240,7 +241,7 @@
     termName: '',
     templateName: '',
     reviewStatus: '' as '' | SopReviewListStatus,
-    sendStatus: '' as '' | SopSendOutcome,
+    sendStatus: '' as '' | SopListSendOutcome,
     overdueStatus: '' as '' | SopOverdueStatus,
     deptNames: [] as string[]
   })
@@ -260,7 +261,7 @@
         if (!name.includes(tplKw)) return false
       }
       if (filters.reviewStatus && sopReviewListStatus(row) !== filters.reviewStatus) return false
-      if (filters.sendStatus && sopSendOutcomeForReviewList(row) !== filters.sendStatus)
+      if (filters.sendStatus && !sopSendOutcomeMatchesListFilterForReviewList(row, filters.sendStatus))
         return false
       if (filters.overdueStatus && sopOverdueStatus(row) !== filters.overdueStatus) return false
       if (!matchesDeptFilter(row.deptNameList || row.deptNames, filters.deptNames, row.deptScope)) {
@@ -301,13 +302,13 @@
   function reviewTagType(row: IntelliSopTaskReportRow) {
     const s = sopReviewListStatus(row)
     if (s === 'reviewed') return 'success'
-    if (s === 'not_required') return ''
+    if (s === 'not_required') return 'info'
     if (s === 'cancelled') return 'info'
     return 'warning'
   }
 
   function sendOutcome(row: IntelliSopTaskReportRow) {
-    return sopSendOutcomeLabelForReviewList(row)
+    return sopSendOutcomeListLabelForReviewList(row)
   }
 
   function openSendContent(row: IntelliSopTaskReportRow) {
@@ -323,7 +324,7 @@
     filters.sendStatus = ''
     filters.overdueStatus = ''
     filters.deptNames = []
-    const nextQuery = { ...route.query, tab: 'tasks' as string }
+    const nextQuery: LocationQueryRaw = { ...route.query, tab: 'tasks' }
     delete nextQuery.termName
     delete nextQuery.templateName
     delete nextQuery.dept
@@ -339,14 +340,14 @@
       任务日期: taskDate(row),
       任务名称: row.taskName,
       审核状态: sopReviewListStatusLabel(row),
-      发送状态: sopSendOutcomeLabelForReviewList(row),
+      发送状态: sopSendOutcomeListLabelForReviewList(row),
       是否逾期: sopOverdueStatusLabel(row),
       目标客户数: row.targetTotal,
       成功客户数: row.successCount,
       失败客户数: row.failCount,
       期次名称: formatTermNames(row),
       SOP模板: row.planName || row.templateName || '—',
-      适用部门: formatPlanRowDeptDisplay(row),
+      执行组: formatPlanRowDeptDisplay(row),
       客户条件筛选: row.taskAudienceScope || '—',
       内容生成提醒时间: row.contentGenRemindAt || '—',
       计划发送时间: row.scheduledAt,
@@ -358,10 +359,16 @@
     ElMessage.success('已导出 Excel')
   }
 
+  /** 路由 query 由报表跳转带入（期次名称 / SOP模板 / 执行组），做一次宽松读取 */
+  function queryText(key: string) {
+    const q = route.query as Record<string, unknown>
+    return String(q[key] ?? '').trim()
+  }
+
   function applyQueryFilters() {
-    filters.termName = String(route.query.termName || '').trim()
-    filters.templateName = String(route.query.templateName || '').trim()
-    filters.deptNames = splitDeptNames(String(route.query.dept || '').trim())
+    filters.termName = queryText('termName')
+    filters.templateName = queryText('templateName')
+    filters.deptNames = splitDeptNames(queryText('dept'))
   }
 
   function goRecipients(row: IntelliSopTaskReportRow) {
@@ -383,9 +390,10 @@
   }
 
   watch(
-    () => [route.query.termName, route.query.templateName, route.query.dept, route.query.tab],
+    () => [queryText('termName'), queryText('templateName'), queryText('dept'), queryText('tab')],
     () => {
-      if (String(route.query.tab || '') !== 'tasks' && route.query.tab != null) return
+      const tab = queryText('tab')
+      if (tab && tab !== 'tasks') return
       applyQueryFilters()
     }
   )

@@ -40,7 +40,7 @@
         <ElFormItem label="发送状态">
           <ElSelect v-model="filters.sendStatus" clearable placeholder="全部" style="width: 120px">
             <ElOption
-              v-for="(label, value) in SOP_SEND_OUTCOME_LABEL"
+              v-for="(label, value) in SOP_LIST_SEND_OUTCOME_LABEL"
               :key="value"
               :label="label"
               :value="value"
@@ -62,7 +62,7 @@
             />
           </ElSelect>
         </ElFormItem>
-        <ElFormItem label="适用部门">
+        <ElFormItem label="执行组">
           <ElSelect
             v-model="filters.deptNames"
             multiple
@@ -106,8 +106,32 @@
             </ElTag>
           </template>
         </ElTableColumn>
+        <ElTableColumn label="执行组" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.execGroup || '—' }}</template>
+        </ElTableColumn>
+        <ElTableColumn label="审核人" min-width="130" show-overflow-tooltip>
+          <template #default="{ row }">
+            <ElTooltip
+              placement="top"
+              :disabled="!row.reviewAssignment"
+              :show-after="200"
+              :content="row.reviewAssignment?.sourceLabel || ''"
+            >
+              <span>{{
+                row.reviewAssignment
+                  ? `${row.reviewAssignment.reviewerName}（${row.reviewAssignment.roleLabel}）`
+                  : '—'
+              }}</span>
+            </ElTooltip>
+          </template>
+        </ElTableColumn>
         <ElTableColumn label="发送状态" width="96">
           <template #default="{ row }">{{ sendOutcome(row) }}</template>
+        </ElTableColumn>
+        <ElTableColumn label="生成时归属期" width="160" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span :class="{ muted: !row.lockedTermName }">{{ row.lockedTermName || '—' }}</span>
+          </template>
         </ElTableColumn>
         <ElTableColumn label="是否逾期" width="96">
           <template #default="{ row }">
@@ -132,11 +156,6 @@
           </template>
         </ElTableColumn>
         <ElTableColumn prop="templateName" label="SOP模板" min-width="140" show-overflow-tooltip />
-        <ElTableColumn label="适用部门" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }">{{
-            formatDeptNamesDisplay(row.deptNameList || row.deptNames)
-          }}</template>
-        </ElTableColumn>
         <ElTableColumn label="客户条件筛选" min-width="140">
           <template #default="{ row }">
             <SopTextEllipsis :text="row.taskAudienceScope" :max-chars="10" />
@@ -158,17 +177,13 @@
         <ElTableColumn label="更新部门" min-width="120" show-overflow-tooltip>
           <template #default="{ row }">{{ row.updaterDept || '—' }}</template>
         </ElTableColumn>
-        <ElTableColumn label="操作" width="140" fixed="right">
+        <ElTableColumn label="操作" width="180" fixed="right" class-name="op-col-nowrap">
           <template #default="{ row }">
-            <ElButton
-              v-if="sopReviewListStatus(row) !== 'cancelled'"
-              link
-              type="primary"
-              @click="openContent(row)"
-            >
-              {{ sopReviewListStatus(row) === 'pending' ? '审核' : '查看' }}
+            <ElButton v-if="isReviewableRow(row)" link type="primary" @click="openContent(row)">
+              审核
             </ElButton>
-            <ElButton link type="primary" @click="goRecipients(row)">客户明细</ElButton>
+            <ElButton link type="primary" @click="openContentView(row)">查看</ElButton>
+            <ElButton link type="primary" @click="goRecipients(row)">明细</ElButton>
           </template>
         </ElTableColumn>
       </ElTable>
@@ -188,6 +203,7 @@
       :readonly="contentReadonly"
       :contents="contentPieces"
       :allow-download="false"
+      :review-info="contentReviewInfo"
       @confirm="confirmReview"
     />
   </div>
@@ -202,29 +218,28 @@
     fetchIntelliSopSubTaskSendList,
     saveIntelliSopSubTaskReview
   } from '@/api/intelligent-sop'
-  import type { IntelliSopSubTaskSendRow, SopSendContentPiece } from '@/types/intelligent-sop'
+  import type {
+    IntelliSopSubTaskSendRow,
+    SopSendContentPiece
+  } from '@/types/intelligent-sop'
   import { SOP_EXEC_DEPT_OPTIONS } from '@/constants/intelligent-sop-exec-depts'
-  import { formatDeptNamesDisplay, matchesDeptFilter } from '@/utils/intelligent-sop-dept-filter'
+  import { matchesDeptFilter } from '@/utils/intelligent-sop-dept-filter'
   import {
     SOP_OVERDUE_STATUS_LABEL,
     SOP_REVIEW_LIST_STATUS_LABEL,
-    SOP_SEND_OUTCOME_LABEL,
+    SOP_LIST_SEND_OUTCOME_LABEL,
     sopIsOverdue,
     sopOverdueStatus,
     sopOverdueStatusLabel,
     sopReviewListStatus,
     sopReviewListStatusLabel,
     sopSendOutcomeForReviewList,
-    sopSendOutcomeLabelForReviewList,
+    sopSendOutcomeMatchesListFilterForReviewList,
+    sopSendOutcomeListLabelForReviewList,
+    type SopListSendOutcome,
     type SopOverdueStatus,
-    type SopReviewListStatus,
-    type SopSendOutcome
+    type SopReviewListStatus
   } from '@/utils/intelligent-sop-send-outcome'
-
-  /** 待审核发送列表不含无需审核任务，筛选项同步去掉 */
-  const reviewStatusFilterOptions = Object.fromEntries(
-    Object.entries(SOP_REVIEW_LIST_STATUS_LABEL).filter(([value]) => value !== 'not_required')
-  ) as Record<Exclude<SopReviewListStatus, 'not_required'>, string>
   import {
     ensureSendContentsWithMedia,
     normalizeSendContentPiece
@@ -237,6 +252,11 @@
 
   defineOptions({ name: 'SopSubTaskSendPane' })
 
+  /** 待审核发送列表不含无需审核任务，筛选项同步去掉 */
+  const reviewStatusFilterOptions = Object.fromEntries(
+    Object.entries(SOP_REVIEW_LIST_STATUS_LABEL).filter(([value]) => value !== 'not_required')
+  ) as Record<Exclude<SopReviewListStatus, 'not_required'>, string>
+
   const router = useRouter()
   const crmNotifyStore = useCrmRuntimeNotifyStore()
   const AUDIT_NUDGE_KEY = 'crm-notify-content-audit-nudged'
@@ -247,11 +267,18 @@
   const contentReadonly = ref(false)
   const contentPieces = ref<SopSendContentPiece[]>([])
   const reviewingId = ref('')
+  /** 当前弹窗任务：执行组 + 审核人分派说明 */
+  const contentReviewInfo = computed(() => {
+    const row = list.value.find((item) => item.id === reviewingId.value)
+    const a = row?.reviewAssignment
+    if (!row || !a) return ''
+    return `执行组「${a.groupName}」→ 审核人 ${a.reviewerName}（${a.roleLabel}）· ${a.sourceLabel}`
+  })
   const filters = reactive({
     taskDateRange: null as [string, string] | null,
     termName: '',
     reviewStatus: '' as '' | SopReviewListStatus,
-    sendStatus: '' as '' | SopSendOutcome,
+    sendStatus: '' as '' | SopListSendOutcome,
     overdueStatus: '' as '' | SopOverdueStatus,
     deptNames: [] as string[]
   })
@@ -270,7 +297,10 @@
         if (!hit) return false
       }
       if (filters.reviewStatus && sopReviewListStatus(row) !== filters.reviewStatus) return false
-      if (filters.sendStatus && sopSendOutcomeForReviewList(row) !== filters.sendStatus)
+      if (
+        filters.sendStatus &&
+        !sopSendOutcomeMatchesListFilterForReviewList(row, filters.sendStatus)
+      )
         return false
       if (filters.overdueStatus && sopOverdueStatus(row) !== filters.overdueStatus) return false
       if (!matchesDeptFilter(row.deptNameList || row.deptNames, filters.deptNames)) return false
@@ -301,13 +331,18 @@
   function reviewTagType(row: IntelliSopSubTaskSendRow) {
     const s = sopReviewListStatus(row)
     if (s === 'reviewed') return 'success'
-    if (s === 'not_required') return ''
+    if (s === 'not_required') return 'info'
     if (s === 'cancelled') return 'info'
     return 'warning'
   }
 
+  /** 是否展示「审核」按钮：仅待审核的行可审核 */
+  function isReviewableRow(row: IntelliSopSubTaskSendRow) {
+    return sopReviewListStatus(row) === 'pending'
+  }
+
   function sendOutcome(row: IntelliSopSubTaskSendRow) {
-    return sopSendOutcomeLabelForReviewList(row)
+    return sopSendOutcomeListLabelForReviewList(row)
   }
 
   function canCancelRow(row: IntelliSopSubTaskSendRow) {
@@ -360,13 +395,20 @@
 
   function openContent(row: IntelliSopSubTaskSendRow) {
     reviewingId.value = row.id
-    /** 非待审核：操作「查看」，只读发送内容 */
-    contentReadonly.value = sopReviewListStatus(row) !== 'pending'
+    /** 待审核：可编辑并提交审核 */
+    contentReadonly.value = false
     const raw = row.sendContents || []
-    /** 仅「查看」补齐图/视频/文件演示；审核可写不注入样例，避免确认写回 */
-    contentPieces.value = contentReadonly.value
-      ? ensureSendContentsWithMedia(raw)
-      : raw.map((item) => normalizeSendContentPiece({ ...item }))
+    contentPieces.value = raw.map((item) => normalizeSendContentPiece({ ...item }))
+    contentVisible.value = true
+  }
+
+  /** 查看：只读展示发送内容（无审核权限也可查看） */
+  function openContentView(row: IntelliSopSubTaskSendRow) {
+    reviewingId.value = row.id
+    contentReadonly.value = true
+    const raw = row.sendContents || []
+    /** 只读查看补齐图/视频/文件演示 */
+    contentPieces.value = ensureSendContentsWithMedia(raw)
     contentVisible.value = true
   }
 
@@ -437,14 +479,17 @@
       任务日期: row.serviceDate || '',
       任务名称: row.taskName || '',
       审核状态: sopReviewListStatusLabel(row),
-      发送状态: sopSendOutcomeLabelForReviewList(row),
+      执行组: row.execGroup || '',
+      审核人: row.reviewAssignment
+        ? `${row.reviewAssignment.reviewerName}（${row.reviewAssignment.roleLabel}）`
+        : '',
+      发送状态: sopSendOutcomeListLabelForReviewList(row),
       是否逾期: sopOverdueStatusLabel(row),
       目标客户数: row.targetTotal ?? '',
       成功客户数: row.successCount ?? '',
       失败客户数: row.failCount ?? '',
       期次名称: formatTermNames(row),
       SOP模板: row.templateName || '',
-      适用部门: formatDeptNamesDisplay(row.deptNameList || row.deptNames),
       计划发送时间: row.scheduledAt || '',
       审核时间: row.reviewedAt || '',
       实际执行时间: row.executedAt || '',

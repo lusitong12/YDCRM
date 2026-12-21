@@ -28,8 +28,8 @@
           :disabled="readonly"
           @change="onAnchorChange"
         >
-          <ElRadioButton value="plan_start">固定时间</ElRadioButton>
-          <ElRadioButton value="course">课程时间</ElRadioButton>
+          <ElRadioButton v-if="!hideFixedTime" value="plan_start">固定时间</ElRadioButton>
+          <ElRadioButton v-if="!hideCourseTime" value="course">课程时间</ElRadioButton>
           <ElRadioButton v-if="showTagTimeOption" value="tag_time">打标签时间</ElRadioButton>
         </ElRadioGroup>
 
@@ -259,8 +259,12 @@
       templateBaselineGroups?: SopAudienceConditionGroup[]
       /** 标签触发且任务日=触发当天时，展示「打标签时间」 */
       showTagTimeOption?: boolean
+      /** 完期=是时隐藏「课程时间」发送时间条件 */
+      hideCourseTime?: boolean
+      /** 标签触发时隐藏「固定时间/课程时间」，仅保留「打标签时间」 */
+      hideFixedTime?: boolean
     }>(),
-    { showTagTimeOption: false }
+    { showTagTimeOption: false, hideCourseTime: false, hideFixedTime: false }
   )
 
   const emit = defineEmits<{
@@ -286,6 +290,26 @@
       props.task.taskAudienceExtra = normalizeTaskAudienceExtra(val)
     }
   })
+
+  /** 标签触发时只用「打标签时间」：固定/课程锚点统一收敛为 tag_time；完期时课程时间回退固定时间 */
+  watch(
+    () => [props.hideFixedTime, props.hideCourseTime] as const,
+    ([hideFixedTime, hideCourseTime]) => {
+      const anchor = props.task.schedule.anchor
+      if (hideFixedTime) {
+        if (anchor === 'plan_start' || anchor === 'course') {
+          patchScheduleAnchor(props.task.schedule, 'tag_time')
+          emitSchedule()
+        }
+        return
+      }
+      if (hideCourseTime && anchor === 'course') {
+        props.task.schedule.anchor = 'plan_start'
+        emit('scheduleChange')
+      }
+    },
+    { immediate: true }
+  )
 
   watch(
     () => props.task.id,

@@ -142,7 +142,7 @@
 
   async function removeRow(row: IntelliSopDynamicParam) {
     try {
-      await ElMessageBox.confirm(`确定删除参数「${row.name}」？`, '删除动态参数', {
+      await ElMessageBox.confirm(`确定删除该动态参数吗？`, '删除动态参数', {
         type: 'warning'
       })
       await deleteIntelliSopDynamicParam(row.id)

@@ -16,7 +16,7 @@
             <ElOption v-for="c in courseTypeOptions" :key="c" :label="c" :value="c" />
           </ElSelect>
         </ElFormItem>
-        <ElFormItem label="适用员工部门">
+        <ElFormItem label="适用部门">
           <ElSelect
             v-model="filters.deptId"
             clearable
@@ -68,17 +68,35 @@
         <ElTableColumn label="期型" width="72">
           <template #default="{ row }">{{ row.scope?.termType || '—' }}</template>
         </ElTableColumn>
-        <ElTableColumn label="适用期次" min-width="140" show-overflow-tooltip>
+        <ElTableColumn label="适用期次范围" min-width="140" show-overflow-tooltip>
           <template #default="{ row }">{{ row.scope?.termScopeLabel || '—' }}</template>
         </ElTableColumn>
-        <ElTableColumn label="适用员工" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.scope?.employeeLabels || '—' }}</template>
+        <ElTableColumn label="期次状态" width="100" align="center">
+          <template #default="{ row }">
+            {{ row.scope?.termCompletedState === 'completed' || row.scope?.isCompletedTerm === 'yes' ? '已完期' : '未完期' }}
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="适用部门" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.scope?.deptNames || row.scope?.employeeLabels || '—' }}</template>
         </ElTableColumn>
         <ElTableColumn prop="dayCount" label="天数" width="72" align="center" />
         <ElTableColumn prop="taskCount" label="子任务数" width="88" align="center" />
         <ElTableColumn label="客户条件筛选" min-width="140">
           <template #default="{ row }">
             <SopTextEllipsis :text="row.audienceSummary" :max-chars="10" />
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="范围交叉" width="104" align="center">
+          <template #default="{ row }">
+            <ElTooltip
+              v-if="crossCount(row)"
+              placement="top"
+              :content="crossTip(row)"
+              popper-class="sop-cross-tip"
+            >
+              <ElTag type="warning" size="small">{{ crossCount(row) }} 个模板</ElTag>
+            </ElTooltip>
+            <span v-else class="muted">—</span>
           </template>
         </ElTableColumn>
         <ElTableColumn label="状态" width="80">
@@ -132,6 +150,7 @@
   import type { RuleDeptNode } from '@/types/mini-program-ops'
   import { useClientPagination } from './composables/use-client-pagination'
   import SopTextEllipsis from './components/SopTextEllipsis.vue'
+  import { compareTemplateOverlap } from '@/utils/intelligent-sop-template-overlap'
 
   const router = useRouter()
   const loading = ref(false)
@@ -177,6 +196,30 @@
 
   function statusLabel(status: IntelliSopTemplate['status']) {
     return SOP_DEF_STATUS_LABEL[status]
+  }
+
+  /** 范围交叉标记：只统计启用中的模板，避免禁用模板产生噪音 */
+  const overlapMap = computed(() => {
+    const map = new Map<string, { count: number; names: string[] }>()
+    const enabled = list.value.filter((t) => t.status === 'enabled')
+    for (const tpl of enabled) {
+      const results = compareTemplateOverlap(tpl, enabled)
+      if (!results.length) continue
+      map.set(tpl.id, {
+        count: results.length,
+        names: results.map((r) => r.otherName)
+      })
+    }
+    return map
+  })
+
+  function crossCount(row: IntelliSopTemplate) {
+    return overlapMap.value.get(row.id)?.count || 0
+  }
+
+  function crossTip(row: IntelliSopTemplate) {
+    const names = overlapMap.value.get(row.id)?.names || []
+    return `与 ${names.map((n) => `「${n}」`).join('、')} 存在适用范围交叉，可能重复触达同一批客户`
   }
 
   /** 权限后续配置；原型阶段全部操作均展示 */

@@ -65,7 +65,7 @@
   const dialogVisible = ref(false)
 
   const selectModeOptions = [
-    { label: '全部在班客户', value: 'all' },
+    { label: '全部在期客户', value: 'all' },
     { label: '按条件选择', value: 'condition' }
   ]
 

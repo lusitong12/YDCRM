@@ -44,7 +44,7 @@
     defineProps<{
       modelValue: boolean
       mode: 'create' | 'edit'
-      scope: Pick<SopTemplateScope, 'courseType' | 'termType' | 'termTypes'>
+      scope: Pick<SopTemplateScope, 'courseType' | 'termType' | 'termTypes' | 'isCompletedTerm'>
       initialName?: string
       initialSchedule?: SopTemplateDaySchedule
       defaultPlanOffset?: number
