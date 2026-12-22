@@ -34,6 +34,7 @@ export interface SopExecRangeSummary {
   overdueExecutedRate: number | null
   customerCoverageRate: number | null
   customerFailRate: number | null
+  customerExpiredRate: number | null
 }
 
 export interface SopExecTermRow {
@@ -72,6 +73,7 @@ export interface SopExecTeamRow {
   overdueExecutedRate: number | null
   customerCoverageRate: number | null
   customerFailRate: number | null
+  customerExpiredRate: number | null
   /** 相对上一等长区间执行率差值（百分点），null=无对照 */
   executedRateDelta: number | null
   /** up / down / flat / none */
@@ -157,6 +159,12 @@ function summarizeTaskFacts(rows: SopExecTaskFact[]): SopExecRangeSummary {
   const should = executedRows.reduce((sum, item) => sum + item.shouldCount, 0)
   const success = executedRows.reduce((sum, item) => sum + item.successCount, 0)
   const fail = executedRows.reduce((sum, item) => sum + item.failCount, 0)
+  /** 已失效优先取显式计数；未落库时按四态口径反推：应发送 - 成功 - 失败 */
+  const expired = executedRows.reduce(
+    (sum, item) =>
+      sum + Math.max(0, item.expiredCount ?? item.shouldCount - item.successCount - item.failCount),
+    0
+  )
   const reviewDen = Math.max(0, generated - notRequired)
   return {
     generated,
@@ -172,7 +180,8 @@ function summarizeTaskFacts(rows: SopExecTaskFact[]): SopExecRangeSummary {
     overdueExecuted,
     overdueExecutedRate: rateOf(overdueExecuted, executed),
     customerCoverageRate: rateOf(success, should),
-    customerFailRate: rateOf(fail, should)
+    customerFailRate: rateOf(fail, should),
+    customerExpiredRate: rateOf(expired, should)
   }
 }
 
@@ -221,7 +230,8 @@ function buildTeamRowFromFacts(
     executedRate: s.executedRate,
     overdueExecutedRate: s.overdueExecutedRate,
     customerCoverageRate: s.customerCoverageRate,
-    customerFailRate: s.customerFailRate
+    customerFailRate: s.customerFailRate,
+    customerExpiredRate: s.customerExpiredRate
   }
 }
 

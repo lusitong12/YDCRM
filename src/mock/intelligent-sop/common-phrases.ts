@@ -6,7 +6,16 @@ import {
   normalizeIntelliSopDeptIds
 } from '@/constants/intelligent-sop-dept-tree'
 
-const DEFAULT_UPDATER = '李敏（升级一部）'
+const DEFAULT_UPDATER_NAME = '李敏'
+const DEFAULT_UPDATER_DEPT = '业务一部'
+
+/** 兼容历史「更新人（所在部门）」合并串，拆分出姓名与部门 */
+function splitLegacyUpdater(raw?: string) {
+  if (!raw) return { name: '', dept: '' }
+  const m = raw.match(/^(.+?)（(.+?)）$/)
+  if (m) return { name: m[1].trim(), dept: m[2].trim() }
+  return { name: raw.trim(), dept: '' }
+}
 
 let phrases: IntelliSopCommonPhrase[] = [
   {
@@ -15,7 +24,8 @@ let phrases: IntelliSopCommonPhrase[] = [
     content: '【风险提示】市场有风险，投资需谨慎。本产品不承诺收益。内容仅供学习，不构成投资建议。',
     status: 'enabled',
     deptIds: ['dept-biz1'],
-    updatedBy: '王芳（合规组）',
+    updatedBy: DEFAULT_UPDATER_NAME,
+    updatedDept: DEFAULT_UPDATER_DEPT,
     updatedAt: '2026-12-08 10:00'
   },
   {
@@ -24,7 +34,8 @@ let phrases: IntelliSopCommonPhrase[] = [
     content: '以上内容不构成任何投资建议，过往业绩不代表未来表现，请根据自身风险承受能力审慎决策。',
     status: 'enabled',
     deptIds: ['dept-biz1'],
-    updatedBy: '王芳（合规组）',
+    updatedBy: DEFAULT_UPDATER_NAME,
+    updatedDept: DEFAULT_UPDATER_DEPT,
     updatedAt: '2026-12-08 10:05'
   },
   {
@@ -33,7 +44,8 @@ let phrases: IntelliSopCommonPhrase[] = [
     content: '{{用户昵称}}，今晚 {{任务日期}} 直播间见，记得准时到课～',
     status: 'enabled',
     deptIds: ['dept-biz1'],
-    updatedBy: DEFAULT_UPDATER,
+    updatedBy: DEFAULT_UPDATER_NAME,
+    updatedDept: DEFAULT_UPDATER_DEPT,
     updatedAt: '2026-12-09 09:00'
   },
   {
@@ -42,7 +54,8 @@ let phrases: IntelliSopCommonPhrase[] = [
     content: '龙震九霄',
     status: 'enabled',
     deptIds: ['dept-biz1'],
-    updatedBy: DEFAULT_UPDATER,
+    updatedBy: DEFAULT_UPDATER_NAME,
+    updatedDept: DEFAULT_UPDATER_DEPT,
     updatedAt: '2026-12-12 10:00'
   },
   {
@@ -51,7 +64,8 @@ let phrases: IntelliSopCommonPhrase[] = [
     content: '8.7',
     status: 'enabled',
     deptIds: ['dept-biz1'],
-    updatedBy: DEFAULT_UPDATER,
+    updatedBy: DEFAULT_UPDATER_NAME,
+    updatedDept: DEFAULT_UPDATER_DEPT,
     updatedAt: '2026-12-12 10:00'
   },
   {
@@ -60,7 +74,8 @@ let phrases: IntelliSopCommonPhrase[] = [
     content: '447.57%',
     status: 'enabled',
     deptIds: ['dept-biz1'],
-    updatedBy: DEFAULT_UPDATER,
+    updatedBy: DEFAULT_UPDATER_NAME,
+    updatedDept: DEFAULT_UPDATER_DEPT,
     updatedAt: '2026-12-12 10:00'
   },
   {
@@ -69,7 +84,8 @@ let phrases: IntelliSopCommonPhrase[] = [
     content: '616.45%',
     status: 'enabled',
     deptIds: ['dept-biz1'],
-    updatedBy: DEFAULT_UPDATER,
+    updatedBy: DEFAULT_UPDATER_NAME,
+    updatedDept: DEFAULT_UPDATER_DEPT,
     updatedAt: '2026-12-12 10:00'
   },
   {
@@ -78,7 +94,8 @@ let phrases: IntelliSopCommonPhrase[] = [
     content: '（已停用）旧版话术，请勿使用。',
     status: 'disabled',
     deptIds: ['dept-biz2'],
-    updatedBy: '赵强（升级二部）',
+    updatedBy: DEFAULT_UPDATER_NAME,
+    updatedDept: DEFAULT_UPDATER_DEPT,
     updatedAt: '2026-12-01 12:00'
   }
 ]
@@ -97,10 +114,12 @@ function resolvePhraseDepts(row: IntelliSopCommonPhrase) {
 }
 
 function withUpdater(row: IntelliSopCommonPhrase): IntelliSopCommonPhrase {
+  const legacy = splitLegacyUpdater(row.updatedBy)
   return resolvePhraseDepts({
     ...row,
     deptIds: row.deptIds?.length ? [...row.deptIds] : ['dept-biz1'],
-    updatedBy: row.updatedBy || DEFAULT_UPDATER
+    updatedBy: legacy.name || DEFAULT_UPDATER_NAME,
+    updatedDept: row.updatedDept || legacy.dept || DEFAULT_UPDATER_DEPT
   })
 }
 
@@ -119,7 +138,9 @@ export function saveCommonPhraseMock(row: IntelliSopCommonPhrase) {
     throw new Error('文案标题已存在')
   }
   const updatedAt = nowStamp()
-  const updatedBy = row.updatedBy?.trim() || DEFAULT_UPDATER
+  const legacy = splitLegacyUpdater(row.updatedBy)
+  const updatedBy = legacy.name || DEFAULT_UPDATER_NAME
+  const updatedDept = row.updatedDept || legacy.dept || DEFAULT_UPDATER_DEPT
   const deptIds = compressDeptCoverageRoots(normalizeIntelliSopDeptIds(row.deptIds))
   const deptNames = deptNamesFromTreeIds(deptIds)
   if (row.id) {
@@ -133,6 +154,7 @@ export function saveCommonPhraseMock(row: IntelliSopCommonPhrase) {
       deptIds,
       deptNames,
       updatedBy,
+      updatedDept,
       updatedAt
     }
     phrases[idx] = next
@@ -146,6 +168,7 @@ export function saveCommonPhraseMock(row: IntelliSopCommonPhrase) {
     deptIds,
     deptNames,
     updatedBy,
+    updatedDept,
     updatedAt
   }
   phrases = [created, ...phrases]
@@ -194,7 +217,13 @@ export function batchCommonPhraseStatusMock(ids: string[], status: MaterialEnabl
   }
   phrases = phrases.map((item) =>
     idSet.has(item.id)
-      ? { ...item, status, updatedAt: nowStamp(), updatedBy: DEFAULT_UPDATER }
+      ? {
+          ...item,
+          status,
+          updatedAt: nowStamp(),
+          updatedBy: DEFAULT_UPDATER_NAME,
+          updatedDept: DEFAULT_UPDATER_DEPT
+        }
       : item
   )
   return true

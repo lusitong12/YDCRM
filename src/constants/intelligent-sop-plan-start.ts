@@ -184,23 +184,41 @@ export function syncTemplatePlanStartHint(
 /**
  * 「触发条件」各选项的四段式说明（字段后「?」气泡）
  * 统一结构：触发时机 / 客户范围 / 期次与挂靠 / 触发次数
- * 多日 SOP 逐日生成：每天到内容生成提醒时间只生成当天子任务，当天名单在生成时圈定并锁定。
+ *
+ * 两类触发基准：
+ *   A. 期历锚点（进线开始 / 进线结束 / 开班）——定义该 SOP 针对「班 / 完班」在什么时点生效，逐期计算。
+ *   B. 客户事件（打标签）——系统获取到客户被打上某标签即开始执行；同一模板可能被触发多次，
+ *      次数取决于有多少客户先后满足打标签条件。
+ * 多日 SOP 逐日生成：每天到内容生成提醒时间只生成当天子任务，当天名单在生成时圈定；
+ * 名单生成后进入动态复核期，到「发送前 10 分钟」冻结，冻结前不满足条件的客户标记「已失效」不发送。
  */
 const HELP_SUFFIX =
-  '触发次数：同一客户在同一模板的同一个子任务只发送一次（同一天的任务视为同一个子任务）。多日 SOP 逐日生成——每天到内容生成提醒时间只生成当天子任务，客户名单也在这一刻圈定；当天的任务生成后即为最终名单，此后客户进新期次也不改判、不停发。'
+  '触发次数：同一客户在同一模板的同一个子任务只发送一次（同一天的任务视为同一个子任务）。多日 SOP 逐日生成——每天到内容生成提醒时间只生成当天子任务，客户名单也在这一刻圈定并进入动态复核期；到「发送前 10 分钟」名单冻结，冻结前客户若不再满足条件（进入新期次、期次状态变化、条件不满足、被拉黑 / 删好友等），不移除该客户，仅标记「已失效」不发送，并记录失效原因。'
 
 const HELP_SCAN_ALL_TERMS =
   '期次与挂靠：扫描全部期次（含未完期与已完期），任务挂靠客户的唯一归属期次。'
 
 const HELP_IN_PROGRESS_TERMS = '期次与挂靠：只对正在进行中的期次生效，任务挂靠该期次。'
 
+/** A 类：以期历锚点为准——该 SOP 针对「班 / 完班」在什么时点生效 */
+const HELP_ANCHOR_PREFIX = '触发条件（期历锚点）：定义该 SOP 针对「班 / 完班」在什么时点生效——'
+
+const HELP_CUSTOMER_SCOPE_ALL =
+  '客户范围：适用部门下对应性别的员工负责的客户，且满足客户条件筛选、归属期次符合完期设定的客户。'
+
+const HELP_CUSTOMER_SCOPE_IN_PROGRESS =
+  '客户范围：适用部门下对应性别的员工负责的客户，且满足客户条件筛选、归属期次为「正在进行」的客户（期次结束即不再命中）。'
+
+const HELP_TAG_TRIGGER =
+  '触发条件（客户事件）：系统获取到客户被打上条件组内的标签即开始执行（组内「或」、组间「且」）；不限定班期历时间点，谁的标签事件先到就先为该客户生成任务。\n触发次数：同一模板可能被触发多次，次数取决于有多少客户先后满足打标签条件——每命中一个客户即按其触发时点生成对应子任务。'
+
 export const SOP_PLAN_START_MODE_HELP: Record<string, string> = {
-  immediate: `触发时机：模板保存 / 启用后立即扫描一次。\n客户范围：模板适用范围内、客户归属期次符合完期设定的客户。\n${HELP_SCAN_ALL_TERMS}\n${HELP_SUFFIX}`,
-  datetime: `触发时机：到达指定日期时间后扫描一次。\n客户范围：模板适用范围内、客户归属期次符合完期设定的客户。\n${HELP_SCAN_ALL_TERMS}\n${HELP_SUFFIX}`,
-  tag_trigger: `触发时机：客户被打上条件组内的标签后触发（组内「或」、组间「且」）。\n客户范围：模板适用范围内、客户归属期次符合完期设定的客户。\n${HELP_SCAN_ALL_TERMS}\n${HELP_SUFFIX}`,
-  inbound_start: `触发时机：以每一期的「进线开始时间」为基准，按「此刻 / 后 N 天 00:00」计算，各期独立计算。\n客户范围：仅归属期次为「正在进行」的客户（期次结束即不再命中）。\n${HELP_IN_PROGRESS_TERMS}\n${HELP_SUFFIX}`,
-  inbound_end: `触发时机：以每一期的「进线结束时间」为基准，按「此刻 / 后 N 天 00:00」计算，各期独立计算。\n客户范围：仅归属期次为「正在进行」的客户（期次结束即不再命中）。\n${HELP_IN_PROGRESS_TERMS}\n${HELP_SUFFIX}`,
-  class_open: `触发时机：以每一期的「开班时间」为基准，按「此刻 / 后 N 天 00:00」计算，各期独立计算。\n客户范围：仅归属期次为「正在进行」的客户（期次结束即不再命中）。\n${HELP_IN_PROGRESS_TERMS}\n${HELP_SUFFIX}`
+  immediate: `触发时机：模板保存 / 启用后立即扫描一次。\n${HELP_CUSTOMER_SCOPE_ALL}\n${HELP_SCAN_ALL_TERMS}\n${HELP_SUFFIX}`,
+  datetime: `触发时机：到达指定日期时间后扫描一次。\n${HELP_CUSTOMER_SCOPE_ALL}\n${HELP_SCAN_ALL_TERMS}\n${HELP_SUFFIX}`,
+  tag_trigger: `${HELP_TAG_TRIGGER}\n${HELP_CUSTOMER_SCOPE_ALL}\n${HELP_SCAN_ALL_TERMS}`,
+  inbound_start: `${HELP_ANCHOR_PREFIX}以每一期的「进线开始时间」为基准，按「此刻 / 后 N 天 00:00」计算，各期独立计算。\n${HELP_CUSTOMER_SCOPE_IN_PROGRESS}\n${HELP_IN_PROGRESS_TERMS}\n${HELP_SUFFIX}`,
+  inbound_end: `${HELP_ANCHOR_PREFIX}以每一期的「进线结束时间」为基准，按「此刻 / 后 N 天 00:00」计算，各期独立计算。\n${HELP_CUSTOMER_SCOPE_IN_PROGRESS}\n${HELP_IN_PROGRESS_TERMS}\n${HELP_SUFFIX}`,
+  class_open: `${HELP_ANCHOR_PREFIX}以每一期的「开班时间」为基准，按「此刻 / 后 N 天 00:00」计算，各期独立计算。\n${HELP_CUSTOMER_SCOPE_IN_PROGRESS}\n${HELP_IN_PROGRESS_TERMS}\n${HELP_SUFFIX}`
 }
 
 export function planStartModeHelp(mode?: SopPlanStartExecMode | null) {

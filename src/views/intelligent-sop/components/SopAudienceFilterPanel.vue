@@ -1,17 +1,10 @@
 <template>
   <div class="audience-panel" :class="{ 'audience-panel--readonly': readonly }">
-    <ElSegmented
-      v-model="config.selectMode"
-      :options="selectModeOptions"
-      block
-      class="mode-seg"
-      :disabled="readonly"
-    />
-
-    <div v-if="config.selectMode === 'condition'" class="condition-block">
+    <div class="condition-block">
       <div v-if="!readonly" class="condition-actions">
-        <ElButton type="primary" @click="openDialog">配置客户条件</ElButton>
-        <ElButton v-if="summaryText" @click="openDialog">编辑</ElButton>
+        <ElButton type="primary" @click="openDialog">
+          {{ summaryText ? '编辑客户条件' : '配置客户条件' }}
+        </ElButton>
       </div>
       <div class="condition-echo" :class="{ 'condition-echo--empty': !summaryText }">
         <template v-if="summaryText">
@@ -19,7 +12,7 @@
           <p class="echo-text">{{ summaryText }}</p>
         </template>
         <p v-else class="echo-empty">
-          {{ readonly ? '尚未配置条件' : '尚未配置条件，请点击「配置客户条件」' }}
+          {{ readonly ? '未配置条件（按默认范围圈选）' : '客户条件为选填；未配置时按默认条件圈选' }}
         </p>
       </div>
     </div>
@@ -64,25 +57,14 @@
 
   const dialogVisible = ref(false)
 
-  const selectModeOptions = [
-    { label: '全部在期客户', value: 'all' },
-    { label: '按条件选择', value: 'condition' }
-  ]
-
-  const summaryText = computed(() => {
-    if (config.value.selectMode !== 'condition') return ''
-    return formatConditionGroupsSummary(ensureConditionGroups(config.value))
-  })
+  const summaryText = computed(() => formatConditionGroupsSummary(ensureConditionGroups(config.value)))
 
   function recalc() {
     config.value.entity = 'customer'
     config.value.lostReach = 'skip'
-    if (config.value.selectMode === 'precise') {
-      config.value.selectMode = 'condition'
-    }
-    if (config.value.selectMode !== 'all') {
-      config.value.estimatedReach = mockEstimateReach(config.value)
-    }
+    // 客户条件筛选恒为「按条件选择」，未配置条件时按默认范围圈选
+    config.value.selectMode = 'condition'
+    config.value.estimatedReach = mockEstimateReach(config.value)
     emit('summaryChange', formatAudienceSummary(config.value))
   }
 
@@ -100,16 +82,6 @@
   }
 
   watch(
-    () => config.value.selectMode,
-    (mode) => {
-      if (mode === 'condition') {
-        config.value.conditionGroups = ensureConditionGroups(config.value)
-      }
-      recalc()
-    }
-  )
-
-  watch(
     () => config.value.conditionGroups,
     () => recalc(),
     { deep: true }
@@ -124,11 +96,6 @@
 <style lang="scss" scoped>
   .audience-panel {
     padding: 4px 0;
-  }
-
-  .mode-seg {
-    max-width: 320px;
-    margin-bottom: 12px;
   }
 
   .condition-actions {
@@ -167,8 +134,8 @@
   }
 
   .audience-panel--readonly {
-    .mode-seg {
-      pointer-events: none;
+    .condition-echo {
+      opacity: 0.9;
     }
   }
 </style>

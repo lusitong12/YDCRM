@@ -110,7 +110,8 @@ export function syncAutoSopGeneration(stores: AutoOrchestrateStores, now = getIn
       }
 
       if (plan.status === 'completed') continue
-      if (plan.instancePhase === 'disabled') continue
+      // 未开始 / 已禁用：不生成任何任务（未开始计划 generatedTaskCount 恒为 0）
+      if (plan.instancePhase === 'disabled' || plan.instancePhase === 'not_started') continue
 
       // 已有实例以落库 startAt 为计划起点（立即执行创建时冻结，勿每日重算）
       const planStart = (plan.startAt || '').slice(0, 10)

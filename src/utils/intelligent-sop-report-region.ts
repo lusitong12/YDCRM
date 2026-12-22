@@ -30,17 +30,30 @@ export function resolvePlanTermNames(plan: IntelliSopPlanInstance): string[] {
   return []
 }
 
-/** 期次列的短展示：库存多期用逗号分隔（超过 2 个折成「等 N 期」），气泡看全部 */
+/** 是否为「期次范围=全部期次」的库存 SOP 行 */
+function isAllTermStockPlan(plan: IntelliSopPlanInstance) {
+  return derivePlanReportRegion(plan) === 'stock' && plan.termScopeMode === 'all'
+}
+
+/**
+ * 期次列的短展示（列宽收敛，显示不下由悬浮气泡看全文）：
+ * - 库存且模板圈定「全部期次」时展示「全部期次」；
+ * - 其余多期用逗号分隔，超过 2 个折成「等 N 期」。
+ */
 export function formatPlanTermCell(plan: IntelliSopPlanInstance, maxInline = 2) {
   const names = resolvePlanTermNames(plan)
   if (!names.length) return '—'
+  if (isAllTermStockPlan(plan)) return '全部期次'
   if (names.length <= maxInline) return names.join('，')
   return `${names.slice(0, maxInline).join('，')} 等${names.length}期`
 }
 
-/** 期次列气泡全文：一行一个期次 */
+/** 期次列气泡全文：全部期次先标口径，再一行一个期次展示实际命中的已完期期次 */
 export function formatPlanTermTooltip(plan: IntelliSopPlanInstance) {
   const names = resolvePlanTermNames(plan)
   if (!names.length) return '—'
+  if (isAllTermStockPlan(plan)) {
+    return `全部期次（该模板命中的已完期期次）：\n${names.join('\n')}`
+  }
   return names.join('\n')
 }

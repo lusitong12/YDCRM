@@ -80,11 +80,13 @@
                   class="sum-thumb"
                   fit="cover"
                 />
-                <span v-else-if="row.kind === 'video'" class="sum-icon sum-icon--video">V</span>
-                <span v-else-if="row.kind === 'file'" class="sum-icon sum-icon--file">F</span>
-                <span v-else-if="row.kind === 'voice'" class="sum-icon sum-icon--voice">A</span>
-                <span v-else class="sum-icon">T</span>
-                <span class="sum-text">{{ summaryText(row) }}</span>
+                <ElImage
+                  v-else-if="row.kind === 'video'"
+                  :src="videoPoster(row)"
+                  class="sum-thumb"
+                  fit="cover"
+                />
+                <span v-else class="sum-text">{{ summaryText(row) }}</span>
               </button>
             </template>
           </ElTableColumn>
@@ -230,16 +232,16 @@
   }
 
   function summaryText(row: IntelliSopMaterial) {
-    if (row.kind === 'image') return row.content.split('/').pop() || row.content
-    if (row.kind === 'video' || row.kind === 'file' || row.kind === 'voice') {
-      const name = row.content.split('/').pop() || row.title
-      if (row.kind === 'voice' && row.gender) {
-        return `${name}（${MATERIAL_VOICE_GENDER_LABEL[row.gender]}）`
-      }
-      return name
+    if (row.kind === 'image' || row.kind === 'video') return ''
+    if (row.kind === 'file' || row.kind === 'voice') {
+      return row.content.split('/').pop() || row.title
     }
     const line = row.content.split('\n').find((l) => l.startsWith('【正文】')) || row.content
     return line.length > 72 ? `${line.slice(0, 72)}…` : line
+  }
+
+  function videoPoster(row: IntelliSopMaterial) {
+    return row.content.startsWith('mock://') ? '/sop-materials/teacher-intro.svg' : row.content
   }
 
   function assetFileName(content: string) {

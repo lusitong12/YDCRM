@@ -10,7 +10,6 @@ import type {
 } from '@/types/intelligent-sop'
 import {
   compressDeptCoverageRoots,
-  deptLabelById,
   normalizeIntelliSopDeptIds
 } from '@/constants/intelligent-sop-dept-tree'
 import { deptNamesByIds } from '@/constants/intelligent-sop-material-depts'
@@ -53,6 +52,24 @@ export {
   saveDynamicParamMock,
   deleteDynamicParamMock
 } from '@/mock/intelligent-sop/dynamic-params'
+
+/** 素材库 × AI 中台（Harness）对接 Mock */
+export {
+  HARNESS_MOCK_USER,
+  HARNESS_SKILLS,
+  harnessCallbackLogs,
+  harnessPendingFills,
+  fetchHarnessDraftSessionsMock,
+  createHarnessDraftSessionMock,
+  appendHarnessTurnMock,
+  buildHarnessCallbackPayloadMock,
+  receiveHarnessCallbackMock,
+  fetchHarnessPendingFillsMock,
+  consumeHarnessPendingFillMock,
+  discardHarnessPendingFillMock,
+  findHarnessCallbackMock,
+  logHarnessCallbackMock
+} from '@/mock/intelligent-sop/harness'
 
 const materialGroups: IntelliSopMaterialGroup[] = [
   { id: 'grp-pub', name: '企业公共', deptIds: ['d-all'] },
@@ -172,6 +189,41 @@ const materials: IntelliSopMaterial[] = [
     status: 'enabled',
     deptIds: ['d-up2'],
     needReviewBeforeSend: true
+  },
+  // ↓↓↓ 由 AI 中台（Harness）回填并人工确认入库的素材，列表「素材标题」列前置「AI 来源」标签 ↓↓↓
+  {
+    id: 'm-ai-text-1',
+    kind: 'text',
+    title: '沪深300回调当日跟进话术（AI 回填）',
+    name: '沪深300回调当日跟进话术（AI 回填）',
+    groupId: 'grp-1',
+    groupName: '升级一组',
+    content:
+      '【标题】今日行情回调，别慌\n【正文】沪深300今日回调约1.2%，属于上涨过程中的正常波动。低位反而是更好的配置窗口，今晚直播间我们拆解结构与节奏。\n' +
+      compliance,
+    updatedAt: '2026-12-23 10:12',
+    status: 'enabled',
+    deptIds: ['d-up1'],
+    complianceReviewed: true,
+    sourceType: 'ai-harness',
+    sourceSessionId: 'ds-20261223-001'
+  },
+  {
+    id: 'm-ai-img-1',
+    kind: 'image',
+    title: '年末收官直播海报（AI 回填）',
+    name: '年末收官直播海报（AI 回填）',
+    groupId: 'grp-1',
+    groupName: '升级一组',
+    content: '/sop-materials/schedule-poster.svg',
+    imagePath: 'edit',
+    imageSource: 'upload',
+    aigcLabeled: true,
+    updatedAt: '2026-12-23 10:20',
+    status: 'enabled',
+    deptIds: ['d-up1'],
+    sourceType: 'ai-harness',
+    sourceSessionId: 'ds-20261223-002'
   }
 ]
 
@@ -539,7 +591,7 @@ export function fetchMaterialsMock() {
 }
 
 const DEFAULT_MATERIAL_UPDATER = '李敏'
-const DEFAULT_MATERIAL_UPDATE_DEPT = '升级一部'
+const DEFAULT_MATERIAL_UPDATE_DEPT = '业务一部'
 
 /** 兼容历史「姓名（部门）」合写字段 */
 function splitLegacyUpdater(raw?: string) {
@@ -568,7 +620,7 @@ function resolveMaterialMeta(row: IntelliSopMaterial) {
   }
   if (!row.updatedDept) {
     row.updatedDept =
-      legacy.dept || deptLabelById(INTELLI_SOP_MOCK_VIEWER.deptId) || DEFAULT_MATERIAL_UPDATE_DEPT
+      legacy.dept || DEFAULT_MATERIAL_UPDATE_DEPT
   }
 }
 
@@ -585,8 +637,8 @@ export function saveMaterialMock(row: IntelliSopMaterial) {
   }
   const stamp = {
     updatedAt: '2026-12-03 15:00',
-    updatedBy: splitLegacyUpdater(INTELLI_SOP_MOCK_VIEWER.name).name || DEFAULT_MATERIAL_UPDATER,
-    updatedDept: deptLabelById(INTELLI_SOP_MOCK_VIEWER.deptId) || DEFAULT_MATERIAL_UPDATE_DEPT
+    updatedBy: DEFAULT_MATERIAL_UPDATER,
+    updatedDept: DEFAULT_MATERIAL_UPDATE_DEPT
   }
   if (hit) {
     Object.assign(hit, row, stamp)

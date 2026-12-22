@@ -3,6 +3,8 @@ export const INTELLIGENT_SOP_BASE = '/intelligent-sop'
 
 export const INTELLIGENT_SOP_OVERVIEW = `${INTELLIGENT_SOP_BASE}/overview`
 export const INTELLIGENT_SOP_MATERIALS = `${INTELLIGENT_SOP_BASE}/materials`
+/** 素材库 × AI 中台（Harness）对接 */
+export const INTELLIGENT_SOP_HARNESS = `${INTELLIGENT_SOP_BASE}/harness`
 export const INTELLIGENT_SOP_DEFINITION = `${INTELLIGENT_SOP_BASE}/sop`
 export const INTELLIGENT_SOP_ORCHESTRATION = `${INTELLIGENT_SOP_BASE}/orchestration`
 export const INTELLIGENT_SOP_PLANS = `${INTELLIGENT_SOP_BASE}/plans`

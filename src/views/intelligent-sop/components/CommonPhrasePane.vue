@@ -51,12 +51,8 @@
           </ElTag>
         </template>
       </ElTableColumn>
-      <ElTableColumn
-        prop="updatedBy"
-        label="更新人（所在部门）"
-        min-width="140"
-        show-overflow-tooltip
-      />
+      <ElTableColumn prop="updatedBy" label="更新人" width="88" show-overflow-tooltip />
+      <ElTableColumn prop="updatedDept" label="更新部门" min-width="120" show-overflow-tooltip />
       <ElTableColumn prop="updatedAt" label="更新时间" width="140" />
       <ElTableColumn label="操作" width="160" fixed="right" class-name="op-col-nowrap">
         <template #default="{ row }">
@@ -188,6 +184,7 @@
     status: 'enabled',
     deptIds: [],
     updatedBy: '',
+    updatedDept: '',
     updatedAt: ''
   })
 
@@ -264,6 +261,7 @@
       status: 'enabled',
       deptIds: [],
       updatedBy: '',
+      updatedDept: '',
       updatedAt: ''
     })
   }

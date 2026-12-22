@@ -45,7 +45,10 @@
             <ElButton type="primary" @click="query">查询</ElButton>
             <ElButton @click="resetFilters">重置</ElButton>
           </div>
-          <ElButton type="primary" @click="openCreate">新增</ElButton>
+          <div class="right-ops">
+            <ElButton @click="goHarness">AI 中台生成</ElButton>
+            <ElButton type="primary" @click="openCreate">新增</ElButton>
+          </div>
         </div>
         <ElTable
           v-if="tab !== 'phrase'"
@@ -57,7 +60,20 @@
         >
           <ElTableColumn type="selection" width="44" />
           <ElTableColumn prop="groupName" label="分组" width="100" show-overflow-tooltip />
-          <ElTableColumn prop="title" label="素材标题" min-width="140" show-overflow-tooltip />
+          <ElTableColumn prop="title" label="素材标题" min-width="140" show-overflow-tooltip>
+            <template #default="{ row }">
+              <span class="title-cell">
+                <ElTag
+                  v-if="row.sourceType === 'ai-harness'"
+                  size="small"
+                  type="warning"
+                  effect="plain"
+                  >AI 来源</ElTag
+                >
+                <span>{{ row.title }}</span>
+              </span>
+            </template>
+          </ElTableColumn>
           <ElTableColumn prop="deptNames" label="适用部门" min-width="160" show-overflow-tooltip />
           <ElTableColumn label="是否审核" width="96" align="center">
             <template #default="{ row }">
@@ -234,8 +250,8 @@
               <ElTooltip placement="top" :show-after="200">
                 <template #content>
                   <span class="tooltip-pre"
-                    >仅支持上传 1
-                    张，作为发送/展示用图；也可由下方「一键生成并填入」在此覆盖替换。</span
+                    >仅支持上传 1 张，作为发送/展示用图；也可由下方「一键生成并填入」在此覆盖替换。
+                    {{ INTELLI_MATERIAL_IMAGE_ASSET_HINT }}</span
                   >
                 </template>
                 <ElIcon class="label-tip-icon" :size="14"><QuestionFilled /></ElIcon>
@@ -254,7 +270,6 @@
                 <ElButton>{{ editing.content ? '更换图片素材' : '上传图片素材' }}</ElButton>
               </ElUpload>
             </div>
-            <p class="upload-format-hint">{{ INTELLI_MATERIAL_IMAGE_ASSET_HINT }}</p>
           </div>
           <div v-if="editing.content" class="image-ref-grid">
             <div class="image-preview-wrap">
@@ -279,7 +294,8 @@
                 <template #content>
                   <span class="tooltip-pre"
                     >支持上传，同时支持上传后作为参考图，根据提示词修改参考图片后生成新图片自动上传。最多
-                    5 张。</span
+                    5 张。
+                    {{ INTELLI_MATERIAL_IMAGE_REF_HINT }}</span
                   >
                 </template>
                 <ElIcon class="label-tip-icon" :size="14"><QuestionFilled /></ElIcon>
@@ -299,7 +315,6 @@
                 <ElButton :disabled="refImageList.length >= MAX_REF_IMAGES">上传参考图</ElButton>
               </ElUpload>
             </div>
-            <p class="upload-format-hint">{{ INTELLI_MATERIAL_IMAGE_REF_HINT }}</p>
           </div>
           <div v-if="refImageList.length" class="image-ref-grid">
             <div
@@ -397,8 +412,18 @@
             <ElRadio value="female">女生</ElRadio>
           </ElRadioGroup>
         </ElFormItem>
-        <ElFormItem :label="assetFileLabel" required>
-          <p class="upload-format-hint">{{ assetUploadHint }}</p>
+        <ElFormItem required>
+          <template #label>
+            <span class="label-with-tip">
+              {{ assetFileLabel }}
+              <ElTooltip placement="top" :show-after="200">
+                <template #content>
+                  <span class="tooltip-pre">{{ assetUploadHint }}</span>
+                </template>
+                <ElIcon class="label-tip-icon" :size="14"><QuestionFilled /></ElIcon>
+              </ElTooltip>
+            </span>
+          </template>
           <div class="asset-upload-row">
             <ElUpload
               class="asset-upload-trigger"
@@ -471,6 +496,7 @@
   defineOptions({ name: 'IntelligentSopMaterialLibraryPane' })
 
   import { computed, onMounted, reactive, ref } from 'vue'
+  import { useRouter } from 'vue-router'
   import { ElMessage, ElMessageBox, type InputInstance } from 'element-plus'
   import { QuestionFilled } from '@element-plus/icons-vue'
   import {
@@ -485,6 +511,7 @@
     saveIntelliSopMaterial
   } from '@/api/intelligent-sop'
   import { MATERIAL_INSTRUCTION_PLACEHOLDER } from '@/constants/intelligent-sop-material-instruction'
+  import { INTELLIGENT_SOP_HARNESS } from '@/constants/intelligent-sop-paths'
   import {
     INTELLI_MATERIAL_FILE_UPLOAD_HINT,
     INTELLI_MATERIAL_IMAGE_ASSET_HINT,
@@ -519,6 +546,7 @@
   import { useClientPagination } from './composables/use-client-pagination'
 
   const loading = ref(false)
+  const router = useRouter()
   const aiLoading = ref(false)
   const polishLoading = ref(false)
   const list = ref<IntelliSopMaterial[]>([])
@@ -665,6 +693,11 @@
   function openPreview(row: IntelliSopMaterial) {
     previewRow.value = row
     previewVisible.value = true
+  }
+
+  /** 进入「AI 中台对接」模块，用对话式工作台生成内容 */
+  function goHarness() {
+    router.push(INTELLIGENT_SOP_HARNESS)
   }
 
   function assetFileName(content: string) {
@@ -1085,6 +1118,19 @@
       gap: 8px;
       align-items: center;
     }
+
+    .right-ops {
+      display: flex;
+      flex: 0 0 auto;
+      gap: 8px;
+      align-items: center;
+    }
+  }
+
+  .title-cell {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
   }
 
   .thumb {

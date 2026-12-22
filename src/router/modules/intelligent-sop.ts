@@ -33,6 +33,12 @@ export const intelligentSopRoutes: AppRouteRecord = {
       meta: { title: 'menus.intelligentSop.materials', keepAlive: true }
     },
     {
+      path: 'harness',
+      name: 'IntelligentSopHarness',
+      component: () => import('@/views/intelligent-sop/HarnessPane.vue'),
+      meta: { title: 'menus.intelligentSop.harness', keepAlive: true }
+    },
+    {
       path: 'sop',
       name: 'IntelligentSopDefinition',
       component: () => import('@/views/intelligent-sop/ReachContentConfigPane.vue'),
@@ -59,7 +65,7 @@ export const intelligentSopRoutes: AppRouteRecord = {
     {
       path: 'plans',
       name: 'IntelligentSopPlans',
-      redirect: { path: '/intelligent-sop/report', query: { tab: 'terms' } },
+      redirect: { path: '/intelligent-sop/report', query: { tab: 'overview' } },
       meta: { title: 'menus.intelligentSop.report', isHide: true }
     },
     {

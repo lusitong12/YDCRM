@@ -78,8 +78,17 @@ import {
   sopReviewerSourceLabel
 } from '@/constants/intelligent-sop-review-org'
 
+/**
+ * 更新人 / 更新部门 Mock 口径：
+ * - 人工操作（新建、编辑、审核、取消等）统一记一个人名及其部门；
+ * - 系统自动生成 / 自动流转的数据，更新人与更新部门均记「系统」。
+ */
+export const SOP_MOCK_UPDATER = '李敏'
+export const SOP_MOCK_UPDATER_DEPT = '业务一部'
+export const SOP_SYSTEM_UPDATER = '系统'
+
 /** 递增以在 HMR 后强制重建种子（否则 templates.length 短路导致样例改不动） */
-const SEED_VERSION = 10
+const SEED_VERSION = 12
 let appliedSeedVersion = 0
 
 const templates: IntelliSopTemplate[] = []
@@ -122,7 +131,9 @@ function deliveryStatsForRunIds(runIds: string[], dept?: string) {
     return {
       targetTotal: rows.length,
       successCount: rows.filter((d) => d.status === 'success').length,
-      failCount: rows.filter((d) => d.status === 'failed').length
+      failCount: rows.filter((d) => d.status === 'failed').length,
+      /** 已失效：生成后、发送前 10 分钟冻结前不再满足圈选条件的客户（不发送，不计入成功/失败） */
+      expiredCount: rows.filter((d) => d.status === 'expired').length
     }
   }
   const runs = taskRuns.filter((r) => runIds.includes(r.id))
@@ -130,7 +141,8 @@ function deliveryStatsForRunIds(runIds: string[], dept?: string) {
   return {
     targetTotal: scoped.reduce((n, r) => n + (r.targetTotal || 0), 0),
     successCount: scoped.reduce((n, r) => n + (r.successCount || 0), 0),
-    failCount: scoped.reduce((n, r) => n + (r.failCount || 0), 0)
+    failCount: scoped.reduce((n, r) => n + (r.failCount || 0), 0),
+    expiredCount: scoped.reduce((n, r) => n + (r.expiredCount || 0), 0)
   }
 }
 
@@ -182,6 +194,7 @@ function buildPlanDeptSlice(
     targetTotal: touch.targetTotal,
     successCount: touch.successCount,
     failCount: touch.failCount,
+    expiredCount: touch.expiredCount,
     ...taskStats,
     totalTasks: plan.totalTasks,
     pendingTaskCount: Math.max(0, plan.totalTasks - taskStats.executedTaskCount)
@@ -249,6 +262,7 @@ function expandPlanInstancesByDept(source: IntelliSopPlanInstance[]) {
     hit.targetTotal = (hit.targetTotal || 0) + (plan.targetTotal || 0)
     hit.successCount = (hit.successCount || 0) + (plan.successCount || 0)
     hit.failCount = (hit.failCount || 0) + (plan.failCount || 0)
+    hit.expiredCount = (hit.expiredCount || 0) + (plan.expiredCount || 0)
   }
   return [...byTermSop.values()]
 }
@@ -681,7 +695,8 @@ export function initTemplatePlanSeed() {
     audienceRule: '按条件选择（用户分层·按条件）',
     targetTotal: 1134,
     successCount: 22,
-    failCount: 1112,
+    failCount: 1109,
+    expiredCount: 3,
     lostCount: 20,
     startAt: '2026-12-05 00:00',
     createdAt: '2026-12-04 18:20',
@@ -740,7 +755,8 @@ export function initTemplatePlanSeed() {
     audienceRule: '按条件选择',
     targetTotal: 2385,
     successCount: 2102,
-    failCount: 283,
+    failCount: 282,
+    expiredCount: 1,
     lostCount: 15,
     startAt: '2026-12-05 00:00',
     createdAt: '2026-12-04 11:00',
@@ -1117,7 +1133,7 @@ export function initTemplatePlanSeed() {
       templateName: '量化训练营·理念1私聊SOP',
       termName: '2026年第32期·新购训练营（社群期）',
       updatedAt: '2026-12-13 16:20',
-      updater: '张敏'
+      updater: SOP_MOCK_UPDATER
     },
     {
       id: 'run-rs-pending-agg',
@@ -1205,7 +1221,7 @@ export function initTemplatePlanSeed() {
       templateName: '量化训练营·理念1私聊SOP',
       termName: '2026年第32期·新购训练营（社群期）',
       updatedAt: '2026-12-12 09:12',
-      updater: '张敏'
+      updater: SOP_MOCK_UPDATER
     },
     {
       id: 'run-mk-reviewed-wait',
@@ -1240,7 +1256,7 @@ export function initTemplatePlanSeed() {
       templateName: '升级售卖·每日行情私聊',
       termName: '2026年第32期·新购训练营（社群期）',
       updatedAt: '2026-12-14 09:05',
-      updater: '李华'
+      updater: SOP_MOCK_UPDATER
     },
     {
       id: 'run-mk-reviewed-sent',
@@ -1269,7 +1285,7 @@ export function initTemplatePlanSeed() {
       templateName: '升级售卖·每日行情私聊',
       termName: '2026年第32期·新购训练营（社群期）',
       updatedAt: '2026-12-13 15:08',
-      updater: '李华'
+      updater: SOP_MOCK_UPDATER
     },
     {
       id: 'run-rs-pending-single',
@@ -1327,7 +1343,7 @@ export function initTemplatePlanSeed() {
       templateName: '量化训练营·理念1私聊SOP',
       termName: '2026年第32期·新购训练营（社群期）',
       updatedAt: '2026-12-10 08:45',
-      updater: '张敏'
+      updater: SOP_MOCK_UPDATER
     }
   ]
   taskRuns.push(...sampleRuns)
@@ -1570,9 +1586,156 @@ export function initTemplatePlanSeed() {
       status: 'failed',
       failReason: '托管账号未登录句子（登录态失效）',
       sentAt: '2026-12-12 09:10'
+    },
+    /**
+     * 已失效样例：生成后、发送前 10 分钟冻结前，客户不再满足圈选条件。
+     * 不移除、不发送，仅标记「已失效」并记录失效时间与失效原因。
+     */
+    {
+      id: 'del-exp-1',
+      planId: 'plan-demo-1',
+      taskRunId: 'run-1',
+      customerId: 'C10086006',
+      customerName: '何女士',
+      remarkName: '158-已进新班',
+      salesperson: '张敏',
+      deptName: '业务一部·销售一部一组',
+      managedAccount: '升级经理-01',
+      status: 'expired',
+      failReason: '—',
+      expiredReason: '归属期次已变更为「2026年第33期·社群期」，不再满足本模板完期设定',
+      expiredAt: '2026-06-10 14:04',
+      sentAt: '—'
+    },
+    {
+      id: 'del-exp-2',
+      planId: 'plan-demo-1',
+      taskRunId: 'run-1',
+      customerId: 'C10086007',
+      customerName: '许先生',
+      remarkName: '正式-已完课',
+      salesperson: '李华',
+      deptName: '业务一部·销售一部二组',
+      managedAccount: '升级经理-02',
+      status: 'expired',
+      failReason: '—',
+      expiredReason: '所属期次状态变为「已完期」，不满足本模板的期次状态口径',
+      expiredAt: '2026-06-10 14:04',
+      sentAt: '—'
+    },
+    {
+      id: 'del-exp-3',
+      planId: 'plan-demo-1',
+      taskRunId: 'run-rs-sent-ok',
+      customerId: 'C10086404',
+      customerName: '未到课客户丁',
+      remarkName: '',
+      salesperson: '张敏',
+      deptName: '业务一部·销售一部一组',
+      managedAccount: '升级经理-01',
+      status: 'expired',
+      failReason: '—',
+      expiredReason: '发送前重跑客户条件，已不满足「看课状态＝未到课」',
+      expiredAt: '2026-12-12 08:50',
+      sentAt: '—'
+    },
+    {
+      id: 'del-exp-4',
+      planId: 'plan-demo-2',
+      taskRunId: 'run-mk-reviewed-sent',
+      customerId: 'C10086303',
+      customerName: '已审已发客户丙',
+      remarkName: '',
+      salesperson: '李华',
+      deptName: '业务一部·销售一部二组',
+      managedAccount: '升级经理-02',
+      status: 'expired',
+      failReason: '—',
+      expiredReason: '客户已被拉黑，无法判定触达结果，标记已失效不发送',
+      expiredAt: '2026-12-13 14:50',
+      sentAt: '—'
+    },
+    {
+      id: 'del-exp-5',
+      planId: 'plan-demo-1',
+      taskRunId: 'run-1',
+      customerId: 'C10086008',
+      customerName: '周女士',
+      remarkName: '正式-超时段',
+      salesperson: '张敏',
+      deptName: '业务一部·销售一部一组',
+      managedAccount: '升级经理-01',
+      status: 'expired',
+      failReason: '—',
+      expiredReason: '超过可发送时间范围（09:00–21:00），消息已失效不发送',
+      expiredAt: '2026-12-12 22:05',
+      sentAt: '—'
     }
   ]
   deliveries.push(...recipients)
+  backfillDeliveriesForSeedRuns()
+}
+
+/**
+ * 圈定名单完整性兜底：任务只要「有目标客户数」，客户明细就必须能看到客户。
+ *
+ * 种子里的手工样例 run（run-2 / run-rs-pending-agg / run-rs-pending-single /
+ * run-rs-reviewed-overdue）只声明了 targetTotal 而未落 deliveries，客户明细页按
+ * deliveries 过滤会查不到人 —— 与「目标客户数」自相矛盾。这里按目标数补齐缺口，
+ * 并维持「目标客户数 = 明细条数」这一不变量：
+ *   - 先按 run 声明的成功 / 失败数补足对应状态客户；
+ *   - 已执行的历史任务其余补 failed，未执行的待发送任务其余补 pending。
+ * 部门取该计划已有明细的首个执行组（无则取模板适用执行组），使报表「适用部门」
+ * 不因兜底数据额外拆行。
+ */
+function backfillDeliveriesForSeedRuns() {
+  for (const run of taskRuns) {
+    const target = run.targetTotal || 0
+    if (target <= 0) continue
+    const mine = deliveries.filter((d) => d.taskRunId === run.id)
+    if (mine.length >= target) continue
+    const plan = plans.find((p) => p.id === run.planId)
+    const tpl = templates.find((t) => t.id === plan?.templateId)
+    const dept =
+      mine[0]?.deptName ||
+      deliveries.find((d) => d.planId === run.planId)?.deptName ||
+      templateExecGroups(tpl)[0] ||
+      SOP_EXEC_DEPT_OPTIONS[0]
+    const executed = Boolean(run.endedAt && run.endedAt !== '—')
+    let successLeft = Math.max(
+      0,
+      (run.successCount || 0) - mine.filter((d) => d.status === 'success').length
+    )
+    let failLeft = Math.max(
+      0,
+      (run.failCount || 0) - mine.filter((d) => d.status === 'failed').length
+    )
+    for (let n = mine.length; n < target; n++) {
+      let status: IntelliSopRecipientDelivery['status'] = executed ? 'failed' : 'pending'
+      if (successLeft > 0) {
+        status = 'success'
+        successLeft--
+      } else if (failLeft > 0) {
+        status = 'failed'
+        failLeft--
+      }
+      const seq = deliveries.length
+      deliveries.push({
+        id: `del-${run.id}-bf-${n + 1}`,
+        planId: run.planId,
+        taskRunId: run.id,
+        customerId: `C${String(20000000 + seq + 1)}`,
+        customerName: `客户${n + 1}`,
+        remarkName: '',
+        salesperson: plan?.staffName || `销售${(seq % 6) + 1}`,
+        deptName: dept,
+        managedAccount: '托管账号-01',
+        status,
+        failReason: status === 'failed' ? '托管账号掉线' : '—',
+        sentAt: status === 'pending' ? '—' : executed ? run.endedAt : '—'
+      })
+    }
+  }
 }
 
 export function fetchTemplatesMock() {
@@ -1583,6 +1746,8 @@ export function fetchTemplatesMock() {
       const scope = normalizeTemplateScope(t.scope ?? defaultTemplateScope())
       return {
         ...t,
+        // 列表「更新人」统一为演示人名；系统自动流转不走模板列表，故不出现「系统」
+        updater: t.updater || SOP_MOCK_UPDATER,
         scope,
         dayCount: t.days.length,
         taskCount: t.days.reduce((n, d) => n + d.tasks.length, 0),
@@ -1672,7 +1837,7 @@ export function setIntelliSopTemplateStatusMock(id: string, status: IntelliSopTe
   if (!hit) throw new Error('模板不存在')
   hit.status = status
   hit.updatedAt = '2026-12-05'
-  hit.updater = '当前用户'
+  hit.updater = SOP_MOCK_UPDATER
   return hit
 }
 
@@ -1687,7 +1852,7 @@ export function batchSetIntelliSopTemplateStatusMock(
     if (!hit) continue
     hit.status = status
     hit.updatedAt = '2026-12-05'
-    hit.updater = '当前用户'
+    hit.updater = SOP_MOCK_UPDATER
     updated.push(hit)
   }
   return updated
@@ -1791,7 +1956,8 @@ function cancelUnsentRunsForTemplate(templateId: string) {
     run.status = 'cancelled'
     run.cancelledAt = now
     run.updatedAt = now
-    run.updater = '当前用户'
+    run.updater = SOP_MOCK_UPDATER
+    run.updaterDept = SOP_MOCK_UPDATER_DEPT
     run.sendContents = undefined
     run.contentConfirmStatus =
       run.contentConfirmStatus === 'not_required' ? 'not_required' : 'skipped'
@@ -1815,7 +1981,7 @@ export function saveTemplateMock(payload: IntelliSopTemplate) {
     dayCount: payload.days.length,
     taskCount: payload.days.reduce((n, d) => n + d.tasks.length, 0),
     updatedAt: '2026-12-13 15:40',
-    updater: '当前用户'
+    updater: SOP_MOCK_UPDATER
   }
   if (payload.id) {
     const idx = templates.findIndex((t) => t.id === payload.id)
@@ -1834,7 +2000,7 @@ export function saveTemplateMock(payload: IntelliSopTemplate) {
     ...normalized,
     id: `tpl-${templates.length + 1}`,
     creator: '当前用户',
-    updater: '当前用户'
+    updater: SOP_MOCK_UPDATER
   }
   templates.unshift(created)
   return created
@@ -1851,7 +2017,8 @@ export function cancelSubTaskSendMock(ids: string[]) {
       run.status = 'cancelled'
       run.cancelledAt = now
       run.updatedAt = now
-      run.updater = '当前用户'
+      run.updater = SOP_MOCK_UPDATER
+      run.updaterDept = SOP_MOCK_UPDATER_DEPT
       count++
     }
   }
@@ -1933,9 +2100,13 @@ export function fetchPlanDetailMock(id: string) {
         : run.taskAudienceScope || plan.audienceRule || '—'
       return {
         ...run,
+        // 更新人统一为演示人名；系统自动生成的数据保留「系统」，其更新部门同样为「系统」
+        updater: run.updater || SOP_MOCK_UPDATER,
+        updaterDept:
+          run.updaterDept || (run.updater === SOP_SYSTEM_UPDATER ? SOP_SYSTEM_UPDATER : SOP_MOCK_UPDATER_DEPT),
         taskAudienceScope: audienceScope,
         sendContents: sendContentsOf(run, template),
-        // 生成时归属期次：任务生成这一刻锁定，此后不再复核（仅留痕）
+        // 生成时归属期次：生成后进入动态复核期，发送前 10 分钟冻结（仅留痕）
         lockedTermName: deriveLockedTermName(run)
       }
     })
@@ -1946,13 +2117,14 @@ export function fetchPlanDetailMock(id: string) {
  * 生成时归属期次：任务在「内容生成提醒时间」生成，同时解析客户唯一归属期次并圈定名单。
  *
  * 口径（对应文档 2.5.2 表「生成时结果」）：
- *   名单已锁定        客户解析出唯一归属期次 → 按该期次挂靠并写入发送名单，此后冻结；
+ *   名单已圈定        客户解析出唯一归属期次 → 按该期次挂靠并写入发送名单，进入动态复核期；
  *   无归属·不生成     客户无任何进班记录 → 五关判定②不通过，不生成任务；
- *   后续变更不追溯    生成后客户进新期次 / 退期次 / 客户数据变更 → 名单与归属期次均不回算。
+ *   动态复核          生成后 → 发送前 10 分钟：重跑五关，任一关不再通过 → 该客户标记「已失效」不发送；
+ *   冻结              到「发送前 10 分钟」名单冻结，此后不再改判，按当前有效名单发送。
  *
  * 约束：
  *   - 仅「待发送」任务展示生成时归属期次，已执行/异常/已取消均为历史任务，展示「—」；
- *   - 发送前不再复核归属，因此本字段只做留痕，不参与任何拦截判定。
+ *   - 本字段只做留痕，不参与任何拦截判定（失效判定以实时复核结果为准）。
  */
 function deriveLockedTermName(run: IntelliSopPlanTaskRun): string | undefined {
   // 仅「待发送」任务展示生成时归属期次；已执行/异常/已取消的历史任务展示「—」
@@ -2061,10 +2233,12 @@ function buildTaskReportRow(
   let targetTotal = touch.targetTotal
   let successCount = touch.successCount
   let failCount = touch.failCount
+  let expiredCount = touch.expiredCount
   if (reviewPending) {
     endedAt = '—'
     successCount = 0
     failCount = 0
+    expiredCount = 0
     if (!allCancelled) rowStatus = 'pending'
     targetTotal = active.reduce((n, r) => n + (r.targetTotal || 0), 0)
   }
@@ -2096,6 +2270,7 @@ function buildTaskReportRow(
     targetTotal,
     successCount,
     failCount,
+    expiredCount,
     cancelledAt: scopedRuns.map((r) => r.cancelledAt).find((v) => v) || first.cancelledAt,
     reviewedAt,
     updatedAt:
@@ -2150,10 +2325,36 @@ export function fetchAllPlanTaskRunsMock() {
   return sortTaskReportRows(rows.filter((row): row is NonNullable<typeof row> => Boolean(row)))
 }
 
-export function fetchPlanTaskRecipientsMock(_planId: string, taskRunId: string, runIds?: string[]) {
+/** 客户明细的归属期次：与任务生成时挂靠的唯一归属期次一致，先取 run、再兜底 plan */
+function resolveDeliveryTermName(d: IntelliSopRecipientDelivery) {
+  const run = taskRuns.find((r) => r.id === d.taskRunId)
+  if (run?.termName) return run.termName
+  const plan = plans.find((p) => p.id === d.planId)
+  return plan?.termName || '—'
+}
+
+export function fetchPlanTaskRecipientsMock(
+  _planId: string,
+  taskRunId: string,
+  runIds?: string[],
+  dept?: string
+) {
   initTemplatePlanSeed()
   const ids = (runIds?.length ? runIds : [taskRunId]).filter(Boolean)
-  return deliveries.filter((d) => ids.includes(d.taskRunId))
+  const filter = (d: IntelliSopRecipientDelivery) => ids.includes(d.taskRunId)
+  if (!dept) {
+    return deliveries
+      .filter(filter)
+      .map((d) => ({ ...d, termName: d.termName || resolveDeliveryTermName(d) }))
+  }
+  const scoped = deliveries.filter((d) => filter(d) && d.deptName === dept)
+  /**
+   * 按执行组拆行时，本行只承载该组客户：
+   * - 该组确有明细 → 只返回本组，条数与行「目标客户数」一致；
+   * - 该组无明细（历史聚合数据未按部门落库）→ 退回全量，保证「有目标客户数必有客户」。
+   */
+  const rows = scoped.length ? scoped : deliveries.filter(filter)
+  return rows.map((d) => ({ ...d, termName: d.termName || resolveDeliveryTermName(d) }))
 }
 
 function resolveTermsForTemplate(tpl: IntelliSopTemplate) {
@@ -2279,7 +2480,8 @@ function spawnTaskRunsForServiceDate(
   termLabel: string,
   serviceDate: string
 ) {
-  if (plan.instancePhase === 'disabled') return
+  // 未开始（未到计划开始时间／新建实例）与已禁用：均不生成任务
+  if (plan.instancePhase === 'disabled' || plan.instancePhase === 'not_started') return
   const start = dayjs(plan.startAt.slice(0, 10))
   const dayIndex = dayjs(serviceDate.slice(0, 10)).diff(start, 'day') + 1
   if (dayIndex < 1) return
@@ -2328,7 +2530,8 @@ function spawnTaskRunsForServiceDate(
       templateName: tpl.name,
       termName: termLabel,
       updatedAt: formatDateTime(remindAt),
-      updater: '系统'
+      updater: SOP_SYSTEM_UPDATER,
+      updaterDept: SOP_SYSTEM_UPDATER
     })
     seedPendingDeliveriesForRun(plan, runId, audienceReach, templateExecGroups(tpl))
   }
@@ -2442,6 +2645,7 @@ function refreshPlanTaskStats(plan: IntelliSopPlanInstance) {
   if (plan.targetTotal > 0) {
     plan.customerSuccessRate = Math.round((plan.successCount / plan.targetTotal) * 100)
     plan.customerFailRate = Math.round((plan.failCount / plan.targetTotal) * 100)
+    plan.customerExpiredRate = Math.round(((plan.expiredCount ?? 0) / plan.targetTotal) * 100)
   }
   const runIds = runs.map((item) => item.id)
   const depts = deptNamesForRunIds(runIds)
@@ -2563,17 +2767,15 @@ export function saveSubTaskSendReviewMock(id: string, contents: SopSendContentPi
   const reviewedAt = '2026-12-13 19:10'
   const targets = matchAggRuns(id)
   if (!targets.length) throw new Error('任务不存在')
-  /** 由该执行组对应角色的审核人完成审核（无则按组织树向上找到的人） */
-  const group = id.startsWith('agg:') ? id.slice(4).split('|')[2] || '' : ''
-  const reviewer = group ? resolveSopReviewerByGroup(group) : null
   for (const run of targets) {
     if (run.status === 'cancelled') continue
     run.sendContents = persisted.map((item) => ({ ...item }))
     run.contentConfirmStatus = 'confirmed'
     run.reviewedAt = reviewedAt
     run.updatedAt = reviewedAt
-    run.updater = reviewer?.reviewerName || '当前用户'
-    ;(run as { updaterDept?: string }).updaterDept = reviewer?.reviewerDeptName || ''
+    // 人工审核统一记一个演示更新人；审核人本身由「审核人」列单独展示
+    run.updater = SOP_MOCK_UPDATER
+    run.updaterDept = SOP_MOCK_UPDATER_DEPT
   }
   return {
     reviewedAt,
@@ -2708,11 +2910,13 @@ export function fetchSubTaskSendListMock(): IntelliSopSubTaskSendRow[] {
     )
     let aggSuccess = groupStats.successCount
     let aggFail = groupStats.failCount
+    let aggExpired = groupStats.expiredCount
     let aggExecutedAt = latestEnded || '—'
     let aggStatus = allCancelled ? 'cancelled' : earliest.status
     if (reviewPending) {
       aggSuccess = 0
       aggFail = 0
+      aggExpired = 0
       aggExecutedAt = '—'
       aggStatus = 'pending'
     }
@@ -2745,15 +2949,17 @@ export function fetchSubTaskSendListMock(): IntelliSopSubTaskSendRow[] {
       cancelledAt: cancelledAt || undefined,
       updatedAt,
       updater,
+      // 系统自动生成的数据：更新人与更新部门均为「系统」；人工更新统一记演示人名与部门
       updaterDept:
-        runs.map((r) => (r as { updaterDept?: string }).updaterDept || '').find((v) => v) ||
-        '销售四部三组一小组',
+        runs.map((r) => r.updaterDept || '').find((v) => v) ||
+        (updater === SOP_SYSTEM_UPDATER ? SOP_SYSTEM_UPDATER : SOP_MOCK_UPDATER_DEPT),
       sendContents: sendContentsForTaskReport(runs, tpl),
       contentConfirmStatus,
       status: aggStatus,
       targetTotal: groupStats.targetTotal,
       successCount: aggSuccess,
       failCount: aggFail,
+      expiredCount: aggExpired,
       /** 一格一组：本行仅承载该执行组（适用部门） */
       execGroup: group,
       reviewAssignment,
@@ -2762,7 +2968,7 @@ export function fetchSubTaskSendListMock(): IntelliSopSubTaskSendRow[] {
       isOverdue: sopAnyRunOverdue(
         reviewPending ? runs.map((r) => ({ ...r, endedAt: '—' as const })) : runs
       ),
-      /** 生成时归属期次：仅作留痕，发送前不再复核 */
+      /** 生成时归属期次：仅作留痕；生成后名单进入动态复核期，发送前 10 分钟冻结 */
       lockedTermName: aggregateLockedTermName(runs)
     })
   }
@@ -2792,8 +2998,11 @@ function applyFirstRowReviewedWaitingDemo(rows: IntelliSopSubTaskSendRow[]) {
   first.executedAt = '—'
   first.successCount = 0
   first.failCount = 0
+  first.expiredCount = 0
   first.updatedAt = '2026-12-14 09:05'
-  first.updater = first.updater && first.updater !== '—' ? first.updater : '李华'
+  // 该行演示「人工审核完成」：更新人统一记演示人名，系统自动生成的行才记「系统」
+  first.updater = SOP_MOCK_UPDATER
+  first.updaterDept = SOP_MOCK_UPDATER_DEPT
   first.sendContents = demoSendContentsWithMedia({
     id: 'demo-first-reviewed-wait',
     name: '已审核待发送话术',
@@ -2821,6 +3030,9 @@ function applyFirstRowReviewedWaitingDemo(rows: IntelliSopSubTaskSendRow[]) {
     run.status = 'pending'
     run.successCount = 0
     run.failCount = 0
+    run.expiredCount = 0
+    run.updater = SOP_MOCK_UPDATER
+    run.updaterDept = SOP_MOCK_UPDATER_DEPT
     if (!run.sendContents?.length) {
       run.sendContents = first.sendContents.map((item) => ({ ...item }))
     }

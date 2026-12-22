@@ -12,6 +12,12 @@ export const SOP_FLOW_NODES = [
     route: '/intelligent-sop/materials'
   },
   {
+    key: 'harness',
+    label: 'AI 中台对接',
+    hint: '对话式生成·确认后回填',
+    route: '/intelligent-sop/harness'
+  },
+  {
     key: 'config',
     label: '触达内容配置',
     hint: '私聊SOP·发送设置',
@@ -20,7 +26,7 @@ export const SOP_FLOW_NODES = [
   {
     key: 'review',
     label: '待审核发送',
-    hint: '经理审核·签发',
+    hint: '组主管审核·上级代审',
     route: '/intelligent-sop/review-send'
   },
   {
@@ -48,6 +54,20 @@ export const SOP_PROTO_CARDS: SopProtoCard[] = [
     ]
   },
   {
+    key: 'harness',
+    step: '① -A',
+    title: 'AI 中台对接',
+    desc: '素材库对话式生产：文本/图片走中台 Harness；草稿按悠哉 ID 存中台；确认后回调只带 5 个字段建待确认单，人工复核保存才入库。',
+    route: '/intelligent-sop/harness',
+    layout: 'materials',
+    zones: [
+      { label: '对接流程 · 两段确认', row: 1, col: 1, colSpan: 2 },
+      { label: '回调载荷范围 · 只收 5 字段', row: 1, col: 3 },
+      { label: '对话式工作台 · 草稿保留', row: 2, col: 1, colSpan: 2 },
+      { label: '待确认回填单 · 复核才入库', row: 2, col: 3 }
+    ]
+  },
+  {
     key: 'config',
     step: '②',
     title: '触达内容配置',
@@ -65,12 +85,12 @@ export const SOP_PROTO_CARDS: SopProtoCard[] = [
     key: 'review',
     step: '③',
     title: '待审核发送',
-    desc: '按「SOP模板+子任务」聚合（可跨期次）；需审核才进列表；审核/查看发送内容（禁下载）；客户明细下钻。',
+    desc: '按「SOP模板+子任务+执行组」聚合；需审核才进列表；审核人=组主管、上级可代审；审核/查看发送内容（禁下载）；客户明细下钻。',
     route: '/intelligent-sop/review-send',
     layout: 'send',
     zones: [
-      { label: '筛选 · 审核/发送/逾期/部门', row: 1, col: 1, colSpan: 3 },
-      { label: '聚合列表 · 更新人/更新部门', row: 2, col: 1, colSpan: 2 },
+      { label: '筛选 · 审核/发送/逾期/执行组', row: 1, col: 1, colSpan: 3 },
+      { label: '聚合列表 · 执行组/审核人/更新人', row: 2, col: 1, colSpan: 2 },
       { label: '发送内容弹窗 · 多图AI/只读', row: 2, col: 3, rowSpan: 2 }
     ]
   },
@@ -78,12 +98,12 @@ export const SOP_PROTO_CARDS: SopProtoCard[] = [
     key: 'report',
     step: '④',
     title: '执行报表',
-    desc: '执行总览 / 期次维度（期次+SOP 唯一行）/ 任务明细；查看发送内容禁下载；可导出。',
+    desc: '执行总览 / 期次维度（在期 SOP · 库存 SOP 两区域）/ 任务明细；查看发送内容禁下载；可导出。',
     route: '/intelligent-sop/report',
     layout: 'report',
     zones: [
-      { label: 'Tab · 总览 / 期次 / 任务明细', row: 1, col: 1, colSpan: 3 },
-      { label: '期次行 · 同期待次多SOP多行', row: 2, col: 1, colSpan: 2 },
+      { label: 'Tab · 总览 / 期次维度 / 任务明细', row: 1, col: 1, colSpan: 3 },
+      { label: '期次维度 · 在期 SOP / 库存 SOP', row: 2, col: 1, colSpan: 2 },
       { label: '任务明细 · 客户发送情况', row: 2, col: 3, rowSpan: 2 }
     ]
   }
@@ -145,15 +165,20 @@ export const SOP_OVERVIEW_RULE_CARDS = [
       '审核：待审核 / 已审核 / 无需审核 / 已取消',
       '发送：未发送 / 发送中 / 部分成功 / 全部成功（列表显示「已发送」）/ 已失败 / 已取消',
       '发送：待审核一律「未发送」；开始发送后按成功 / 失败笔数判定',
+      '已失效：生成后、发送前 10 分钟冻结前不再满足圈选条件的客户，标记「已失效」不发送；目标数 = 成功 + 失败 + 待发送 + 已失效',
       '逾期：有实际执行且晚于计划发送 → 已逾期；无执行且当前已过计划发送 → 已逾期；已取消不计'
     ]
   },
   {
-    title: '适用范围与报表',
+    title: '适用范围 · 归属 · 报表',
     items: [
-      '模板：课程/期型/期次 + 组织树适用部门（可选员工性别）',
-      '期次维度统计键：期次 + SOP（同期待次多 SOP 多行）',
-      '适用部门按客户负责销售所属；报表可筛部门'
+      '模板范围：课程 / 期型 / 期次 + 组织树适用部门（可选员工性别）',
+      '客户唯一归属：取全部进班记录中「进班时间最晚」的一期，不做到期优先兜底',
+      '客户归属销售：取客户「当前归属」的销售，与客户在哪个期归属哪名销售无关',
+      '名单动态复核：生成后名单进入动态复核期，每轮扫描重跑五关；到「发送前 10 分钟」冻结，冻结后不再改判',
+      '动态期内客户不再满足条件（进新期次、期次状态变化、客户条件不满足、被拉黑 / 删好友等）→ 不移除，标记「已失效」不发送，并记录失效原因',
+      '报表：执行总览 / 期次维度（在期 SOP · 库存 SOP 两区域）/ 任务明细',
+      '适用部门按客户当前归属销售所属部门判定；报表可筛机构 / 执行组'
     ]
   }
 ] as const

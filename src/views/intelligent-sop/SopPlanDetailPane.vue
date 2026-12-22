@@ -4,46 +4,38 @@
       <template #content>执行情况</template>
     </ElPageHeader>
 
-    <ElRow v-if="plan" :gutter="12" class="summary-row">
-      <ElCol :span="4">
-        <ElCard shadow="never">
-          <div class="k">执行状态</div>
-          <ElTag :type="phaseTagType(plan.instancePhase)">
-            {{ phaseLabel(plan.instancePhase) }}
-          </ElTag>
-        </ElCard>
-      </ElCol>
-      <ElCol :span="4">
-        <ElCard shadow="never">
-          <div class="k">已完成/总任务</div>
-          <div class="v">{{ completedTasks }}/{{ plan.totalTasks }}</div>
-        </ElCard>
-      </ElCol>
-      <ElCol :span="4">
-        <ElCard shadow="never">
-          <div class="k">目标总数</div>
-          <div class="v">{{ plan.targetTotal }}</div>
-        </ElCard>
-      </ElCol>
-      <ElCol :span="4">
-        <ElCard shadow="never">
-          <div class="k">触达成功</div>
-          <div class="v success">{{ plan.successCount }}</div>
-        </ElCard>
-      </ElCol>
-      <ElCol :span="4">
-        <ElCard shadow="never">
-          <div class="k">触达失败</div>
-          <div class="v danger">{{ plan.failCount }}</div>
-        </ElCard>
-      </ElCol>
-      <ElCol :span="4">
-        <ElCard shadow="never">
-          <div class="k">取消任务数</div>
-          <div class="v">{{ plan.cancelledTaskCount ?? 0 }}</div>
-        </ElCard>
-      </ElCol>
-    </ElRow>
+    <div v-if="plan" class="summary-row">
+      <div class="stat-card">
+        <div class="k">执行状态</div>
+        <ElTag :type="phaseTagType(plan.instancePhase)">
+          {{ phaseLabel(plan.instancePhase) }}
+        </ElTag>
+      </div>
+      <div class="stat-card">
+        <div class="k">已完成/总任务</div>
+        <div class="v">{{ completedTasks }}/{{ plan.totalTasks }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="k">目标总数</div>
+        <div class="v">{{ plan.targetTotal }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="k">触达成功</div>
+        <div class="v success">{{ plan.successCount }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="k">触达失败</div>
+        <div class="v danger">{{ plan.failCount }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="k">已失效</div>
+        <div class="v expired">{{ plan.expiredCount ?? 0 }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="k">取消任务数</div>
+        <div class="v">{{ plan.cancelledTaskCount ?? 0 }}</div>
+      </div>
+    </div>
 
     <ElCard shadow="never" class="table-card">
       <template #header>子任务发送统计</template>
@@ -93,6 +85,11 @@
         <ElTableColumn prop="targetTotal" label="目标客户数" width="100" align="center" />
         <ElTableColumn prop="successCount" label="成功客户数" width="100" align="center" />
         <ElTableColumn prop="failCount" label="失败客户数" width="100" align="center" />
+        <ElTableColumn label="已失效客户数" width="110" align="center">
+          <template #default="{ row }">
+            <span :class="{ muted: !row.expiredCount }">{{ row.expiredCount ?? 0 }}</span>
+          </template>
+        </ElTableColumn>
         <ElTableColumn label="客户条件筛选" min-width="140">
           <template #default="{ row }">
             <SopTextEllipsis :text="row.taskAudienceScope" :max-chars="10" />
@@ -231,7 +228,7 @@
   }
 
   function goBack() {
-    router.push({ path: '/intelligent-sop/report', query: { tab: 'terms' } })
+    router.push({ path: '/intelligent-sop/report', query: { tab: 'overview' } })
   }
 
   function goRecipients(taskRunId: string) {
@@ -261,11 +258,25 @@
   }
 
   .summary-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 12px;
     margin: 12px 0;
+  }
+
+  .stat-card {
+    background: var(--el-bg-color-overlay);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 10px;
+    padding: 12px 14px;
+    min-width: 0;
 
     .k {
       font-size: 12px;
       color: var(--el-text-color-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .v {
@@ -280,11 +291,19 @@
       &.danger {
         color: var(--el-color-danger);
       }
+
+      &.expired {
+        color: var(--el-color-info);
+      }
     }
   }
 
   .danger {
     color: var(--el-color-danger);
+  }
+
+  .muted {
+    color: var(--el-text-color-placeholder);
   }
 
   .mb8 {

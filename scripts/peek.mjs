@@ -1,0 +1,15 @@
+import { chromium } from 'playwright'
+const BASE = 'http://localhost:3007'
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const page = await browser.newPage({ viewport: { width: 1700, height: 1100 } })
+await page.goto(`${BASE}/auth/login`, { waitUntil: 'networkidle', timeout: 60000 })
+await page.waitForTimeout(1000)
+await page.locator('input').first().fill('admin')
+await page.locator('input[type="password"]').first().fill('123456')
+await page.getByRole('button', { name: /登录/ }).first().click()
+await page.waitForTimeout(2500)
+await page.goto(`${BASE}/intelligent-sop/sop`, { waitUntil: 'networkidle', timeout: 60000 })
+await page.waitForTimeout(2500)
+const t = await page.locator('body').innerText()
+console.log(t.slice(0, 1200))
+await browser.close()

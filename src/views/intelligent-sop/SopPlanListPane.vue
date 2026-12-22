@@ -90,19 +90,17 @@
           @selection-change="onSelectionChange"
         >
           <ElTableColumn v-if="manageEnabled" type="selection" width="44" />
-          <ElTableColumn label="期次名称" min-width="200">
+          <!-- 在期 SOP / 触达内容配置：期次名称列在列表首位 -->
+          <ElTableColumn v-if="!isStockRegion" label="期次名称" width="160">
             <template #default="{ row }">
-              <!-- 库存 SOP：期次为「指定期次」集合，逗号分隔，气泡看全部 -->
               <ElTooltip
-                v-if="activeRegion === 'stock'"
                 :content="formatPlanTermTooltip(row)"
                 placement="top"
                 :show-after="200"
                 popper-class="sop-term-popper"
               >
-                <span class="term-cell is-stock">{{ formatPlanTermCell(row) }}</span>
+                <span class="term-cell">{{ formatPlanTermCell(row) }}</span>
               </ElTooltip>
-              <span v-else class="term-cell">{{ row.termName || '—' }}</span>
             </template>
           </ElTableColumn>
           <ElTableColumn prop="templateName" label="SOP模板" min-width="160" />
@@ -189,12 +187,33 @@
           >
             <template #default="{ row }">{{ formatPct(row.customerFailRate) }}</template>
           </ElTableColumn>
+          <ElTableColumn
+            prop="customerExpiredRate"
+            label="发送失效客户率"
+            align="center"
+            sortable="custom"
+          >
+            <template #default="{ row }">{{ formatPct(row.customerExpiredRate) }}</template>
+          </ElTableColumn>
           <ElTableColumn v-if="manageEnabled" label="启用" fixed="right">
             <template #default="{ row }">
               <ElSwitch
                 :model-value="row.instancePhase !== 'disabled'"
                 @change="(val: string | number | boolean) => onToggleEnabled(row, Boolean(val))"
               />
+            </template>
+          </ElTableColumn>
+          <!-- 库存 SOP：期次名称列置于列表最后；宽度收敛，显示不下悬浮看全文 -->
+          <ElTableColumn v-if="isStockRegion" label="期次名称" width="160">
+            <template #default="{ row }">
+              <ElTooltip
+                :content="formatPlanTermTooltip(row)"
+                placement="top"
+                :show-after="200"
+                popper-class="sop-term-popper"
+              >
+                <span class="term-cell is-stock">{{ formatPlanTermCell(row) }}</span>
+              </ElTooltip>
             </template>
           </ElTableColumn>
           <ElTableColumn label="操作" fixed="right" width="100">
@@ -303,6 +322,7 @@
   )
 
   const activeRegion = computed<SopReportRegion>(() => props.region || 'in_progress')
+  const isStockRegion = computed(() => activeRegion.value === 'stock')
   const regionTitleText = computed(() => SOP_REPORT_REGION_LABEL[activeRegion.value])
   const regionHintText = computed(() => SOP_REPORT_REGION_HINT[activeRegion.value])
 
@@ -380,11 +400,13 @@
       return
     }
     const rows = displayList.value.map((row) => ({
-      // 库存 SOP 导出全部期次（用顿号拼接，便于 Excel 阅读），在期 SOP 即单期
+      // 库存 SOP「全部期次」按展示口径导出；其余导出完整期次集合（顿号拼接），在期 SOP 即单期
       期次名称:
-        activeRegion.value === 'stock'
-          ? row.termNameList?.join('、') || row.termName || '—'
-          : row.termName || '—',
+        activeRegion.value === 'stock' && row.termScopeMode === 'all'
+          ? '全部期次'
+          : activeRegion.value === 'stock'
+            ? row.termNameList?.join('、') || row.termName || '—'
+            : row.termName || '—',
       SOP模板: row.templateName,
       触发条件: row.triggerConditionLabel || row.startAt || '—',
       执行状态: phaseLabel(row.instancePhase),
@@ -402,7 +424,8 @@
       逾期执行: row.overdueExecutedTaskCount ?? 0,
       逾期执行率: formatPct(row.overdueExecRate),
       发送成功客户率: formatPct(row.customerSuccessRate),
-      发送失败客户率: formatPct(row.customerFailRate)
+      发送失败客户率: formatPct(row.customerFailRate),
+      发送失效客户率: formatPct(row.customerExpiredRate)
     }))
     exportSopReportSheet(
       `执行报表-${regionTitleText.value}-${sopExportStamp()}.xlsx`,
@@ -580,7 +603,8 @@
 
   .term-cell {
     display: inline-block;
-    max-width: 100%;
+    /* 期次名列收敛为定宽：显示不下省略号，鼠标悬浮由气泡看全文 */
+    max-width: 140px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

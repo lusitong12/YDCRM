@@ -42,7 +42,7 @@ export const SOP_AUDIENCE_METRICS: SopAudienceMetricDef[] = [
     label: '客户分级',
     category: 'interaction',
     description:
-      '销售侧对客户意向/质量的分级标签（如 A/B/C 等）；支持多选，多个取值之间为「或」关系。'
+      '客户分级取「在最后一个班」的分级；支持多选，多个取值之间为「或」关系。'
   },
   {
     field: 'classroom_reply',
@@ -85,12 +85,6 @@ export const SOP_AUDIENCE_METRICS: SopAudienceMetricDef[] = [
     label: '作业情况',
     category: 'learning',
     description: '客户在指定课程阶段某一节课的作业提交与批改结果。'
-  },
-  {
-    field: 'customer_disabled',
-    label: '禁用客户',
-    category: 'basic',
-    description: '客户账号是否处于禁用状态（是 / 否）。'
   },
   {
     field: 'resource_type',
@@ -244,7 +238,6 @@ export const SOP_YES_NO_PROMPT_LABELS: Record<string, string> = {
   order_status: '是否有下单情况',
   opened_status: '是否已开通',
   software_install: '是否已安装软件',
-  customer_disabled: '是否禁用客户',
   exclude_disabled: '是否禁用客户',
   friend_relation: '是否为好友',
   live_room_status: '是否在直播间'

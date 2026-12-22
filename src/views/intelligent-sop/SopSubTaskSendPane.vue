@@ -63,18 +63,11 @@
           </ElSelect>
         </ElFormItem>
         <ElFormItem label="执行组">
-          <ElSelect
+          <ExecGroupTreePicker
             v-model="filters.deptNames"
-            multiple
-            collapse-tags
-            collapse-tags-tooltip
-            clearable
             placeholder="全部"
-            :teleported="true"
-            style="width: 200px"
-          >
-            <ElOption v-for="d in SOP_EXEC_DEPT_OPTIONS" :key="d" :label="d" :value="d" />
-          </ElSelect>
+            style="width: 240px"
+          />
         </ElFormItem>
         <ElFormItem>
           <ElButton type="primary" @click="load">查询</ElButton>
@@ -143,6 +136,11 @@
         <ElTableColumn prop="targetTotal" label="目标客户数" width="100" align="center" />
         <ElTableColumn prop="successCount" label="成功客户数" width="100" align="center" />
         <ElTableColumn prop="failCount" label="失败客户数" width="100" align="center" />
+        <ElTableColumn label="已失效客户数" width="110" align="center">
+          <template #default="{ row }">
+            <span :class="{ muted: !row.expiredCount }">{{ row.expiredCount ?? 0 }}</span>
+          </template>
+        </ElTableColumn>
         <ElTableColumn label="期次名称" min-width="160">
           <template #default="{ row }">
             <ElTooltip placement="top" :disabled="!termTipNames(row).length" :show-after="200">
@@ -203,7 +201,6 @@
       :readonly="contentReadonly"
       :contents="contentPieces"
       :allow-download="false"
-      :review-info="contentReviewInfo"
       @confirm="confirmReview"
     />
   </div>
@@ -222,7 +219,6 @@
     IntelliSopSubTaskSendRow,
     SopSendContentPiece
   } from '@/types/intelligent-sop'
-  import { SOP_EXEC_DEPT_OPTIONS } from '@/constants/intelligent-sop-exec-depts'
   import { matchesDeptFilter } from '@/utils/intelligent-sop-dept-filter'
   import {
     SOP_OVERDUE_STATUS_LABEL,
@@ -249,6 +245,7 @@
   import { useClientPagination } from './composables/use-client-pagination'
   import SendContentDialog from './components/SendContentDialog.vue'
   import SopTextEllipsis from './components/SopTextEllipsis.vue'
+  import ExecGroupTreePicker from './components/ExecGroupTreePicker.vue'
 
   defineOptions({ name: 'SopSubTaskSendPane' })
 
@@ -267,13 +264,6 @@
   const contentReadonly = ref(false)
   const contentPieces = ref<SopSendContentPiece[]>([])
   const reviewingId = ref('')
-  /** 当前弹窗任务：执行组 + 审核人分派说明 */
-  const contentReviewInfo = computed(() => {
-    const row = list.value.find((item) => item.id === reviewingId.value)
-    const a = row?.reviewAssignment
-    if (!row || !a) return ''
-    return `执行组「${a.groupName}」→ 审核人 ${a.reviewerName}（${a.roleLabel}）· ${a.sourceLabel}`
-  })
   const filters = reactive({
     taskDateRange: null as [string, string] | null,
     termName: '',
@@ -465,7 +455,9 @@
       path: `/intelligent-sop/plans/detail/${planId}/task/${taskRunId}`,
       query: {
         from: 'execution',
-        runIds: runIds.join(',')
+        runIds: runIds.join(','),
+        // 按执行组拆行时带上部门，明细条数与行「目标客户数」保持一致
+        ...(row.execGroup ? { dept: row.execGroup } : {})
       }
     })
   }
@@ -488,6 +480,7 @@
       目标客户数: row.targetTotal ?? '',
       成功客户数: row.successCount ?? '',
       失败客户数: row.failCount ?? '',
+      已失效客户数: row.expiredCount ?? 0,
       期次名称: formatTermNames(row),
       SOP模板: row.templateName || '',
       计划发送时间: row.scheduledAt || '',

@@ -91,6 +91,15 @@
         <template #default="{ row }">{{ formatRate(row.customerFailRate) }}</template>
       </ElTableColumn>
       <ElTableColumn
+        prop="customerExpiredRate"
+        label="发送失效客户率"
+        width="140"
+        align="center"
+        sortable="custom"
+      >
+        <template #default="{ row }">{{ formatRate(row.customerExpiredRate) }}</template>
+      </ElTableColumn>
+      <ElTableColumn
         prop="executedRateDelta"
         label="表现趋势"
         width="120"

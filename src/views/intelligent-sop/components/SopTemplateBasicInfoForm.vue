@@ -142,26 +142,30 @@
     <div class="stack-field term-state-hint-wrap">
       <p class="plan-start-hint">{{ termCompletedStateHint }}</p>
     </div>
-    <ElFormItem label="适用部门" required class="stack-field">
-      <ElTreeSelect
+    <ElFormItem required class="stack-field">
+      <template #label>
+        <span class="field-label-with-tip">
+          适用部门
+          <ElTooltip placement="top" :show-after="200">
+            <template #content>
+              <span class="tooltip-pre"
+                >客户范围：适用部门下对应性别的员工负责的客户，并且满足客户条件筛选的客户。所选部门及上级部门领导可在列表中看到本模板。</span
+              >
+            </template>
+            <ElIcon class="field-label-tip" :size="14"><QuestionFilled /></ElIcon>
+          </ElTooltip>
+        </span>
+      </template>
+      <DeptTreePicker
         v-model="scopeDeptIdsModel"
-        multiple
-        show-checkbox
-        check-strictly
-        node-key="id"
-        :data="intelliSopDeptTree"
-        :props="{ label: 'label', children: 'children' }"
-        :disabled="readonly"
-        clearable
-        collapse-tags
-        collapse-tags-tooltip
-        filterable
-        placeholder="请选择适用部门"
         class="field-control"
+        :data="intelliSopDeptTree"
+        value-field="id"
+        coverage-mode
+        show-self-node
+        :disabled="readonly"
+        placeholder="请选择适用部门（选上级含下级，新增下级自动纳入）"
       />
-      <p class="plan-start-hint">
-        所选部门的员工负责期次中的客户按本模板执行；所选部门及上级部门领导可在列表中看到本模板。
-      </p>
     </ElFormItem>
     <ElFormItem label="员工性别" class="stack-field">
       <ElSelect
@@ -181,7 +185,10 @@
           {{ planStartLabel }}
           <ElTooltip placement="top" :show-after="200" popper-class="plan-start-help-popper">
             <template #content>
-              <span class="tooltip-pre">{{ planStartModeHelpText }}</span>
+              <span class="tooltip-pre">
+                {{ planStartModeHelpText }}
+                <template v-if="termMatchRuleHint">{{ termMatchRuleHint }}</template>
+              </span>
             </template>
             <ElIcon class="plan-start-label__help" :size="14">
               <QuestionFilled />
@@ -254,12 +261,24 @@
           </template>
         </template>
       </div>
-      <p v-if="termMatchRuleHint" class="plan-start-hint">{{ termMatchRuleHint }}</p>
     </ElFormItem>
     <div class="stack-field task-gen-wrap">
       <SopTaskGenRemindForm v-model:config="form.taskGenRemind" />
     </div>
-    <ElFormItem label="提醒角色" required class="stack-field">
+    <ElFormItem required class="stack-field">
+      <template #label>
+        <span class="field-label-with-tip">
+          提醒角色
+          <ElTooltip placement="top" :show-after="200">
+            <template #content>
+              <span class="tooltip-pre"
+                >组主管始终是默认审核人；勾选业务经理或业务总监表示该级别也可代审并同时收到提醒，谁先审谁生效。</span
+              >
+            </template>
+            <ElIcon class="field-label-tip" :size="14"><QuestionFilled /></ElIcon>
+          </ElTooltip>
+        </span>
+      </template>
       <ElSelect
         v-model="form.taskGenRemind.remindRoles"
         multiple
@@ -274,9 +293,6 @@
       >
         <ElOption v-for="r in remindRoleOptions" :key="r.value" :label="r.label" :value="r.value" />
       </ElSelect>
-      <p class="plan-start-hint">
-        组主管始终是默认审核人；勾选业务经理或业务总监表示该级别也可代审并同时收到提醒，谁先审谁生效。
-      </p>
     </ElFormItem>
 
     <slot name="before-audience" />
@@ -293,7 +309,6 @@
       </ElTooltip>
     </div>
     <div class="audience-block">
-      <p class="audience-block__title">圈选客户条件</p>
       <SopAudienceFilterPanel
         v-model:config="form.audienceConfig"
         :readonly="readonly"
@@ -336,7 +351,6 @@
   } from '@/constants/intelligent-sop-plan-start'
   import {
     formatAudienceSummary,
-    isAudienceConditionConfigured,
     normalizeAudienceConfig,
     SOP_AUDIENCE_EXCLUDE_HELP
   } from '@/constants/sop-audience-filter'
@@ -349,6 +363,7 @@
   import SopTaskGenRemindForm from './SopTaskGenRemindForm.vue'
   import SopAudienceFilterPanel from './SopAudienceFilterPanel.vue'
   import SopTagTriggerGroupsEditor from './SopTagTriggerGroupsEditor.vue'
+  import DeptTreePicker from '@/views/mini-program-ops/components/DeptTreePicker.vue'
   import { formatTermMatchRuleHint } from '@/utils/intelligent-sop-term-match'
   import { useSopBasicInfoPlanStart } from './sop-template-basic-info-plan-start'
 
@@ -582,9 +597,6 @@
       if (!groups.length) return '请至少配置一组触发标签'
     }
     Object.assign(form.value.audienceConfig, normalizeAudienceConfig(form.value.audienceConfig))
-    if (!isAudienceConditionConfigured(form.value.audienceConfig)) {
-      return '按条件选择须至少配置一条有效客户条件'
-    }
     form.value.taskGenRemind = normalizeTaskGenRemindConfig(form.value.taskGenRemind)
     form.value.audienceSummary = formatAudienceSummary(form.value.audienceConfig)
     applyScopeNormalize()
@@ -624,5 +636,16 @@
   .intelli-sop-select-fit-label .el-select__selection-text {
     overflow: visible;
     text-overflow: clip;
+  }
+
+  .field-label-with-tip {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .field-label-tip {
+    color: var(--el-text-color-secondary);
+    cursor: help;
   }
 </style>

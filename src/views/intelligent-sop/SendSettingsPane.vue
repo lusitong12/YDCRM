@@ -59,6 +59,10 @@
             <ElTimePicker v-model="form.windowEnd" value-format="HH:mm" format="HH:mm" />
           </div>
         </ElFormItem>
+        <p class="field-hint">
+          超出可发送时间范围的客户消息将标记「已失效」不发送，失效原因记为「超过可发送时间」；发送前 10
+          分钟复核不再满足客户条件的，原因记为具体不满足条件。
+        </p>
       </ElForm>
     </ElCard>
 

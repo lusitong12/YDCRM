@@ -6,10 +6,6 @@
     @close="emit('update:modelValue', false)"
   >
     <ElScrollbar max-height="560px">
-      <div v-if="reviewInfo" class="review-info">
-        <span class="review-info-label">审核分派</span>
-        <span>{{ reviewInfo }}</span>
-      </div>
       <div v-for="item in local" :key="item.id" class="piece">
         <div class="piece-head">
           <span class="piece-title">内容{{ item.order }}</span>
@@ -52,8 +48,32 @@
           :allow-download="allowDownload"
         />
         <template v-else-if="item.kind === 'image' && !readonly">
-          <p class="ref-hint">可上传多张参考图；AI 据此改图并填入结果图，原参考图保留可手动删除</p>
-          <div class="ref-actions">
+          <span class="prompt-label">图片素材</span>
+          <div class="actions">
+            <ElUpload
+              action="#"
+              :auto-upload="false"
+              :show-file-list="false"
+              accept="image/*"
+              @change="(file) => onImageAssetUpload(item, file)"
+            >
+              <ElButton>{{ item.media ? '更换图片素材' : '上传图片素材' }}</ElButton>
+            </ElUpload>
+            <ElButton v-if="item.media" link type="danger" @click="removeImageAsset(item)">
+              删除
+            </ElButton>
+          </div>
+          <SendContentMediaPreview
+            v-if="item.media"
+            :piece="item"
+            compact
+            :show-caption="false"
+            :allow-download="false"
+          />
+          <div v-else class="empty-media">尚未上传图片素材，可由下方「一键生成并填入」生成并填入</div>
+
+          <span class="prompt-label">参考图</span>
+          <div class="actions">
             <ElUpload
               action="#"
               :auto-upload="false"
@@ -77,17 +97,6 @@
               />
               <ElButton link type="danger" @click="removeRefImage(item, idx)">删除</ElButton>
             </div>
-          </div>
-          <div class="result-block">
-            <span class="prompt-label">结果图</span>
-            <SendContentMediaPreview
-              v-if="item.media"
-              :piece="item"
-              compact
-              :show-caption="false"
-              :allow-download="false"
-            />
-            <div v-else class="empty-media">尚未生成，请上传参考图后根据提示词生成并填入</div>
           </div>
         </template>
         <template v-else-if="isMediaKind(item.kind) && !readonly">
@@ -192,10 +201,8 @@
       contents: SopSendContentPiece[]
       /** 只读查看时是否允许下载素材（待审核/报表默认否） */
       allowDownload?: boolean
-      /** 审核分派说明：执行组 → 审核人（按对应角色向上逐级查找） */
-      reviewInfo?: string
     }>(),
-    { allowDownload: true, reviewInfo: '' }
+    { allowDownload: true }
   )
 
   const emit = defineEmits<{
@@ -398,18 +405,31 @@
     return `已按「${prompt}」生成${kindLabel(item.kind)}「${item.name}」的发送说明。`
   }
 
+  function onImageAssetUpload(item: SopSendContentPiece, file: UploadFile) {
+    const raw = file.raw
+    if (!raw) return
+    if (item.media) dropSessionBlob(item.media)
+    const url = URL.createObjectURL(raw)
+    sessionBlobs.add(url)
+    item.media = url
+    item.name = raw.name
+    item.body = raw.name
+    ElMessage.success('已上传图片素材')
+  }
+
+  function removeImageAsset(item: SopSendContentPiece) {
+    if (item.media) dropSessionBlob(item.media)
+    item.media = ''
+    item.name = ''
+    item.body = ''
+  }
+
   function onRefImageUpload(item: SopSendContentPiece, file: UploadFile) {
     const raw = file.raw
     if (!raw) return
     const url = URL.createObjectURL(raw)
     sessionBlobs.add(url)
-    const refs = [...(item.refImages || []), url]
-    item.refImages = refs
-    if (!item.media) {
-      item.media = url
-      item.name = raw.name
-      item.body = raw.name
-    }
+    item.refImages = [...(item.refImages || []), url]
     ElMessage.success('已添加参考图')
   }
 

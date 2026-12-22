@@ -21,18 +21,11 @@
         />
       </ElFormItem>
       <ElFormItem label="执行组">
-        <ElSelect
+        <ExecGroupTreePicker
           v-model="deptFilter"
-          multiple
-          collapse-tags
-          collapse-tags-tooltip
-          clearable
           placeholder="全部"
-          :teleported="true"
-          style="width: 200px"
-        >
-          <ElOption v-for="d in SOP_EXEC_DEPT_OPTIONS" :key="d" :label="d" :value="d" />
-        </ElSelect>
+          style="width: 240px"
+        />
       </ElFormItem>
       <ElFormItem>
         <ElButton type="primary" :loading="loading" @click="load">查询</ElButton>
@@ -46,14 +39,27 @@
       </div>
       <div class="cards">
         <div v-for="card in cards" :key="card.key" class="metric">
-          <p class="metric-label">{{ card.label }}</p>
+          <p class="metric-label">
+            <span>{{ card.label }}</span>
+            <ElTooltip placement="top" :show-after="150" popper-class="sop-metric-tip-popper">
+              <template #content>
+                <span class="tooltip-pre">{{ card.hint }}</span>
+              </template>
+              <ElIcon class="metric-tip" :size="14">
+                <QuestionFilled />
+              </ElIcon>
+            </ElTooltip>
+          </p>
           <p class="metric-value">{{ card.value }}</p>
         </div>
       </div>
 
       <div class="section-head team-head">
         <h3 class="section-title">表现趋势</h3>
-        <p class="section-hint">{{ trendHint }}</p>
+        <ElTooltip placement="top" :show-after="150" popper-class="sop-metric-tip-popper">
+          <template #content><span class="tooltip-pre">{{ trendHint }}</span></template>
+          <ElIcon class="head-tip"><QuestionFilled /></ElIcon>
+        </ElTooltip>
       </div>
       <div class="chart-grid">
         <ElCard v-for="metric in barMetrics" :key="metric" shadow="never" class="chart-card">
@@ -63,7 +69,18 @@
 
       <div class="section-head team-head">
         <h3 class="section-title">团队任务情况对比</h3>
-        <p class="section-hint">按执行组汇总；表现趋势对比上一等长统计区间的执行率</p>
+        <ElTooltip placement="top" :show-after="150" popper-class="sop-metric-tip-popper">
+          <template #content><span class="tooltip-pre">{{ TEAM_COMPARE_HINT }}</span></template>
+          <ElIcon class="head-tip"><QuestionFilled /></ElIcon>
+        </ElTooltip>
+        <ElButton
+          class="head-export"
+          size="small"
+          :disabled="!teamRows.length"
+          @click="onExportTeamCompare"
+        >
+          导出
+        </ElButton>
       </div>
       <SopExecTeamCompareTable :rows="teamRows" />
     </template>
@@ -74,8 +91,8 @@
 <script setup lang="ts">
   import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
   import { ElMessage } from 'element-plus'
+  import { QuestionFilled } from '@element-plus/icons-vue'
   import { fetchIntelliSopExecOverview } from '@/api/intelligent-sop'
-  import { SOP_EXEC_DEPT_OPTIONS } from '@/constants/intelligent-sop-exec-depts'
   import type { SopExecOverviewData } from '@/types/intelligent-sop'
   import { echarts } from '@/utils/echarts'
   import { buildExecBarChartOption } from '@/utils/intelligent-sop-exec-trend-chart'
@@ -93,12 +110,15 @@
   } from '@/utils/intelligent-sop-exec-report'
   import { exportSopReportSheet, sopExportStamp } from '@/utils/intelligent-sop-export-sheet'
   import SopExecTeamCompareTable from './components/SopExecTeamCompareTable.vue'
+  import ExecGroupTreePicker from './components/ExecGroupTreePicker.vue'
 
   defineOptions({ name: 'SopExecOverviewPane' })
 
   type DatePreset = 'today' | 'yesterday' | 'last7' | 'month'
 
   const barMetrics: SopExecBarMetricKey[] = ['taskCount', 'executedRate', 'overdueExecutedRate']
+  /** 团队任务情况对比标题「?」气泡口径（原常驻说明文案） */
+  const TEAM_COMPARE_HINT = '按执行组汇总；表现趋势对比上一等长统计区间的执行率'
 
   const loading = ref(false)
   const data = ref<SopExecOverviewData | null>(null)
@@ -157,12 +177,9 @@
     return periodDeptBarTrend(scopedData.value, periods)
   })
 
-  function onExport() {
-    if (!teamRows.value.length) {
-      ElMessage.warning('暂无数据可导出')
-      return
-    }
-    const rows = teamRows.value.map((row) => ({
+  /** 团队任务情况对比表的导出字段（与列表 15 列一致） */
+  function buildTeamExportRows() {
+    return teamRows.value.map((row) => ({
       执行组: row.deptName,
       已生成: row.generated,
       无需审核数: row.notRequired,
@@ -177,9 +194,35 @@
       逾期执行率: formatRate(row.overdueExecutedRate),
       发送覆盖客户率: formatRate(row.customerCoverageRate),
       发送失败客户率: formatRate(row.customerFailRate),
+      发送失效客户率: formatRate(row.customerExpiredRate),
       表现趋势: formatTrendLabel(row)
     }))
-    exportSopReportSheet(`执行报表-执行总览-${sopExportStamp()}.xlsx`, rows, '执行总览')
+  }
+
+  function assertExportable() {
+    if (teamRows.value.length) return true
+    ElMessage.warning('暂无数据可导出')
+    return false
+  }
+
+  function onExport() {
+    if (!assertExportable()) return
+    exportSopReportSheet(
+      `执行报表-执行总览-${sopExportStamp()}.xlsx`,
+      buildTeamExportRows(),
+      '执行总览'
+    )
+    ElMessage.success('已导出 Excel')
+  }
+
+  /** 团队任务情况对比标题右侧的就近导出：只导出该对比表 */
+  function onExportTeamCompare() {
+    if (!assertExportable()) return
+    exportSopReportSheet(
+      `执行报表-团队任务情况对比-${sopExportStamp()}.xlsx`,
+      buildTeamExportRows(),
+      '团队任务情况对比'
+    )
     ElMessage.success('已导出 Excel')
   }
 
@@ -187,32 +230,96 @@
     if (!summary.value) return []
     const s = summary.value
     return [
-      { key: 'generated', label: '已生成任务数', value: String(s.generated) },
-      { key: 'notRequired', label: '无需审核数', value: String(s.notRequired) },
-      { key: 'reviewed', label: '已审核', value: String(s.reviewed) },
-      { key: 'reviewedRate', label: '审核率', value: formatRate(s.reviewedRate) },
-      { key: 'pendingReview', label: '待审核', value: String(s.pendingReview) },
-      { key: 'pendingExecute', label: '待执行', value: String(s.pendingExecute) },
+      {
+        key: 'generated',
+        label: '已生成任务数',
+        value: String(s.generated),
+        hint: '统计区间内任务生成总量（含无需审核、待审核、待执行、已执行、已取消）。'
+      },
+      {
+        key: 'notRequired',
+        label: '无需审核数',
+        value: String(s.notRequired),
+        hint: '模板内全部内容块均标记「无需审核」的任务数；此类任务到点可直发，不计入审核分母。'
+      },
+      {
+        key: 'reviewed',
+        label: '已审核',
+        value: String(s.reviewed),
+        hint: '已完成审核的任务数：已执行（确认发送，含准时 / 逾期）与已取消均视为审核闭环；无需审核的任务不计入。'
+      },
+      {
+        key: 'reviewedRate',
+        label: '审核率',
+        value: formatRate(s.reviewedRate),
+        hint: '计算：已审核 ÷（已生成任务数 − 无需审核数）× 100%，保留一位小数；分母为 0 时展示「—」。'
+      },
+      {
+        key: 'pendingReview',
+        label: '待审核',
+        value: String(s.pendingReview),
+        hint: '需要审核但尚未完成审核的任务数 = 已生成任务数 − 无需审核数 − 已审核。'
+      },
+      {
+        key: 'pendingExecute',
+        label: '待执行',
+        value: String(s.pendingExecute),
+        hint: '尚未执行的任务数 = 待发送（未到计划发送时间 / 已到点未执行）+ 逾期待执行。'
+      },
       {
         key: 'overduePendingExecute',
         label: '逾期待执行数',
-        value: String(s.overduePendingExecute)
+        value: String(s.overduePendingExecute),
+        hint: '已过计划发送时间但仍未执行的任务数，是「待执行」的子集。'
       },
-      { key: 'cancelled', label: '取消任务数', value: String(s.cancelled) },
-      { key: 'executed', label: '已执行', value: String(s.executed) },
-      { key: 'executedRate', label: '执行率', value: formatRate(s.executedRate) },
-      { key: 'overdueExecuted', label: '逾期执行', value: String(s.overdueExecuted) },
+      {
+        key: 'cancelled',
+        label: '取消任务数',
+        value: String(s.cancelled),
+        hint: '发送状态为「已取消」的任务数；取消后不再恢复发送，不计入逾期判定。'
+      },
+      {
+        key: 'executed',
+        label: '已执行',
+        value: String(s.executed),
+        hint: '实际已发送的任务数，含准时执行与逾期执行。'
+      },
+      {
+        key: 'executedRate',
+        label: '执行率',
+        value: formatRate(s.executedRate),
+        hint: '计算：已执行 ÷ 已生成任务数 × 100%，保留一位小数；分母为 0 时展示「—」。'
+      },
+      {
+        key: 'overdueExecuted',
+        label: '逾期执行',
+        value: String(s.overdueExecuted),
+        hint: '实际执行时间晚于计划发送时间的任务数，是「已执行」的子集。'
+      },
       {
         key: 'overdueExecutedRate',
         label: '逾期执行率',
-        value: formatRate(s.overdueExecutedRate)
+        value: formatRate(s.overdueExecutedRate),
+        hint: '计算：逾期执行 ÷ 已执行 × 100%，保留一位小数；已执行为 0 时展示「—」。'
       },
       {
         key: 'customerCoverageRate',
         label: '发送覆盖客户率',
-        value: formatRate(s.customerCoverageRate)
+        value: formatRate(s.customerCoverageRate),
+        hint: '计算：已执行任务的发送成功客户数 ÷ 应发送客户数 × 100%，保留一位小数；分母为 0 时展示「—」。'
       },
-      { key: 'customerFailRate', label: '发送失败客户率', value: formatRate(s.customerFailRate) }
+      {
+        key: 'customerFailRate',
+        label: '发送失败客户率',
+        value: formatRate(s.customerFailRate),
+        hint: '计算：已执行任务的发送失败客户数 ÷ 应发送客户数 × 100%，保留一位小数；分母为 0 时展示「—」。'
+      },
+      {
+        key: 'customerExpiredRate',
+        label: '发送失效客户率',
+        value: formatRate(s.customerExpiredRate),
+        hint: '计算：已执行任务的已失效客户数 ÷ 应发送客户数 × 100%，保留一位小数。已失效客户为动态复核期（至发送前 10 分钟）不再满足圈选条件、标记「已失效」且不发送的客户；分母为 0 时展示「—」。'
+      }
     ]
   })
 
@@ -325,7 +432,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px 16px;
-    align-items: baseline;
+    align-items: center;
   }
 
   .team-head {
@@ -338,15 +445,23 @@
     font-weight: 600;
   }
 
-  .section-hint {
-    margin: 0;
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
+  .head-tip {
+    font-size: 14px;
+    color: var(--el-text-color-placeholder);
+    cursor: help;
+
+    &:hover {
+      color: var(--el-color-primary);
+    }
+  }
+
+  .head-export {
+    margin-left: auto;
   }
 
   .cards {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 10px;
   }
 
@@ -356,9 +471,18 @@
     border-radius: 8px;
 
     &-label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
       margin: 0 0 6px;
       font-size: 12px;
       color: var(--el-text-color-secondary);
+    }
+
+    &-tip {
+      color: var(--el-text-color-placeholder);
+      cursor: help;
+      flex: none;
     }
 
     &-value {
@@ -391,4 +515,15 @@
       grid-template-columns: 1fr;
     }
   }
+</style>
+
+<style lang="scss">
+.sop-metric-tip-popper {
+  max-width: 320px;
+  line-height: 1.7;
+
+  .tooltip-pre {
+    white-space: normal;
+  }
+}
 </style>

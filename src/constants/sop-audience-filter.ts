@@ -126,10 +126,6 @@ export const SOP_AUDIENCE_ENUM_OPTIONS: Record<
     { label: '交易关闭', value: '交易关闭' },
     { label: '其他', value: '其他' }
   ],
-  customer_disabled: [
-    { label: '是', value: '是' },
-    { label: '否', value: '否' }
-  ],
   resource_type: [
     { label: '当期资源', value: '当期资源' },
     { label: '库存资源', value: '库存资源' }
@@ -533,8 +529,11 @@ export function isAudienceRowFilled(row: SopAudienceFilterRow) {
 }
 
 /** 客户条件筛选 · 标题旁帮助气泡 */
-export const SOP_AUDIENCE_EXCLUDE_HELP = `通过「圈选客户条件」确定触达范围。
-拉黑 / 无法获取微信号的客户无法触达。`
+export const SOP_AUDIENCE_EXCLUDE_HELP = `客户范围：适用部门下对应性别的员工负责的客户，并且满足客户条件筛选的客户确定触达客户范围。
+默认禁用客户 / 无法获取微信号客户 / 非好友客户不在圈选范围。
+另外拉黑客户无法判定，触发后无法触达。
+名单为动态名单：任务生成后会持续按条件复核，名单可能变化；到「发送前 10 分钟」冻结，
+冻结时仍满足条件的客户会发送。冻结前不再满足条件的客户不移除，仅标记「已失效」不发送。`
 
 /** 多选枚举：旧单值 value 迁入 keywords */
 export function ensureMultiValueKeywords(row: SopAudienceFilterRow) {
@@ -564,6 +563,11 @@ export function ensureMultiValueKeywords(row: SopAudienceFilterRow) {
   row.value = ''
 }
 
+/** 条件组是否包含至少一条「取值已填写」的有效条件 */
+export function hasEffectiveAudienceCondition(groups: SopAudienceConditionGroup[] = []) {
+  return groups.some((g) => (g.conditions ?? []).some(isAudienceRowFilled))
+}
+
 export const SOP_FILTER_OPERATOR_LABEL: Record<SopFilterOperator, string> = {
   contains: '包含',
   not_contains: '不包含',
@@ -581,9 +585,28 @@ export function defaultAudienceFilterRow(): SopAudienceFilterRow {
 }
 
 export function defaultAudienceConditionGroup(): SopAudienceConditionGroup {
+  // 默认给出一个空条件占位，用户可直接编辑；不填即按默认范围筛选
   return {
     id: `g-${Date.now()}`,
     conditions: []
+  }
+}
+
+/**
+ * 无有效条件时的「默认筛选」占位条件。
+ * 业务口径：客户条件筛选为选填，未配置时按默认条件圈选（到课状态 = 未到课）。
+ */
+export function defaultAudienceFilterFallback(): SopAudienceConditionGroup {
+  return {
+    id: 'g-default-filter',
+    conditions: [
+      {
+        id: 'f-default-filter',
+        field: 'watch_status',
+        operator: 'eq',
+        value: '未到课'
+      }
+    ]
   }
 }
 
@@ -690,8 +713,9 @@ export function ensureConditionGroups(
 
 /** 统一为「客户」；分层仅通过条件行 user_layer 配置 */
 export function normalizeAudienceConfig(config: SopAudienceConfig): SopAudienceConfig {
+  // 客户条件筛选默认为「按条件选择」，不再暴露「全部在期客户」tab
   let selectMode = config.selectMode
-  if (selectMode === 'segment' || selectMode === 'precise') selectMode = 'condition'
+  if (selectMode !== 'all') selectMode = 'condition'
 
   const conditionGroups = ensureConditionGroups(config)
   if (config.selectMode === 'segment') {
@@ -746,10 +770,12 @@ export function defaultAudienceConfig(): SopAudienceConfig {
   return cfg
 }
 
-/** 按条件选择时是否至少有一条有效条件（取值非空） */
-export function isAudienceConditionConfigured(config: SopAudienceConfig) {
-  if (config.selectMode === 'all') return true
-  return ensureConditionGroups(config).some((g) => g.conditions.some(isAudienceRowFilled))
+/**
+ * 客户条件筛选为选填：任何情况下都可保存。
+ * （未配置有效条件时，保存后按默认条件「到课状态 = 未到课」圈选）
+ */
+export function isAudienceConditionConfigured(_config: SopAudienceConfig) {
+  return true
 }
 
 /** 条件唯一键（字段 + 运算符 + 取值 + 扩展） */
@@ -910,18 +936,15 @@ export function formatAudienceSummary(config: SopAudienceConfig) {
   if (config.selectMode === 'all') {
     return '全部在期客户'
   }
-  if (config.selectMode === 'precise') {
-    return '按条件 · —'
-  }
   const text = formatConditionGroupsSummary(ensureConditionGroups(config))
-  return text ? `按条件 · ${text}` : '按条件 · —'
+  return text ? `按条件 · ${text}` : '默认条件 · 未配置（按默认范围圈选）'
 }
 
 /** Mock：条件越多，预估人数略降（固定算法便于演示） */
 export function mockEstimateReach(config: SopAudienceConfig) {
   if (config.selectMode === 'all') return 5280
-  if (config.selectMode === 'precise') return 42
   const groups = ensureConditionGroups(config)
+  if (!hasEffectiveAudienceCondition(groups)) return 5280
   const hasLegacyLayer = groups.some((g) =>
     g.conditions.some((r) => r.field === 'user_layer' && r.value)
   )

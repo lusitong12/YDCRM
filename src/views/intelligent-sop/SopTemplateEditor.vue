@@ -515,16 +515,15 @@
   }
 
   /**
-   * 保存前检查模板重叠：只提示、不阻断。
-   * 范围类 5 项全同 → 弹二次确认；部分一致 → 仅在列表标记（此处不打断保存）。
+   * 保存前检查模板重叠：只要用户范围重合就提示，不阻断。
+   * 弹窗逐条列出重合模板名称，确认后照常保存；各模板独立执行、不做限流。
    */
   async function checkOverlapThenSave() {
     try {
       const res = await fetchIntelliSopTemplates()
       const others = (res.data || []).filter((t) => t.id !== form.id)
       const results = compareTemplateOverlap(form, others)
-      const high = results.filter((r) => r.level === 'high')
-      if (!high.length) {
+      if (!results.length) {
         await doSave()
         return
       }

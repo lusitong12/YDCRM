@@ -31,18 +31,11 @@
           />
         </ElFormItem>
         <ElFormItem label="执行组">
-          <ElSelect
+          <ExecGroupTreePicker
             v-model="filters.deptNames"
-            multiple
-            collapse-tags
-            collapse-tags-tooltip
-            clearable
             placeholder="全部"
-            :teleported="true"
-            style="width: 200px"
-          >
-            <ElOption v-for="d in SOP_EXEC_DEPT_OPTIONS" :key="d" :label="d" :value="d" />
-          </ElSelect>
+            style="width: 240px"
+          />
         </ElFormItem>
         <ElFormItem label="审核状态">
           <ElSelect
@@ -125,6 +118,11 @@
           <ElTableColumn prop="targetTotal" label="目标客户数" width="100" align="center" />
           <ElTableColumn prop="successCount" label="成功客户数" width="100" align="center" />
           <ElTableColumn prop="failCount" label="失败客户数" width="100" align="center" />
+          <ElTableColumn label="已失效客户数" width="110" align="center">
+            <template #default="{ row }">
+              <span :class="{ 'cell-muted': !row.expiredCount }">{{ row.expiredCount ?? 0 }}</span>
+            </template>
+          </ElTableColumn>
           <ElTableColumn label="期次名称" min-width="160">
             <template #default="{ row }">
               <ElTooltip placement="top" :disabled="!termTipNames(row).length" :show-after="200">
@@ -200,7 +198,6 @@
     fetchIntelliSopAllPlanTaskRuns,
     type IntelliSopTaskReportRow
   } from '@/api/intelligent-sop'
-  import { SOP_EXEC_DEPT_OPTIONS } from '@/constants/intelligent-sop-exec-depts'
   import type { SopSendContentPiece } from '@/types/intelligent-sop'
   import {
     formatPlanRowDeptDisplay,
@@ -227,6 +224,7 @@
   import { useClientPagination } from './composables/use-client-pagination'
   import SendContentDialog from './components/SendContentDialog.vue'
   import SopTextEllipsis from './components/SopTextEllipsis.vue'
+  import ExecGroupTreePicker from './components/ExecGroupTreePicker.vue'
 
   defineOptions({ name: 'SopTaskReportPane' })
 
@@ -345,6 +343,7 @@
       目标客户数: row.targetTotal,
       成功客户数: row.successCount,
       失败客户数: row.failCount,
+      已失效客户数: row.expiredCount ?? 0,
       期次名称: formatTermNames(row),
       SOP模板: row.planName || row.templateName || '—',
       执行组: formatPlanRowDeptDisplay(row),
@@ -375,7 +374,12 @@
     const runIds = row.runIds?.length ? row.runIds : [row.id]
     router.push({
       path: `/intelligent-sop/plans/detail/${row.planId}/task/${runIds[0]}`,
-      query: { from: 'report', runIds: runIds.join(',') }
+      query: {
+        from: 'report',
+        runIds: runIds.join(','),
+        // 按执行组拆行时带上部门，明细条数与行「目标客户数」保持一致
+        ...(row.deptScope ? { dept: row.deptScope } : {})
+      }
     })
   }
 
@@ -448,5 +452,9 @@
       margin: 0;
       line-height: 1.6;
     }
+  }
+
+  .cell-muted {
+    color: var(--el-text-color-placeholder);
   }
 </style>

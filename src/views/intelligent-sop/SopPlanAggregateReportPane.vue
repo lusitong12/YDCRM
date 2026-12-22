@@ -17,17 +17,20 @@
       </ElForm>
     </ElCard>
     <ElRow v-if="rollup" :gutter="12" class="summary-row">
-      <ElCol :span="6">
+      <ElCol :span="5">
         <ElStatistic title="实例数" :value="rollup.planCount" />
       </ElCol>
-      <ElCol :span="6">
+      <ElCol :span="5">
         <ElStatistic title="目标人次合计" :value="rollup.targetTotal" />
       </ElCol>
-      <ElCol :span="6">
+      <ElCol :span="5">
         <ElStatistic title="触达成功" :value="rollup.successCount" />
       </ElCol>
-      <ElCol :span="6">
+      <ElCol :span="5">
         <ElStatistic title="触达失败" :value="rollup.failCount" />
+      </ElCol>
+      <ElCol :span="4">
+        <ElStatistic title="已失效" :value="rollup.expiredCount" />
       </ElCol>
     </ElRow>
     <ElCard shadow="never" class="table-card">
@@ -37,6 +40,9 @@
         <ElTableColumn prop="targetTotal" label="目标" width="72" align="center" />
         <ElTableColumn prop="successCount" label="成功" width="72" align="center" />
         <ElTableColumn prop="failCount" label="失败" width="72" align="center" />
+        <ElTableColumn label="已失效" width="72" align="center">
+          <template #default="{ row }">{{ row.expiredCount ?? 0 }}</template>
+        </ElTableColumn>
         <ElTableColumn label="成功率" width="88" align="center">
           <template #default="{ row }">{{ successRate(row) }}%</template>
         </ElTableColumn>
@@ -77,7 +83,8 @@
       planCount: list.value.length,
       targetTotal: list.value.reduce((n, p) => n + p.targetTotal, 0),
       successCount: list.value.reduce((n, p) => n + p.successCount, 0),
-      failCount: list.value.reduce((n, p) => n + p.failCount, 0)
+      failCount: list.value.reduce((n, p) => n + p.failCount, 0),
+      expiredCount: list.value.reduce((n, p) => n + (p.expiredCount ?? 0), 0)
     }
   })
 

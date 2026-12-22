@@ -34,8 +34,10 @@ export interface IntelliSopCommonPhrase {
   deptIds: string[]
   /** 适用部门名称（顿号拼接，列表展示用） */
   deptNames?: string
-  /** 展示：更新人（所在部门） */
+  /** 更新人 */
   updatedBy?: string
+  /** 更新部门 */
+  updatedDept?: string
   updatedAt: string
 }
 
@@ -103,6 +105,13 @@ export interface IntelliSopMaterial {
   imagePath?: ImagePathKind
   /** 图片来源：上传底图 / AI 生成 */
   imageSource?: 'upload' | 'ai'
+  /**
+   * 素材来源：
+   * manual=人工新增；ai-harness=由 AI 中台对话生成后回填、经人工确认入库
+   */
+  sourceType?: 'manual' | 'ai-harness'
+  /** 来源为 AI 中台回填时记录的中台会话 id，便于回溯内容出处 */
+  sourceSessionId?: string
   aigcLabeled?: boolean
   /** 更新人 */
   updatedBy?: string
@@ -426,11 +435,13 @@ export type SopContentKind = MaterialKind | 'voice'
 
 export type TaskSendContentTab = 'text' | 'image' | 'video' | 'file' | 'voice'
 /**
- * 单客户触达结果（互斥三态）
- * 目标数 = 触达成功 + 触达失败 + 待发送。
- * 非好友、已删好友、未登录等不再单列「已跳过」，一律归 failed，由 failReason 说明具体原因。
+ * 单客户触达结果（互斥四态）
+ * 目标数（生成时圈定） = 触达成功 + 触达失败 + 待发送 + 已失效。
+ * - 非好友、已删好友、未登录等不再单列「已跳过」，一律归 failed，由 failReason 说明具体原因。
+ * - 已失效：生成后、发送前 10 分钟冻结前，客户不再满足圈选条件（如进入新期次、期次状态变化、
+ *   客户条件不再满足、被拉黑 / 删好友等），该客户不发送并标记为「已失效」，由 expiredReason 说明原因。
  */
-export type DeliveryStatus = 'success' | 'failed' | 'pending'
+export type DeliveryStatus = 'success' | 'failed' | 'pending' | 'expired'
 
 export interface SopTemplateTaskContent {
   id: string
@@ -828,6 +839,8 @@ export interface IntelliSopPlanInstance {
   targetTotal: number
   successCount: number
   failCount: number
+  /** 已失效客户数（生成后因不满足条件被移出发送、标记为已失效的客户） */
+  expiredCount?: number
   lostCount: number
   startAt: string
   /** 触发条件展示（具体时间或标签配置） */
@@ -888,6 +901,8 @@ export interface IntelliSopPlanInstance {
   customerSuccessRate?: number
   /** 发送失败客户率 0–100 */
   customerFailRate?: number
+  /** 发送失效客户率 0–100（动态复核期内标记已失效、不发送） */
+  customerExpiredRate?: number
 }
 
 export interface IntelliSopPlanTaskRun {
@@ -904,6 +919,8 @@ export interface IntelliSopPlanTaskRun {
   targetTotal: number
   successCount: number
   failCount: number
+  /** 已失效客户数（生成后、发送前 10 分钟冻结前被移除并标记失效的客户） */
+  expiredCount?: number
   /** 子任务客户条件范围（模板客群 ± 本任务追加） */
   taskAudienceScope?: string
   serviceDate?: string
@@ -917,10 +934,12 @@ export interface IntelliSopPlanTaskRun {
   termName?: string
   /** 取消发送时间 */
   cancelledAt?: string
-  /** 任务生成时算出的唯一归属期次（与客户名单同时冻结，仅作留痕） */
+  /** 任务生成时算出的唯一归属期次（进入动态复核期，发送前 10 分钟冻结，仅作留痕） */
   lockedTermName?: string
   updatedAt?: string
   updater?: string
+  /** 更新人所在部门；系统自动流转时为「系统」 */
+  updaterDept?: string
   /** 聚合行预计算是否逾期（按子 run 判定） */
   isOverdue?: boolean
 }
@@ -965,13 +984,15 @@ export interface IntelliSopSubTaskSendRow {
   targetTotal: number
   successCount: number
   failCount: number
+  /** 已失效客户数（生成后、发送前 10 分钟冻结前不再满足圈选条件的客户） */
+  expiredCount?: number
   /** 聚合行预计算是否逾期（按子 run 判定） */
   isOverdue?: boolean
   /** 执行组（适用部门）· 一格一组一条数据 */
   execGroup?: string
   /** 审核人（按组对应角色向上逐级查找） */
   reviewAssignment?: SopReviewAssignment
-  /** 生成时归属期次（任务生成这一刻锁定，此后不再复核） */
+  /** 生成时归属期次（生成后进入动态复核期，发送前 10 分钟冻结） */
   lockedTermName?: string
 }
 
@@ -982,6 +1003,8 @@ export interface IntelliSopRecipientDelivery {
   customerId: string
   /** 客户昵称 */
   customerName: string
+  /** 归属期次（客户唯一归属期次，任务生成时随名单一起圈定，与任务挂靠期次一致） */
+  termName?: string
   remarkName: string
   salesperson: string
   deptName: string
@@ -989,6 +1012,10 @@ export interface IntelliSopRecipientDelivery {
   status: DeliveryStatus
   failReason: string
   sentAt: string
+  /** 已失效原因（status='expired' 时填写），如「归属期次已变更为 XX 期，不满足模板完期设定」 */
+  expiredReason?: string
+  /** 失效判定时间（status='expired' 时填写） */
+  expiredAt?: string
 }
 
 export const SOP_OBJECT_RULE_LABEL: Record<SopObjectRule, string> = {
@@ -1032,7 +1059,8 @@ export const SOP_TASK_RUN_STATUS_LABEL: Record<SopTaskRunStatus, string> = {
 export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
   success: '触达成功',
   failed: '触达失败',
-  pending: '待发送'
+  pending: '待发送',
+  expired: '已失效'
 }
 
 export const SOP_TASK_TIME_ANCHOR_LABEL: Record<SopTaskTimeAnchor, string> = {
@@ -1103,6 +1131,8 @@ export interface SopExecTaskFact {
   shouldCount: number
   successCount: number
   failCount: number
+  /** 已失效客户数（动态复核期内不再满足条件、标记已失效不发送） */
+  expiredCount?: number
   modified: boolean
   /** 提醒到审核的分钟数；未审核为 -1 */
   reviewMinutes: number

@@ -43,6 +43,7 @@
       <ElTable v-loading="loading" :data="pagedList" height="100%">
         <ElTableColumn prop="customerId" label="客户ID" width="120" show-overflow-tooltip />
         <ElTableColumn prop="customerName" label="客户昵称" width="100" show-overflow-tooltip />
+        <ElTableColumn prop="termName" label="归属期次" min-width="200" show-overflow-tooltip />
         <ElTableColumn prop="salesperson" label="业务员" width="88" show-overflow-tooltip />
         <ElTableColumn prop="deptName" label="所在部门" min-width="140" show-overflow-tooltip />
         <ElTableColumn prop="managedAccount" label="托管账号" width="120" show-overflow-tooltip />
@@ -54,7 +55,16 @@
           </template>
         </ElTableColumn>
         <ElTableColumn prop="sentAt" label="发送时间" width="150" />
-        <ElTableColumn prop="failReason" label="失败原因" min-width="160" show-overflow-tooltip />
+        <ElTableColumn label="失效/失败原因" min-width="200" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span :class="{ 'reason-expired': row.status === 'expired' }">
+              {{ deliveryReason(row) }}
+            </span>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="失效时间" width="150">
+          <template #default="{ row }">{{ row.expiredAt || '—' }}</template>
+        </ElTableColumn>
       </ElTable>
       <div class="pagination-container">
         <ElPagination
@@ -76,7 +86,10 @@
   import { computed, onMounted, reactive, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { fetchIntelliSopPlanTaskRecipients } from '@/api/intelligent-sop'
-  import type { DeliveryStatus, IntelliSopRecipientDelivery } from '@/types/intelligent-sop'
+  import type {
+    DeliveryStatus,
+    IntelliSopRecipientDelivery
+  } from '@/types/intelligent-sop'
   import { DELIVERY_STATUS_LABEL } from '@/types/intelligent-sop'
   import { useClientPagination } from './composables/use-client-pagination'
 
@@ -120,10 +133,17 @@
     return DELIVERY_STATUS_LABEL[s]
   }
 
+  /** 已失效展示失效原因，其余展示失败原因 */
+  function deliveryReason(row: IntelliSopRecipientDelivery) {
+    if (row.status === 'expired') return row.expiredReason || '发送前已不满足圈选条件'
+    return row.failReason || '—'
+  }
+
   function statusType(s: DeliveryStatus) {
     if (s === 'success') return 'success'
     if (s === 'failed') return 'danger'
     if (s === 'pending') return 'warning'
+    if (s === 'expired') return 'info'
     return 'info'
   }
 
@@ -142,10 +162,13 @@
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean)
+      // 从任务明细按执行组拆行跳入时携带部门，明细只展示该组客户
+      const dept = String(route.query.dept || '').trim()
       const res = await fetchIntelliSopPlanTaskRecipients(
         planId,
         taskRunId,
-        runIds.length ? runIds : undefined
+        runIds.length ? runIds : undefined,
+        dept || undefined
       )
       list.value = res.data
     } finally {
@@ -161,5 +184,9 @@
 
   .filter-card {
     margin: 12px 0;
+  }
+
+  .reason-expired {
+    color: var(--el-color-info);
   }
 </style>

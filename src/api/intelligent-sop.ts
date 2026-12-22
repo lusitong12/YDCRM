@@ -47,7 +47,17 @@ import {
   listPhraseMaterialRefs,
   fetchDynamicParamsMock,
   saveDynamicParamMock,
-  deleteDynamicParamMock
+  deleteDynamicParamMock,
+  HARNESS_SKILLS,
+  harnessCallbackLogs,
+  fetchHarnessDraftSessionsMock,
+  createHarnessDraftSessionMock,
+  appendHarnessTurnMock,
+  buildHarnessCallbackPayloadMock,
+  receiveHarnessCallbackMock,
+  fetchHarnessPendingFillsMock,
+  consumeHarnessPendingFillMock,
+  discardHarnessPendingFillMock
 } from '@/mock/intelligent-sop'
 import type {
   DashboardProtoItem,
@@ -72,6 +82,16 @@ import type {
   SopExecOverviewData,
   SopReportDashboardData
 } from '@/types/intelligent-sop'
+import type {
+  HarnessCallbackLogRow,
+  HarnessCallbackPayload,
+  HarnessCallbackResult,
+  HarnessChatTurn,
+  HarnessDraftSession,
+  HarnessMaterialKind,
+  HarnessPendingFill,
+  HarnessSkillItem
+} from '@/types/intelligent-sop-harness'
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 
@@ -458,11 +478,104 @@ export function fetchIntelliSopAllPlanTaskRuns() {
 export function fetchIntelliSopPlanTaskRecipients(
   planId: string,
   taskRunId: string,
-  runIds?: string[]
+  runIds?: string[],
+  /** 聚合行按执行组拆行时传入部门，明细随之收敛，与行「目标客户数」一致 */
+  dept?: string
 ) {
-  if (USE_MOCK) return mockResponse(() => fetchPlanTaskRecipientsMock(planId, taskRunId, runIds))
+  if (USE_MOCK) return mockResponse(() => fetchPlanTaskRecipientsMock(planId, taskRunId, runIds, dept))
   return request.get<IntelliSopRecipientDelivery[]>({
     url: `/intelligent-sop/plans/${planId}/tasks/${taskRunId}/recipients`,
-    params: runIds?.length ? { runIds: runIds.join(',') } : undefined
+    params: {
+      ...(runIds?.length ? { runIds: runIds.join(',') } : {}),
+      ...(dept ? { dept } : {})
+    }
   })
+}
+
+/* ------------------------------------------------------------------ *
+ * 素材库 × AI 中台（Harness）对接
+ * ------------------------------------------------------------------ */
+
+/** 当前员工在中台的草稿会话列表（中台服务端按 userId 隔离） */
+export function fetchHarnessDraftSessions(userId: string) {
+  if (USE_MOCK) return mockResponse(() => fetchHarnessDraftSessionsMock(userId))
+  return request.get<HarnessDraftSession[]>({ url: '/intelligent-sop/harness/draft-sessions', params: { userId } })
+}
+
+/** 新建 / 复用一条草稿会话 */
+export function createHarnessDraftSession(input: {
+  userId: string
+  userName: string
+  kind: HarnessMaterialKind
+  title: string
+}) {
+  if (USE_MOCK) return mockResponse(() => createHarnessDraftSessionMock(input))
+  return request.post<HarnessDraftSession>({ url: '/intelligent-sop/harness/draft-sessions', data: input })
+}
+
+/** 追加一轮对话（每次发送都写中台服务端，故关掉对话框内容仍在） */
+export function appendHarnessTurn(draftSessionId: string, turn: Omit<HarnessChatTurn, 'id'>) {
+  if (USE_MOCK) return mockResponse(() => appendHarnessTurnMock(draftSessionId, turn))
+  return request.post<HarnessDraftSession>({
+    url: `/intelligent-sop/harness/draft-sessions/${draftSessionId}/turns`,
+    data: turn
+  })
+}
+
+/** 中台组装回调载荷（仅 5 个字段） */
+export function buildHarnessCallbackPayload(input: {
+  draftSessionId: string
+  kind: HarnessMaterialKind
+  content: string
+  operatorUserId: string
+}) {
+  if (USE_MOCK) return mockResponse(() => buildHarnessCallbackPayloadMock(input))
+  return request.post<HarnessCallbackPayload>({
+    url: '/intelligent-sop/harness/build-callback',
+    data: input
+  })
+}
+
+/** CRM 侧接收中台回调：仅建「待确认单」，不直接落素材表 */
+export function receiveHarnessCallback(payload: HarnessCallbackPayload) {
+  if (USE_MOCK) return mockResponse(() => receiveHarnessCallbackMock(payload))
+  return request.post<HarnessCallbackResult>({
+    url: '/intelligent-sop/harness/callback',
+    data: payload
+  })
+}
+
+/** 当前员工的待确认回填单 */
+export function fetchHarnessPendingFills(userId: string) {
+  if (USE_MOCK) return mockResponse(() => fetchHarnessPendingFillsMock(userId))
+  return request.get<HarnessPendingFill[]>({ url: '/intelligent-sop/harness/pending-fills', params: { userId } })
+}
+
+/** 人工确认入库后回写待确认单 */
+export function consumeHarnessPendingFill(pendingId: string, materialId: string) {
+  if (USE_MOCK) return mockResponse(() => consumeHarnessPendingFillMock(pendingId, materialId))
+  return request.post<HarnessPendingFill | null>({
+    url: `/intelligent-sop/harness/pending-fills/${pendingId}/consume`,
+    data: { materialId }
+  })
+}
+
+/** 人工丢弃待确认单 */
+export function discardHarnessPendingFill(pendingId: string) {
+  if (USE_MOCK) return mockResponse(() => discardHarnessPendingFillMock(pendingId))
+  return request.post<HarnessPendingFill | null>({
+    url: `/intelligent-sop/harness/pending-fills/${pendingId}/discard`
+  })
+}
+
+/** 回调日志（开发联调核对幂等） */
+export function fetchHarnessCallbackLogs() {
+  if (USE_MOCK) return mockResponse(() => [...harnessCallbackLogs])
+  return request.get<HarnessCallbackLogRow[]>({ url: '/intelligent-sop/harness/callback-logs' })
+}
+
+/** Skill 两层清单 */
+export function fetchHarnessSkills() {
+  if (USE_MOCK) return mockResponse(() => [...HARNESS_SKILLS])
+  return request.get<HarnessSkillItem[]>({ url: '/intelligent-sop/harness/skills' })
 }

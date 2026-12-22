@@ -1,20 +1,22 @@
 <template>
   <ElDialog
     v-model="visible"
-    title="检测到模板适用范围重叠"
+    title="用户范围重合提醒"
     width="720px"
     append-to-body
     class="sop-overlap-dialog"
   >
     <p class="overlap-intro">
-      以下模板与本模板的<strong> 5 项范围条件完全一致</strong>，会对同一批客户重复执行。
-      系统只提示、不阻断，确认后可继续保存。
+      和<strong>{{ overlapNames }}</strong>用户范围重合，满足条件都会执行，是否保存？
+      系统只提示、不阻断、不限流，确认后照常保存。
     </p>
 
     <div v-for="row in rows" :key="row.otherId" class="overlap-card">
       <div class="overlap-card__head">
         <span class="overlap-card__name">{{ row.otherName }}</span>
-        <ElTag type="warning" size="small">高重叠</ElTag>
+        <ElTag :type="row.level === 'high' ? 'danger' : 'warning'" size="small">
+          {{ row.level === 'high' ? '高重叠' : '用户范围重合' }}
+        </ElTag>
       </div>
       <table class="overlap-table">
         <thead>
@@ -39,13 +41,13 @@
         </tbody>
       </table>
       <p class="overlap-card__note">
-        客户类条件（员工性别、圈选客户条件）与触发条件只影响提示档位，不参与高重叠判定。
+        满足各自条件的客户会分别生成并发送，不做跨模板限流；本提示不影响保存与执行。
       </p>
     </div>
 
     <template #footer>
       <ElButton @click="onCancel">返回修改</ElButton>
-      <ElButton type="primary" @click="onConfirm">仍然保存</ElButton>
+      <ElButton type="primary" @click="onConfirm">确认保存</ElButton>
     </template>
   </ElDialog>
 </template>
@@ -75,7 +77,8 @@
     set: (v: boolean) => emit('update:modelValue', v)
   })
 
-  const rows = computed(() => props.results.filter((r) => r.level === 'high'))
+  const rows = computed(() => props.results)
+  const overlapNames = computed(() => rows.value.map((r) => `「${r.otherName}」`).join('、'))
 
   function deptText(tpl?: IntelliSopTemplate | null) {
     if (!tpl) return '—'

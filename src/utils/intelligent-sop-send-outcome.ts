@@ -6,6 +6,7 @@ export type SopSendOutcome =
   | 'partial'
   | 'all_success'
   | 'failed'
+  | 'expired'
   | 'cancelled'
 
 export const SOP_SEND_OUTCOME_LABEL: Record<SopSendOutcome, string> = {
@@ -14,6 +15,7 @@ export const SOP_SEND_OUTCOME_LABEL: Record<SopSendOutcome, string> = {
   partial: '部分成功',
   all_success: '全部成功',
   failed: '已失败',
+  expired: '已失效',
   cancelled: '已取消'
 }
 
@@ -28,6 +30,7 @@ export const SOP_LIST_SEND_OUTCOME_LABEL: Record<
   sending: '发送中',
   partial: '部分成功',
   failed: '已失败',
+  expired: '已失效',
   cancelled: '已取消'
 }
 
@@ -101,16 +104,21 @@ export function sopExecDisplayStatusLabel(row: Parameters<typeof sopExecDisplayS
 /**
  * 子任务发送状态（规则说明）：
  * 1）已取消：发送任务被取消；
- * 2）未发送：从未发送过；
+ * 2）未发送：从未发送过，且名单内无客户失效；
  * 3）发送中：已开始发送，但仍存在待发送；
- * 4）部分成功：全部执行完毕，存在发送失败；
+ * 4）部分成功：全部执行完毕，存在发送失败或客户失效；
  * 5）全部成功：全部执行完毕且全部发送成功（列表统一展示「已发送」）；
- * 6）已失败：全部执行完毕且全部失败。
+ * 6）已失败：全部执行完毕且全部失败；
+ * 7）已失效：名单内客户全部在发送前失效（不发送）。
+ *
+ * 目标客户数（生成时圈定）= 成功 + 失败 + 待发送 + 已失效，四态互斥。
  */
 export function sopSendOutcome(row: {
   status: SopTaskRunStatus
   successCount: number
   failCount: number
+  /** 已失效客户数 */
+  expiredCount?: number
   /** 目标客户数（用于判断是否「全部执行完毕」） */
   targetTotal?: number
   executedAt?: string
@@ -121,21 +129,27 @@ export function sopSendOutcome(row: {
   const done = Boolean(executed && executed !== '—')
   const success = row.successCount || 0
   const fail = row.failCount || 0
+  const expired = row.expiredCount || 0
   const settled = success + fail
-  const total = typeof row.targetTotal === 'number' ? row.targetTotal : settled
+  const total = typeof row.targetTotal === 'number' ? row.targetTotal : settled + expired
+  const handled = settled + expired
+  // 名单内客户全部失效、从未发出任何一条
+  if (expired > 0 && settled === 0 && handled >= total) return 'expired'
   if (!done || row.status === 'pending') {
     // 从未发出
-    if (settled === 0) return 'unsent'
-    // 已开始发送但仍存在待发送
-    if (settled < total) return 'sending'
+    if (handled === 0) return 'unsent'
+    // 已开始发送（含部分失效）但仍存在待发送
+    if (handled < total) return 'sending'
     // 已全部处理但未标记完成：按处理结果定性
-    if (fail === 0) return 'all_success'
+    if (fail === 0 && expired === 0) return 'all_success'
+    if (success === 0 && fail === 0) return 'expired'
     if (success === 0) return 'failed'
     return 'partial'
   }
-  if (success > 0 && fail > 0) return 'partial'
+  if (success > 0 && (fail > 0 || expired > 0)) return 'partial'
   if (fail > 0 && success === 0) return 'failed'
   if (success > 0) return 'all_success'
+  if (expired > 0) return 'expired'
   return 'unsent'
 }
 
@@ -143,6 +157,7 @@ export function sopSendOutcomeLabel(row: {
   status: SopTaskRunStatus
   successCount: number
   failCount: number
+  expiredCount?: number
   targetTotal?: number
   executedAt?: string
   endedAt?: string
@@ -152,14 +167,17 @@ export function sopSendOutcomeLabel(row: {
 
 /**
  * 待审核发送列表：未整单审核完成前不按已发送统计，避免出现「待审核 + 部分发送」。
+ * 例外：名单内客户已全部失效时不发送，直接呈现「已失效」。
  */
 export function sopSendOutcomeForReviewList(
   row: Parameters<typeof sopReviewListStatus>[0] & Parameters<typeof sopSendOutcome>[0]
 ) {
+  const outcome = sopSendOutcome(row)
+  if (outcome === 'expired') return 'expired' as const
   const review = sopReviewListStatus(row)
   if (review === 'pending') return 'unsent' as const
   if (review === 'cancelled') return 'cancelled' as const
-  return sopSendOutcome(row)
+  return outcome
 }
 
 export function sopSendOutcomeLabelForReviewList(
