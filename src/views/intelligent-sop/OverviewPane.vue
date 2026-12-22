@@ -3,7 +3,9 @@
     <ElAlert :closable="false" show-icon type="info" class="hero-alert">
       <template #title>
         消息触达主链路：素材库 → 触达内容配置（私聊 SOP / 发送设置）→ 待审核发送 → 执行报表。
-        运营维护素材与模板；系统逐日扫描客户、过五关判定生成任务并圈定名单（生成后进入动态复核期，发送前 10 分钟冻结）；组主管审核（上级可代审）后触达；管理侧用报表复盘。
+        运营维护素材与模板（素材库内的文本/图片生成走 AI 中台，见文末「AI 中台对接」）；
+        系统逐日扫描客户、过五关判定生成任务并圈定名单（生成后进入动态复核期，发送前 10 分钟冻结）；
+        组主管审核（上级可代审）后触达；管理侧用报表复盘。
       </template>
     </ElAlert>
 
@@ -11,7 +13,8 @@
       <h3 class="section-title">一、四菜单主流程（点击跳转原型）</h3>
       <SopFlowStrip :nodes="flowNodes" @navigate="go" />
       <p class="section-note">
-        二级页：私聊 SOP 编排（模板列表「编排」）、客户发送明细（待审核/任务明细下钻）、期次执行情况（报表入口）。
+        二级页：私聊 SOP
+        编排（模板列表「编排」）、客户发送明细（待审核/任务明细下钻）、期次执行情况（报表入口）。
       </p>
     </section>
 
@@ -35,7 +38,8 @@
         <p class="section-note swimlane-hint">点击图片可放大查看（放大后支持缩放、拖拽、旋转）。</p>
         <p class="section-note">
           横向 = 操作阶段（备料 → 配规则 → 生任务 → 审核 → 发送 → 复盘）；纵向泳道 = 角色。
-          运营备料与编排模板，系统逐日扫描过五关判定生成任务并到点发送，执行组主管审核签发（经理 / 总监可代审），管理侧用报表复盘导出。
+          运营备料与编排模板，系统逐日扫描过五关判定生成任务并到点发送，执行组主管审核签发（经理 /
+          总监可代审），管理侧用报表复盘导出。
         </p>
       </ElCard>
     </section>
@@ -55,22 +59,30 @@
       <h3 class="section-title">四、端到端怎么跑通</h3>
       <ol class="logic-steps">
         <li>
-          <strong>备料</strong>：运营在素材库维护话术/图/视频/文件/语音（适用部门、是否审核）；图片统一管理多张图片，可增删改，AI
-          根据提示词生成的图片会作为新图片加入列表。
+          <strong>备料</strong
+          >：运营在素材库维护话术/图/视频/文件/语音（适用部门、是否审核）；图片统一管理多张图片，可增删改。
+          新增文本/图片素材时点「问问小源」会从右侧划出 AI
+          智能体对话框（可上传图片、发提示词、自然语言多轮对话），
+          确认后把文案回填到正文、图片回填到图片素材（打 AIGC 标识），保存才入库。
         </li>
         <li>
-          <strong>配规则</strong>：触达内容配置里建私聊 SOP——适用范围（课程/期型/期次/适用部门）、客户条件、天数与子任务时刻；子任务「引用素材」写入快照，仅展示需审核标签。
+          <strong>配规则</strong>：触达内容配置里建私聊
+          SOP——适用范围（课程/期型/期次/适用部门）、客户条件、天数与子任务时刻；子任务「引用素材」写入快照，仅展示需审核标签。
         </li>
         <li>
-          <strong>生任务</strong>：系统逐日扫描（模板保存/启用后扫描一次 + 每日定时），逐客户逐模板过
-          <em>五关判定</em>（期次池 → 唯一归属 → 期次状态 → 客户条件 → 触发时点）；每关通过才按触发基准
-          （期历锚点 / 客户事件）推导任务日、拆子任务。客户唯一归属取「进班时间最晚」的一期；任务生成后名单进入<em>动态复核期</em>，每轮扫描重跑五关，到「发送前 10 分钟」冻结；冻结前客户若不再满足条件则标记「已失效」不发送（不删除、记录失效原因）。
+          <strong>生任务</strong>：系统逐日扫描（模板保存/启用后扫描一次 +
+          每日定时），逐客户逐模板过 <em>五关判定</em>（期次池 → 唯一归属 → 期次状态 → 客户条件 →
+          触发时点）；每关通过才按触发基准 （期历锚点 /
+          客户事件）推导任务日、拆子任务。客户唯一归属取「进班时间最晚」的一期；任务生成后名单进入<em>动态复核期</em>，每轮扫描重跑五关，到「发送前
+          10 分钟」冻结；冻结前客户若不再满足条件则标记「已失效」不发送（不删除、记录失效原因）。
         </li>
         <li>
-          <strong>签发</strong>：需审核的任务进待审核发送，由执行组主管审核（业务经理/业务总监可代审），确认后按发送设置节奏触达；无需审核可到点直发。
+          <strong>签发</strong
+          >：需审核的任务进待审核发送，由执行组主管审核（业务经理/业务总监可代审），确认后按发送设置节奏触达；无需审核可到点直发。
         </li>
         <li>
-          <strong>复盘</strong>：执行报表看执行总览、期次维度（在期 SOP · 库存 SOP 两区域）、任务明细与客户发送情况。
+          <strong>复盘</strong>：执行报表看执行总览、期次维度（在期 SOP · 库存 SOP
+          两区域）、任务明细与客户发送情况。
         </li>
       </ol>
     </section>
@@ -102,6 +114,8 @@
       <SopPrototypeWireframes :cards="protoCards" @navigate="go" />
     </section>
 
+    <AiHarnessSection />
+
     <section class="section boundary">
       <h3 class="section-title">与相邻模块边界</h3>
       <ul class="list">
@@ -125,6 +139,7 @@
   import SolutionDiagramRow from './components/SolutionDiagramRow.vue'
   import SopFlowStrip from './components/SopFlowStrip.vue'
   import SopPrototypeWireframes from './components/SopPrototypeWireframes.vue'
+  import AiHarnessSection from './components/AiHarnessSection.vue'
 
   defineOptions({ name: 'IntelligentSopOverviewPane' })
 

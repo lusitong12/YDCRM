@@ -46,7 +46,6 @@
             <ElButton @click="resetFilters">重置</ElButton>
           </div>
           <div class="right-ops">
-            <ElButton @click="goHarness">AI 中台生成</ElButton>
             <ElButton type="primary" @click="openCreate">新增</ElButton>
           </div>
         </div>
@@ -189,21 +188,16 @@
         <ElFormItem label="渲染预览">
           <pre class="param-preview-box">{{ renderedEditingContent }}</pre>
         </ElFormItem>
-        <ElFormItem label="修改提示词">
-          <ElInput
-            v-model="instruction"
-            type="textarea"
-            :rows="3"
-            :placeholder="MATERIAL_INSTRUCTION_PLACEHOLDER"
-          />
-          <MaterialInstructionPrompts v-model="instruction" :active="textVisible" />
-          <div class="ai-actions">
-            <ElButton :loading="polishLoading" @click="polishInstruction('text')"
-              >润色提示词</ElButton
-            >
-            <ElButton type="primary" :loading="aiLoading" @click="runTextAi"
-              >一键生成并填入</ElButton
-            >
+        <ElFormItem label="AI 助手">
+          <div class="ai-entry">
+            <ElButton type="primary" plain @click="openAiChat('text')">
+              <ElIcon class="ai-entry__icon" :size="14"><MagicStick /></ElIcon>
+              问问小源
+            </ElButton>
+            <span class="ai-entry__tip">
+              点开从右侧划出 AI 智能体对话框：可以上传图片、发送提示词、自然语言多轮对话；
+              确认内容无误后回填到上方「正文」，保存素材才入库。
+            </span>
           </div>
         </ElFormItem>
       </ElForm>
@@ -250,7 +244,8 @@
               <ElTooltip placement="top" :show-after="200">
                 <template #content>
                   <span class="tooltip-pre"
-                    >仅支持上传 1 张，作为发送/展示用图；也可由下方「一键生成并填入」在此覆盖替换。
+                    >仅支持上传 1
+                    张，作为发送/展示用图；也可由下方「问问小源」生成后在此填入或替换。
                     {{ INTELLI_MATERIAL_IMAGE_ASSET_HINT }}</span
                   >
                 </template>
@@ -285,84 +280,19 @@
               </div>
             </div>
           </div>
-        </ElFormItem>
-        <ElFormItem label="参考图">
-          <template #label>
-            <span class="label-with-tip">
-              参考图
-              <ElTooltip placement="top" :show-after="200">
-                <template #content>
-                  <span class="tooltip-pre"
-                    >支持上传，同时支持上传后作为参考图，根据提示词修改参考图片后生成新图片自动上传。最多
-                    5 张。
-                    {{ INTELLI_MATERIAL_IMAGE_REF_HINT }}</span
-                  >
-                </template>
-                <ElIcon class="label-tip-icon" :size="14"><QuestionFilled /></ElIcon>
-              </ElTooltip>
-            </span>
-          </template>
-          <div class="upload-field">
-            <div class="image-upload-row">
-              <ElUpload
-                action="#"
-                :auto-upload="false"
-                :show-file-list="false"
-                accept=".jpg,.jpeg,.png"
-                multiple
-                @change="onRefImageUpload"
-              >
-                <ElButton :disabled="refImageList.length >= MAX_REF_IMAGES">上传参考图</ElButton>
-              </ElUpload>
-            </div>
-          </div>
-          <div v-if="refImageList.length" class="image-ref-grid">
-            <div
-              v-for="(src, idx) in refImageList"
-              :key="`${src}-${idx}`"
-              class="image-preview-wrap"
-            >
-              <ElImage
-                :src="src"
-                :preview-src-list="refImageList"
-                :initial-index="idx"
-                preview-teleported
-                fit="contain"
-                class="preview preview--click"
-              />
-              <div class="image-preview-actions">
-                <ElUpload
-                  action="#"
-                  :auto-upload="false"
-                  :show-file-list="false"
-                  accept=".jpg,.jpeg,.png"
-                  @change="(file) => onRefImageReplace(idx, file)"
-                >
-                  <ElButton type="primary" link>更换</ElButton>
-                </ElUpload>
-                <ElButton type="danger" link @click="removeRefImage(idx)">删除</ElButton>
-              </div>
-            </div>
-          </div>
-        </ElFormItem>
-        <ElFormItem label="修改提示词">
-          <ElInput
-            v-model="imgInstruction"
-            type="textarea"
-            :rows="3"
-            :placeholder="MATERIAL_INSTRUCTION_PLACEHOLDER"
-          />
-          <MaterialInstructionPrompts v-model="imgInstruction" :active="imageVisible" />
-          <div class="ai-actions">
-            <ElButton :loading="polishLoading" @click="polishInstruction('image')"
-              >润色提示词</ElButton
-            >
-            <ElButton type="primary" :loading="aiLoading" @click="runImageAi"
-              >一键生成并填入</ElButton
-            >
-          </div>
-          <p v-if="imageAiNote" class="ai-note">{{ imageAiNote }}</p>
           <ElTag v-if="editing.aigcLabeled" type="warning" size="small">含 AIGC 标识</ElTag>
+        </ElFormItem>
+        <ElFormItem label="AI 助手">
+          <div class="ai-entry">
+            <ElButton type="primary" plain @click="openAiChat('image')">
+              <ElIcon class="ai-entry__icon" :size="14"><MagicStick /></ElIcon>
+              问问小源
+            </ElButton>
+            <span class="ai-entry__tip">
+              点开从右侧划出 AI 智能体对话框：可以上传参考图、发送提示词、自然语言多轮对话；
+              确认内容无误后回填到上方「图片素材」并自动打 AIGC 标识，保存素材才入库。
+            </span>
+          </div>
         </ElFormItem>
       </ElForm>
       <template #footer>
@@ -489,6 +419,8 @@
         </div>
       </template>
     </ElDialog>
+
+    <AskXiaoyuanDrawer v-model="aiChatVisible" :kind="aiChatKind" @confirm="onAiConfirm" />
   </div>
 </template>
 
@@ -496,13 +428,9 @@
   defineOptions({ name: 'IntelligentSopMaterialLibraryPane' })
 
   import { computed, onMounted, reactive, ref } from 'vue'
-  import { useRouter } from 'vue-router'
   import { ElMessage, ElMessageBox, type InputInstance } from 'element-plus'
-  import { QuestionFilled } from '@element-plus/icons-vue'
+  import { MagicStick, QuestionFilled } from '@element-plus/icons-vue'
   import {
-    aiEditIntelliSopMaterialImage,
-    aiTuneIntelliSopMaterialText,
-    polishIntelliSopMaterialInstruction,
     batchIntelliSopMaterialStatus,
     deleteIntelliSopMaterial,
     fetchIntelliSopCommonPhrases,
@@ -510,13 +438,9 @@
     fetchIntelliSopMaterials,
     saveIntelliSopMaterial
   } from '@/api/intelligent-sop'
-  import { MATERIAL_INSTRUCTION_PLACEHOLDER } from '@/constants/intelligent-sop-material-instruction'
-  import { INTELLIGENT_SOP_HARNESS } from '@/constants/intelligent-sop-paths'
   import {
     INTELLI_MATERIAL_FILE_UPLOAD_HINT,
     INTELLI_MATERIAL_IMAGE_ASSET_HINT,
-    INTELLI_MATERIAL_IMAGE_REF_HINT,
-    INTELLI_MATERIAL_IMAGE_UPLOAD_HINT,
     INTELLI_MATERIAL_VIDEO_UPLOAD_HINT
   } from '@/constants/intelligent-sop-material-upload'
   import type {
@@ -526,6 +450,7 @@
     MaterialKind,
     MaterialLibraryTab
   } from '@/types/intelligent-sop'
+  import type { HarnessCandidate, HarnessMaterialKind } from '@/types/intelligent-sop-harness'
   import { INTELLI_MATERIAL_KIND_LABEL, MATERIAL_ENABLE_LABEL } from '@/types/intelligent-sop'
   import {
     compressDeptCoverageRoots,
@@ -538,17 +463,14 @@
   } from '@/constants/intelligent-sop-mock-viewer'
   import { renderDynamicPhraseBody } from '@/utils/intelligent-sop-dynamic-param'
   import type { RuleDeptNode } from '@/types/mini-program-ops'
+  import AskXiaoyuanDrawer from './components/AskXiaoyuanDrawer.vue'
   import CommonPhrasePane from './components/CommonPhrasePane.vue'
   import MaterialDeptFields from './components/MaterialDeptFields.vue'
   import MaterialGroupSidebar from './components/MaterialGroupSidebar.vue'
-  import MaterialInstructionPrompts from './components/MaterialInstructionPrompts.vue'
   import TextInsertToolbar from './components/TextInsertToolbar.vue'
   import { useClientPagination } from './composables/use-client-pagination'
 
   const loading = ref(false)
-  const router = useRouter()
-  const aiLoading = ref(false)
-  const polishLoading = ref(false)
   const list = ref<IntelliSopMaterial[]>([])
   const groups = ref<IntelliSopMaterialGroup[]>([])
   const phrases = ref<IntelliSopCommonPhrase[]>([])
@@ -568,16 +490,12 @@
   const assetMaintainVisible = ref(false)
   const previewVisible = ref(false)
   const previewRow = ref<IntelliSopMaterial | null>(null)
-  const instruction = ref('')
-  const imgInstruction = ref('')
-  const imageAiNote = ref('')
   /** 图片素材弹窗：图片素材（1 张，写入 content） */
   const materialImage = ref('')
-  /** 图片素材弹窗：参考图（最多 5 张，写入 refImages） */
-  const refImageList = ref<string[]>([])
   const dialogMode = ref<'create' | 'edit' | 'copy'>('create')
-
-  const MAX_REF_IMAGES = 5
+  /** AI 中台聊天对话框（文本话术 / 图片共用） */
+  const aiChatVisible = ref(false)
+  const aiChatKind = ref<HarnessMaterialKind>('text')
 
   const materialDialogTitle = computed(() => {
     const label = INTELLI_MATERIAL_KIND_LABEL[editing.kind]
@@ -695,9 +613,23 @@
     previewVisible.value = true
   }
 
-  /** 进入「AI 中台对接」模块，用对话式工作台生成内容 */
-  function goHarness() {
-    router.push(INTELLIGENT_SOP_HARNESS)
+  /** 打开「问问小源」AI 智能体抽屉：文案润色 / 图片处理 */
+  function openAiChat(kind: HarnessMaterialKind) {
+    aiChatKind.value = kind
+    aiChatVisible.value = true
+  }
+
+  /** 小源对话确认后回填：文案→正文；图片→图片素材（打 AIGC 标识），并收起抽屉 */
+  function onAiConfirm(candidate: HarnessCandidate) {
+    if (candidate.kind === 'text') {
+      editing.content = candidate.content
+    } else {
+      materialImage.value = candidate.content
+      editing.content = candidate.content
+      editing.aigcLabeled = true
+      editing.imageSource = 'ai'
+    }
+    aiChatVisible.value = false
   }
 
   function assetFileName(content: string) {
@@ -755,11 +687,8 @@
       needReviewBeforeSend: true,
       gender: kind === 'voice' ? 'male' : undefined
     })
-    instruction.value = ''
-    imgInstruction.value = ''
-    imageAiNote.value = ''
     materialImage.value = ''
-    refImageList.value = []
+    aiChatVisible.value = false
   }
 
   function openCreate() {
@@ -784,18 +713,8 @@
     if (!editing.deptIds?.length) {
       editing.deptIds = defaultViewerDeptIds()
     }
-    if (editing.kind === 'image') {
-      materialImage.value = row.content || ''
-      refImageList.value = [...(row.refImages ?? [])]
-        .filter((s) => s && s !== row.content)
-        .slice(0, MAX_REF_IMAGES)
-    } else {
-      materialImage.value = ''
-      refImageList.value = []
-    }
-    instruction.value = ''
-    imgInstruction.value = ''
-    imageAiNote.value = ''
+    materialImage.value = editing.kind === 'image' ? row.content || '' : ''
+    aiChatVisible.value = false
     if (row.kind === 'text') {
       void reloadPhrases()
       textVisible.value = true
@@ -819,77 +738,13 @@
       activeSopRefs: undefined
     })
     if (!editing.deptIds?.length) editing.deptIds = defaultViewerDeptIds()
-    if (editing.kind === 'image') {
-      materialImage.value = row.content || ''
-      refImageList.value = [...(row.refImages ?? [])]
-        .filter((s) => s && s !== row.content)
-        .slice(0, MAX_REF_IMAGES)
-    } else {
-      materialImage.value = ''
-      refImageList.value = []
-    }
-    instruction.value = ''
-    imgInstruction.value = ''
-    imageAiNote.value = ''
+    materialImage.value = editing.kind === 'image' ? row.content || '' : ''
+    aiChatVisible.value = false
     if (row.kind === 'text') {
       void reloadPhrases()
       textVisible.value = true
     } else if (row.kind === 'image') imageVisible.value = true
     else assetMaintainVisible.value = true
-  }
-
-  async function ensureSaved() {
-    if (editing.id) return true
-    if (!editing.title.trim()) {
-      ElMessage.warning('请先填写素材标题')
-      return false
-    }
-    if (!editing.deptIds?.length) editing.deptIds = defaultViewerDeptIds()
-    if (editing.kind === 'image') {
-      if (materialImage.value) editing.content = materialImage.value
-      editing.refImages = [...refImageList.value]
-    }
-    const saved = await saveIntelliSopMaterial({ ...editing })
-    editing.id = saved.data.id
-    await load()
-    return true
-  }
-
-  async function polishInstruction(kind: 'text' | 'image') {
-    const raw = kind === 'text' ? instruction.value : imgInstruction.value
-    if (!raw.trim()) {
-      ElMessage.warning('请先输入修改提示词')
-      return
-    }
-    polishLoading.value = true
-    try {
-      const res = await polishIntelliSopMaterialInstruction(raw, kind)
-      if (kind === 'text') instruction.value = res.data.instruction
-      else imgInstruction.value = res.data.instruction
-      ElMessage.success('已润色，确认后点击一键生成并填入')
-    } catch (error) {
-      ElMessage.error(error instanceof Error ? error.message : '润色失败')
-    } finally {
-      polishLoading.value = false
-    }
-  }
-
-  async function runTextAi() {
-    if (!instruction.value.trim()) {
-      ElMessage.warning('请先输入或润色修改提示词')
-      return
-    }
-    if (!(await ensureSaved())) return
-    aiLoading.value = true
-    try {
-      const res = await aiTuneIntelliSopMaterialText(editing.id, instruction.value)
-      editing.content = res.data.content
-      ElMessage.success('已生成并填入')
-    } catch (error) {
-      ElMessage.error(error instanceof Error ? error.message : '生成失败')
-    } finally {
-      aiLoading.value = false
-    }
   }
 
   function syncImageContent() {
@@ -902,70 +757,21 @@
       : `/sop-materials/schedule-poster.svg?t=${Date.now()}`
   }
 
-  async function runImageAi() {
-    if (!refImageList.value.length) {
-      ElMessage.warning('请先上传至少一张参考图')
-      return
-    }
-    if (!imgInstruction.value.trim()) {
-      ElMessage.warning('请先输入或润色修改提示词')
-      return
-    }
-    if (!(await ensureSaved())) return
-    aiLoading.value = true
-    try {
-      const referenceCount = refImageList.value.length
-      const res = await aiEditIntelliSopMaterialImage(editing.id, imgInstruction.value, 'edit')
-      // 生成图填入「图片素材」处；已有则替换，参考图列表保留
-      const replaced = Boolean(materialImage.value)
-      materialImage.value = res.data.content
-      syncImageContent()
-      imageAiNote.value = `${res.data.message}（已参考 ${referenceCount} 张图，${replaced ? '已替换图片素材' : '已填入图片素材'}）`
-      editing.aigcLabeled = true
-      editing.imageSource = 'ai'
-      ElMessage.success(replaced ? '已生成并替换图片素材' : '已生成并填入图片素材')
-    } catch (error) {
-      ElMessage.error(error instanceof Error ? error.message : '处理失败')
-    } finally {
-      aiLoading.value = false
-    }
-  }
-
   /** 上传图片素材：仅 1 张，已有则替换 */
   function onMaterialImageUpload(file: { name?: string; raw?: File }) {
     const replaced = Boolean(materialImage.value)
     materialImage.value = imageUrlFromFile(file)
     syncImageContent()
+    editing.aigcLabeled = false
+    editing.imageSource = 'upload'
     ElMessage.success(replaced ? '已替换图片素材' : '已添加图片素材')
   }
 
   function removeMaterialImage() {
     materialImage.value = ''
     syncImageContent()
-    if (!materialImage.value) imageAiNote.value = ''
-  }
-
-  /** 上传参考图：最多 5 张 */
-  function onRefImageUpload(file: { name?: string; raw?: File }) {
-    if (refImageList.value.length >= MAX_REF_IMAGES) {
-      ElMessage.warning(`参考图最多上传 ${MAX_REF_IMAGES} 张`)
-      return
-    }
-    refImageList.value = [...refImageList.value, imageUrlFromFile(file)]
-    ElMessage.success('已添加参考图')
-  }
-
-  function onRefImageReplace(idx: number, file: { name?: string; raw?: File }) {
-    const next = [...refImageList.value]
-    next.splice(idx, 1, imageUrlFromFile(file))
-    refImageList.value = next
-    ElMessage.success('已更换参考图')
-  }
-
-  function removeRefImage(idx: number) {
-    const next = [...refImageList.value]
-    next.splice(idx, 1)
-    refImageList.value = next
+    editing.aigcLabeled = false
+    editing.imageSource = 'upload'
   }
 
   function onAssetUpload(file: { name?: string }) {
@@ -1007,7 +813,6 @@
     editing.name = editing.title
     if (editing.kind === 'image') {
       editing.content = materialImage.value
-      editing.refImages = [...refImageList.value]
     }
     try {
       await saveIntelliSopMaterial({ ...editing })
@@ -1330,23 +1135,22 @@
     }
   }
 
-  .chips {
+  .ai-entry {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
+    gap: 10px;
+    align-items: center;
   }
 
-  .ai-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
+  .ai-entry__icon {
+    margin-right: 4px;
   }
 
-  .ai-note {
-    margin: 8px 0 0;
+  .ai-entry__tip {
+    flex: 1;
+    min-width: 220px;
     font-size: 12px;
+    line-height: 1.6;
     color: var(--el-text-color-secondary);
   }
 

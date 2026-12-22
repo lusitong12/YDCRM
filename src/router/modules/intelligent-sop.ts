@@ -33,10 +33,11 @@ export const intelligentSopRoutes: AppRouteRecord = {
       meta: { title: 'menus.intelligentSop.materials', keepAlive: true }
     },
     {
+      // AI 中台对接内容已并入「原型总览」；此路由保留以便旧链接直达，不再出现在侧栏菜单
       path: 'harness',
       name: 'IntelligentSopHarness',
       component: () => import('@/views/intelligent-sop/HarnessPane.vue'),
-      meta: { title: 'menus.intelligentSop.harness', keepAlive: true }
+      meta: { title: 'menus.intelligentSop.harness', keepAlive: true, isHide: true }
     },
     {
       path: 'sop',

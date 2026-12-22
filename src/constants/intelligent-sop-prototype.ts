@@ -8,14 +8,8 @@ export const SOP_FLOW_NODES = [
   {
     key: 'materials',
     label: '素材库',
-    hint: '五类素材·适用部门',
+    hint: '五类素材·AI 润色/改图·适用部门',
     route: '/intelligent-sop/materials'
-  },
-  {
-    key: 'harness',
-    label: 'AI 中台对接',
-    hint: '对话式生成·确认后回填',
-    route: '/intelligent-sop/harness'
   },
   {
     key: 'config',
@@ -43,28 +37,14 @@ export const SOP_PROTO_CARDS: SopProtoCard[] = [
     key: 'materials',
     step: '①',
     title: '素材库',
-    desc: '文本/图片/视频/文件/语音 + 动态文案；适用部门 ACL；引用进 SOP 后生成快照，改库不同步模板。',
+    desc: '文本/图片/视频/文件/语音 + 动态文案；适用部门 ACL；引用进 SOP 后生成快照，改库不同步模板。新增文本/图片时点「问问小源」从右侧划出 AI 智能体对话，确认后回填。',
     route: '/intelligent-sop/materials',
     layout: 'materials',
     zones: [
       { label: '分组树', row: 1, col: 1, rowSpan: 3 },
       { label: 'Tab · 文本/图/视频/文件/语音/动态文案', row: 1, col: 2, colSpan: 2 },
       { label: '列表 · 标题/适用部门/是否审核', row: 2, col: 2, colSpan: 2 },
-      { label: '编辑 · 多图参考 + AI 改图填入', row: 3, col: 2, colSpan: 2 }
-    ]
-  },
-  {
-    key: 'harness',
-    step: '① -A',
-    title: 'AI 中台对接',
-    desc: '素材库对话式生产：文本/图片走中台 Harness；草稿按悠哉 ID 存中台；确认后回调只带 5 个字段建待确认单，人工复核保存才入库。',
-    route: '/intelligent-sop/harness',
-    layout: 'materials',
-    zones: [
-      { label: '对接流程 · 两段确认', row: 1, col: 1, colSpan: 2 },
-      { label: '回调载荷范围 · 只收 5 字段', row: 1, col: 3 },
-      { label: '对话式工作台 · 草稿保留', row: 2, col: 1, colSpan: 2 },
-      { label: '待确认回填单 · 复核才入库', row: 2, col: 3 }
+      { label: '编辑 · 问问小源 AI 对话回填', row: 3, col: 2, colSpan: 2 }
     ]
   },
   {
