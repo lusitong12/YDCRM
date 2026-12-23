@@ -40,8 +40,8 @@ jobs:
           VITE_DROP_CONSOLE: "true"
         run: npx vite build --base=/YDCRM/
 
-      - name: SPA fallback for history routing
-        run: cp dist/index.html dist/404.html
+      - name: Generate static entries for history routing
+        run: npx tsx scripts/generate-static-entries.ts /YDCRM/
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
