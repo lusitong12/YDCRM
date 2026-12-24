@@ -17,8 +17,8 @@ import type { IntelliSopTemplate, SopPlanStartExecMode } from '@/types/intellige
  * 档位：
  *  - 范围类 5 项全部一致 → 高重叠。
  *  - 部分一致 → 疑似重叠。
- * 两档在保存时都会弹「用户范围重合」提醒（逐条列出重合模板名称），确认后照常保存；
- * 列表仍标记「与 N 个模板存在范围交叉」。各模板独立生成与发送，不做跨模板限流。
+ * 两档在保存时都会弹「用户重叠」提醒（逐条列出重合模板名称），确认后照常保存；
+ * 列表仍标记「与 N 个模板存在用户重叠」。各模板独立生成与发送，不做跨模板限流。
  */
 
 export type SopOverlapFieldKey =

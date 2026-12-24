@@ -90,6 +90,11 @@
             <span :class="{ muted: !row.expiredCount }">{{ row.expiredCount ?? 0 }}</span>
           </template>
         </ElTableColumn>
+        <ElTableColumn label="已取消客户数" width="110" align="center">
+          <template #default="{ row }">
+            <span :class="{ muted: !row.cancelledCount }">{{ row.cancelledCount ?? 0 }}</span>
+          </template>
+        </ElTableColumn>
         <ElTableColumn label="客户条件筛选" min-width="140">
           <template #default="{ row }">
             <SopTextEllipsis :text="row.taskAudienceScope" :max-chars="10" />

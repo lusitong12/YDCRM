@@ -114,6 +114,8 @@
       <SopPrototypeWireframes :cards="protoCards" @navigate="go" />
     </section>
 
+    <SopTaskGenerationFlow />
+
     <AiHarnessSection />
 
     <section class="section boundary">
@@ -139,6 +141,7 @@
   import SolutionDiagramRow from './components/SolutionDiagramRow.vue'
   import SopFlowStrip from './components/SopFlowStrip.vue'
   import SopPrototypeWireframes from './components/SopPrototypeWireframes.vue'
+  import SopTaskGenerationFlow from './components/SopTaskGenerationFlow.vue'
   import AiHarnessSection from './components/AiHarnessSection.vue'
 
   defineOptions({ name: 'IntelligentSopOverviewPane' })

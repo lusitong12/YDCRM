@@ -104,14 +104,15 @@ export function sopExecDisplayStatusLabel(row: Parameters<typeof sopExecDisplayS
 /**
  * 子任务发送状态（规则说明）：
  * 1）已取消：发送任务被取消；
- * 2）未发送：从未发送过，且名单内无客户失效；
+ * 2）未发送：从未发送过，且名单内无客户失效、无客户取消；
  * 3）发送中：已开始发送，但仍存在待发送；
  * 4）部分成功：全部执行完毕，存在发送失败或客户失效；
  * 5）全部成功：全部执行完毕且全部发送成功（列表统一展示「已发送」）；
  * 6）已失败：全部执行完毕且全部失败；
  * 7）已失效：名单内客户全部在发送前失效（不发送）。
  *
- * 目标客户数（生成时圈定）= 成功 + 失败 + 待发送 + 已失效，四态互斥。
+ * 目标客户数（生成时圈定）= 成功 + 失败 + 待发送 + 已失效 + 已取消，五态互斥。
+ * 已取消客户不再参与本次发送，判定「是否还有待发送」时需从分母中扣除。
  */
 export function sopSendOutcome(row: {
   status: SopTaskRunStatus
@@ -119,6 +120,8 @@ export function sopSendOutcome(row: {
   failCount: number
   /** 已失效客户数 */
   expiredCount?: number
+  /** 已取消客户数（人工在明细批量取消，取消后不再发送） */
+  cancelledCount?: number
   /** 目标客户数（用于判断是否「全部执行完毕」） */
   targetTotal?: number
   executedAt?: string
@@ -130,26 +133,36 @@ export function sopSendOutcome(row: {
   const success = row.successCount || 0
   const fail = row.failCount || 0
   const expired = row.expiredCount || 0
+  const cancelled = row.cancelledCount || 0
   const settled = success + fail
-  const total = typeof row.targetTotal === 'number' ? row.targetTotal : settled + expired
-  const handled = settled + expired
-  // 名单内客户全部失效、从未发出任何一条
-  if (expired > 0 && settled === 0 && handled >= total) return 'expired'
+  const total =
+    typeof row.targetTotal === 'number' ? row.targetTotal : settled + expired + cancelled
+  /** 扣除已取消客户后仍需发送的客户数，用于判断是否「还有待发送」 */
+  const remaining = Math.max(0, total - settled - expired - cancelled)
+  // 名单内客户全部失效 / 全部取消，且一条未发出
+  if (settled === 0 && remaining === 0) {
+    if (expired > 0 && cancelled === 0) return 'expired'
+    if (cancelled > 0 && expired === 0) return 'cancelled'
+  }
   if (!done || row.status === 'pending') {
-    // 从未发出
-    if (handled === 0) return 'unsent'
-    // 已开始发送（含部分失效）但仍存在待发送
-    if (handled < total) return 'sending'
-    // 已全部处理但未标记完成：按处理结果定性
-    if (fail === 0 && expired === 0) return 'all_success'
-    if (success === 0 && fail === 0) return 'expired'
-    if (success === 0) return 'failed'
+    // 从未发出过任何客户：无论名单里有多少失效 / 取消，都仍是「未发送」
+    if (settled === 0) {
+      if (remaining > 0) return 'unsent'
+      return expired > 0 ? 'expired' : 'cancelled'
+    }
+    // 已开始发送但仍存在待发送
+    if (remaining > 0) return 'sending'
+    // 待发送已清零：按处理结果定性（失效 / 取消同样算「非全成功」）
+    const irregular = fail > 0 || expired > 0 || cancelled > 0
+    if (!irregular) return 'all_success'
+    if (success === 0) return fail > 0 ? 'failed' : expired > 0 ? 'expired' : 'cancelled'
     return 'partial'
   }
-  if (success > 0 && (fail > 0 || expired > 0)) return 'partial'
-  if (fail > 0 && success === 0) return 'failed'
-  if (success > 0) return 'all_success'
+  const irregular = fail > 0 || expired > 0 || cancelled > 0
+  if (success > 0) return irregular ? 'partial' : 'all_success'
+  if (fail > 0) return 'failed'
   if (expired > 0) return 'expired'
+  if (cancelled > 0) return 'cancelled'
   return 'unsent'
 }
 
@@ -158,6 +171,7 @@ export function sopSendOutcomeLabel(row: {
   successCount: number
   failCount: number
   expiredCount?: number
+  cancelledCount?: number
   targetTotal?: number
   executedAt?: string
   endedAt?: string
@@ -174,6 +188,8 @@ export function sopSendOutcomeForReviewList(
 ) {
   const outcome = sopSendOutcome(row)
   if (outcome === 'expired') return 'expired' as const
+  /** 名单内客户已全部被取消：不发送，直接呈现「已取消」（优先于「待审核」） */
+  if (outcome === 'cancelled') return 'cancelled' as const
   const review = sopReviewListStatus(row)
   if (review === 'pending') return 'unsent' as const
   if (review === 'cancelled') return 'cancelled' as const

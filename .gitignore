@@ -19,3 +19,10 @@ coverage
 # Local ML model weights (do not push)
 .agents/skills/meeting-voice/models/
 **/faster-whisper*/
+
+# WorkBuddy 本地交付/截图/验证脚本（不入库）
+.tmp/
+.wb-deliver/
+.wb-*.mjs
+.wb-*.py
+_feishu/

@@ -435,13 +435,34 @@ export type SopContentKind = MaterialKind | 'voice'
 
 export type TaskSendContentTab = 'text' | 'image' | 'video' | 'file' | 'voice'
 /**
- * 单客户触达结果（互斥四态）
- * 目标数（生成时圈定） = 触达成功 + 触达失败 + 待发送 + 已失效。
+ * 单客户触达结果（互斥五态）
+ * 目标数（生成时圈定） = 触达成功 + 触达失败 + 待发送 + 已失效 + 已取消。
  * - 非好友、已删好友、未登录等不再单列「已跳过」，一律归 failed，由 failReason 说明具体原因。
  * - 已失效：生成后、发送前 10 分钟冻结前，客户不再满足圈选条件（如进入新期次、期次状态变化、
  *   客户条件不再满足、被拉黑 / 删好友等），该客户不发送并标记为「已失效」，由 expiredReason 说明原因。
+ * - 已取消：人工在「客户明细」批量取消发送（如圈错客户），取消后不再发送，
+ *   由 cancelReason 说明取消原因；执行发送时已取消客户直接跳过。
  */
-export type DeliveryStatus = 'success' | 'failed' | 'pending' | 'expired'
+export type DeliveryStatus = 'success' | 'failed' | 'pending' | 'expired' | 'cancelled'
+
+/**
+ * 明细取消发送原因（必填）。
+ * 用于「客户明细」批量取消发送：圈定后客户圈错时，人工取消该客户本次发送并留痕。
+ */
+export type SopRecipientCancelReason =
+  | 'customer_mistake'
+  | 'condition_changed'
+  | 'manual_review'
+  | 'customer_request'
+  | 'other'
+
+export const SOP_RECIPIENT_CANCEL_REASON_LABEL: Record<SopRecipientCancelReason, string> = {
+  customer_mistake: '客户圈定错误（不该发）',
+  condition_changed: '客户条件已变化，不再符合本次触达',
+  manual_review: '人工复核后决定不发',
+  customer_request: '客户主动要求不要发送',
+  other: '其他原因'
+}
 
 export interface SopTemplateTaskContent {
   id: string
@@ -456,7 +477,7 @@ export interface SopTemplateTaskContent {
   needReviewBeforeSend?: boolean
 }
 
-/** 发送任务里的一条待发内容，审核时用提示词改写正文 */
+/** 发送任务里的一条待发内容；正文/图片由「问问小源」AI 助手确认后回填 */
 export interface SopSendContentPiece {
   id: string
   order: number
@@ -469,8 +490,8 @@ export interface SopSendContentPiece {
   materialId?: string
   /** 素材是否需审核（展示用） */
   needReviewBeforeSend?: boolean
-  /** 审核改图：多张参考图（原图保留可删） */
-  refImages?: string[]
+  /** 图片素材是否由 AI 助手生成（展示「含 AIGC 标识」） */
+  aigcLabeled?: boolean
 }
 
 /** 子任务开始时间基准 */
@@ -841,6 +862,8 @@ export interface IntelliSopPlanInstance {
   failCount: number
   /** 已失效客户数（生成后因不满足条件被移出发送、标记为已失效的客户） */
   expiredCount?: number
+  /** 已取消客户数（人工在客户明细/待审核列表取消发送，取消后不发送） */
+  cancelledCount?: number
   lostCount: number
   startAt: string
   /** 触发条件展示（具体时间或标签配置） */
@@ -921,6 +944,8 @@ export interface IntelliSopPlanTaskRun {
   failCount: number
   /** 已失效客户数（生成后、发送前 10 分钟冻结前被移除并标记失效的客户） */
   expiredCount?: number
+  /** 已取消客户数（人工在明细批量取消发送，取消后不再发送） */
+  cancelledCount?: number
   /** 子任务客户条件范围（模板客群 ± 本任务追加） */
   taskAudienceScope?: string
   serviceDate?: string
@@ -986,6 +1011,8 @@ export interface IntelliSopSubTaskSendRow {
   failCount: number
   /** 已失效客户数（生成后、发送前 10 分钟冻结前不再满足圈选条件的客户） */
   expiredCount?: number
+  /** 已取消客户数（人工在客户明细批量取消发送，取消后不再发送） */
+  cancelledCount?: number
   /** 聚合行预计算是否逾期（按子 run 判定） */
   isOverdue?: boolean
   /** 执行组（适用部门）· 一格一组一条数据 */
@@ -1009,6 +1036,8 @@ export interface IntelliSopRecipientDelivery {
   salesperson: string
   deptName: string
   managedAccount: string
+  /** 客户手机号（列表隐藏中间 4 位，点击可直接调起外呼系统） */
+  phone?: string
   status: DeliveryStatus
   failReason: string
   sentAt: string
@@ -1016,6 +1045,14 @@ export interface IntelliSopRecipientDelivery {
   expiredReason?: string
   /** 失效判定时间（status='expired' 时填写） */
   expiredAt?: string
+  /** 取消原因（status='cancelled' 时填写）· 人工批量取消发送时必填 */
+  cancelReason?: string
+  /** 取消分类（status='cancelled' 时填写） */
+  cancelReasonType?: SopRecipientCancelReason
+  /** 取消时间（status='cancelled' 时填写） */
+  cancelledAt?: string
+  /** 取消操作人（status='cancelled' 时填写） */
+  cancelledBy?: string
 }
 
 export const SOP_OBJECT_RULE_LABEL: Record<SopObjectRule, string> = {
@@ -1060,7 +1097,8 @@ export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
   success: '触达成功',
   failed: '触达失败',
   pending: '待发送',
-  expired: '已失效'
+  expired: '已失效',
+  cancelled: '已取消'
 }
 
 export const SOP_TASK_TIME_ANCHOR_LABEL: Record<SopTaskTimeAnchor, string> = {

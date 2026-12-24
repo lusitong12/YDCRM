@@ -123,6 +123,11 @@
               <span :class="{ 'cell-muted': !row.expiredCount }">{{ row.expiredCount ?? 0 }}</span>
             </template>
           </ElTableColumn>
+          <ElTableColumn label="已取消客户数" width="110" align="center">
+            <template #default="{ row }">
+              <span :class="{ 'cell-muted': !row.cancelledCount }">{{ row.cancelledCount ?? 0 }}</span>
+            </template>
+          </ElTableColumn>
           <ElTableColumn label="期次名称" min-width="160">
             <template #default="{ row }">
               <ElTooltip placement="top" :disabled="!termTipNames(row).length" :show-after="200">
@@ -344,6 +349,7 @@
       成功客户数: row.successCount,
       失败客户数: row.failCount,
       已失效客户数: row.expiredCount ?? 0,
+      已取消客户数: row.cancelledCount ?? 0,
       期次名称: formatTermNames(row),
       SOP模板: row.planName || row.templateName || '—',
       执行组: formatPlanRowDeptDisplay(row),

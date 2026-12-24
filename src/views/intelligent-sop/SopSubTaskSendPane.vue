@@ -77,11 +77,25 @@
     </ElCard>
     <ElCard shadow="never" class="table-card">
       <div class="table-toolbar">
-        <ElButton type="danger" plain :disabled="!selected.length" @click="batchCancel">
+        <ElButton
+          type="danger"
+          plain
+          :disabled="!cancellableSelected.length"
+          @click="batchCancel"
+        >
           批量取消发送
         </ElButton>
         <ElButton :disabled="!filtered.length" @click="onExport">导出</ElButton>
-        <span v-if="selected.length" class="picked">已选 {{ selected.length }} 条</span>
+        <span v-if="selected.length" class="picked">
+          已选 {{ selected.length }} 条{{
+            cancellableSelected.length !== selected.length
+              ? `（其中 ${cancellableSelected.length} 条可取消）`
+              : ''
+          }}
+        </span>
+        <span class="cancel-tip">
+          未发送、发送中均可批量取消；发送中仅取消其中未发送的客户，取消需填写原因。
+        </span>
       </div>
       <ElTable
         v-loading="loading"
@@ -141,6 +155,11 @@
             <span :class="{ muted: !row.expiredCount }">{{ row.expiredCount ?? 0 }}</span>
           </template>
         </ElTableColumn>
+        <ElTableColumn label="已取消客户数" width="110" align="center">
+          <template #default="{ row }">
+            <span :class="{ muted: !row.cancelledCount }">{{ row.cancelledCount ?? 0 }}</span>
+          </template>
+        </ElTableColumn>
         <ElTableColumn label="期次名称" min-width="160">
           <template #default="{ row }">
             <ElTooltip placement="top" :disabled="!termTipNames(row).length" :show-after="200">
@@ -175,13 +194,21 @@
         <ElTableColumn label="更新部门" min-width="120" show-overflow-tooltip>
           <template #default="{ row }">{{ row.updaterDept || '—' }}</template>
         </ElTableColumn>
-        <ElTableColumn label="操作" width="180" fixed="right" class-name="op-col-nowrap">
+        <ElTableColumn label="操作" width="220" fixed="right" class-name="op-col-nowrap">
           <template #default="{ row }">
             <ElButton v-if="isReviewableRow(row)" link type="primary" @click="openContent(row)">
               审核
             </ElButton>
             <ElButton link type="primary" @click="openContentView(row)">查看</ElButton>
             <ElButton link type="primary" @click="goRecipients(row)">明细</ElButton>
+            <ElButton
+              v-if="canCancelRow(row)"
+              link
+              type="danger"
+              @click="cancelOne(row)"
+            >
+              取消发送
+            </ElButton>
           </template>
         </ElTableColumn>
       </ElTable>
@@ -203,13 +230,21 @@
       :allow-download="false"
       @confirm="confirmReview"
     />
+
+    <CancelReasonDialog
+      v-model="cancelVisible"
+      :count="cancelTargetIds.length"
+      :scenario="cancelScenario"
+      :submitting="cancelSubmitting"
+      @confirm="onCancelConfirm"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
   import { computed, onMounted, reactive, ref } from 'vue'
   import { useRouter } from 'vue-router'
-  import { ElMessage, ElMessageBox } from 'element-plus'
+  import { ElMessage } from 'element-plus'
   import {
     cancelIntelliSopSubTaskSend,
     fetchIntelliSopSubTaskSendList,
@@ -217,6 +252,7 @@
   } from '@/api/intelligent-sop'
   import type {
     IntelliSopSubTaskSendRow,
+    SopRecipientCancelReason,
     SopSendContentPiece
   } from '@/types/intelligent-sop'
   import { matchesDeptFilter } from '@/utils/intelligent-sop-dept-filter'
@@ -246,6 +282,7 @@
   import SendContentDialog from './components/SendContentDialog.vue'
   import SopTextEllipsis from './components/SopTextEllipsis.vue'
   import ExecGroupTreePicker from './components/ExecGroupTreePicker.vue'
+  import CancelReasonDialog from './components/CancelReasonDialog.vue'
 
   defineOptions({ name: 'SopSubTaskSendPane' })
 
@@ -264,6 +301,11 @@
   const contentReadonly = ref(false)
   const contentPieces = ref<SopSendContentPiece[]>([])
   const reviewingId = ref('')
+  /** 批量 / 单条取消：待取消任务 id、场景与提交状态 */
+  const cancelVisible = ref(false)
+  const cancelTargetIds = ref<string[]>([])
+  const cancelScenario = ref<'batch' | 'single'>('batch')
+  const cancelSubmitting = ref(false)
   const filters = reactive({
     taskDateRange: null as [string, string] | null,
     termName: '',
@@ -335,11 +377,25 @@
     return sopSendOutcomeListLabelForReviewList(row)
   }
 
+  /**
+   * 可取消规则：
+   * - 未发送（含待审核未发出）：整行取消
+   * - 发送中：可取消，取消时将其下未发送的客户全部取消，已在途/已发成功的不变
+   * - 已取消 / 已失效 / 已发送完成：不可再取消
+   */
   function canCancelRow(row: IntelliSopSubTaskSendRow) {
     if (row.status === 'cancelled') return false
     const outcome = sopSendOutcomeForReviewList(row)
-    return outcome === 'unsent'
+    return outcome === 'unsent' || outcome === 'sending'
   }
+
+  /** 已勾选且可取消的行 */
+  const cancellableSelected = computed(() => selected.value.filter(canCancelRow))
+
+  /** 已勾选且为「发送中」的行，用于取消前二次提示 */
+  const sendingSelected = computed(
+    () => cancellableSelected.value.filter((r) => sopSendOutcomeForReviewList(r) === 'sending')
+  )
 
   function onSelectionChange(rows: IntelliSopSubTaskSendRow[]) {
     selected.value = rows
@@ -418,33 +474,47 @@
     }
   }
 
-  async function doCancel(ids: string[]) {
-    if (!ids.length) return
-    try {
-      await ElMessageBox.confirm(
-        `确定取消 ${ids.length} 条未发送任务？取消后不可恢复发送。`,
-        '取消发送',
-        { type: 'warning', confirmButtonText: '取消发送', cancelButtonText: '返回' }
-      )
-    } catch {
+  /** 批量取消：未发送 / 发送中均可，发送中只取消其中未发送的客户；原因必填 */
+  function batchCancel() {
+    const ids = cancellableSelected.value.map((r) => r.id)
+    if (!ids.length) {
+      ElMessage.warning('请选择未发送或发送中的任务')
       return
     }
+    cancelTargetIds.value = ids
+    cancelScenario.value = 'batch'
+    cancelVisible.value = true
+  }
+
+  /** 单条取消 */
+  function cancelOne(row: IntelliSopSubTaskSendRow) {
+    if (!canCancelRow(row)) return
+    cancelTargetIds.value = [row.id]
+    cancelScenario.value = 'single'
+    cancelVisible.value = true
+  }
+
+  async function onCancelConfirm(payload: { reasonType: SopRecipientCancelReason; reason: string }) {
+    const ids = cancelTargetIds.value
+    if (!ids.length) return
+    cancelSubmitting.value = true
     try {
-      const res = await cancelIntelliSopSubTaskSend(ids)
-      ElMessage.success(`已取消 ${res.data.cancelled} 条`)
+      const res = await cancelIntelliSopSubTaskSend(ids, payload.reason, payload.reasonType)
+      const sendingCount = sendingSelected.value.length
+      ElMessage.success(
+        sendingCount
+          ? `已取消 ${res.data.cancelled} 条；其中 ${sendingCount} 条发送中任务，其未发送客户已一并取消`
+          : `已取消 ${res.data.cancelled} 条`
+      )
+      cancelVisible.value = false
+      cancelTargetIds.value = []
+      selected.value = []
       await load()
     } catch (error) {
       ElMessage.error(error instanceof Error ? error.message : '取消失败')
+    } finally {
+      cancelSubmitting.value = false
     }
-  }
-
-  function batchCancel() {
-    const ids = selected.value.filter(canCancelRow).map((r) => r.id)
-    if (!ids.length) {
-      ElMessage.warning('请选择可取消的未发送任务')
-      return
-    }
-    void doCancel(ids)
   }
 
   function goRecipients(row: IntelliSopSubTaskSendRow) {
@@ -481,11 +551,13 @@
       成功客户数: row.successCount ?? '',
       失败客户数: row.failCount ?? '',
       已失效客户数: row.expiredCount ?? 0,
+      已取消客户数: row.cancelledCount ?? 0,
       期次名称: formatTermNames(row),
       SOP模板: row.templateName || '',
       计划发送时间: row.scheduledAt || '',
       审核时间: row.reviewedAt || '',
       实际执行时间: row.executedAt || '',
+      取消发送时间: row.cancelledAt || '',
       更新人: row.updater || '',
       更新部门: row.updaterDept || ''
     }))
@@ -514,6 +586,12 @@
 
   .picked {
     font-size: 13px;
+    color: var(--el-text-color-secondary);
+  }
+
+  .cancel-tip {
+    margin-left: auto;
+    font-size: 12px;
     color: var(--el-text-color-secondary);
   }
 

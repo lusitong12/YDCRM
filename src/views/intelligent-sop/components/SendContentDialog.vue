@@ -54,7 +54,7 @@
               action="#"
               :auto-upload="false"
               :show-file-list="false"
-              accept="image/*"
+              accept=".jpg,.jpeg,.png"
               @change="(file) => onImageAssetUpload(item, file)"
             >
               <ElButton>{{ item.media ? '更换图片素材' : '上传图片素材' }}</ElButton>
@@ -62,6 +62,7 @@
             <ElButton v-if="item.media" link type="danger" @click="removeImageAsset(item)">
               删除
             </ElButton>
+            <ElTag v-if="item.aigcLabeled" size="small" type="warning">含 AIGC 标识</ElTag>
           </div>
           <SendContentMediaPreview
             v-if="item.media"
@@ -70,33 +71,8 @@
             :show-caption="false"
             :allow-download="false"
           />
-          <div v-else class="empty-media">尚未上传图片素材，可由下方「一键生成并填入」生成并填入</div>
-
-          <span class="prompt-label">参考图</span>
-          <div class="actions">
-            <ElUpload
-              action="#"
-              :auto-upload="false"
-              :show-file-list="false"
-              accept="image/*"
-              multiple
-              @change="(file) => onRefImageUpload(item, file)"
-            >
-              <ElButton>上传参考图</ElButton>
-            </ElUpload>
-          </div>
-          <div v-if="item.refImages?.length" class="ref-grid">
-            <div v-for="(src, idx) in item.refImages" :key="`${src}-${idx}`" class="ref-item">
-              <ElImage
-                :src="src"
-                :preview-src-list="item.refImages"
-                :initial-index="idx"
-                preview-teleported
-                fit="contain"
-                class="ref-thumb"
-              />
-              <ElButton link type="danger" @click="removeRefImage(item, idx)">删除</ElButton>
-            </div>
+          <div v-else class="empty-media">
+            仅支持 1 张发送用图；可点下方「问问小源」由 AI 助手生成后填入
           </div>
         </template>
         <template v-else-if="isMediaKind(item.kind) && !readonly">
@@ -125,21 +101,18 @@
           </ElUpload>
         </div>
 
-        <div v-if="!readonly && canPrompt(item.kind)" class="prompt">
-          <span class="prompt-label">修改提示词</span>
-          <ElInput
-            v-model="item.prompt"
-            type="textarea"
-            :rows="3"
-            :placeholder="MATERIAL_INSTRUCTION_PLACEHOLDER"
-          />
-          <MaterialInstructionPrompts v-model="item.prompt" :active="modelValue" />
-          <div class="actions">
-            <ElButton :loading="polishId === item.id" @click="polish(item)">润色提示词</ElButton>
-            <ElButton type="primary" :loading="generateId === item.id" @click="generate(item)">
-              一键生成并填入
-            </ElButton>
-          </div>
+        <div v-if="!readonly && canPrompt(item.kind)" class="ai-entry">
+          <ElButton type="primary" plain @click="openAiChat(item)">
+            <ElIcon class="ai-entry__icon" :size="14"><MagicStick /></ElIcon>
+            问问小源
+          </ElButton>
+          <span class="ai-entry__tip">
+            {{
+              item.kind === 'image'
+                ? '点开从右侧划出 AI 助手：可上传参考图、多轮对话生成图片，确认后回填到上方「图片素材」并自动打 AIGC 标识。'
+                : '点开从右侧划出 AI 助手：说清要写什么，多轮对话产出文案，确认后回填到上方正文。'
+            }}
+          </span>
         </div>
       </div>
 
@@ -160,19 +133,20 @@
       :groups="materialGroups"
       @picked="onMaterialsPicked"
     />
+
+    <AskXiaoyuanDrawer v-model="aiChatVisible" :kind="aiChatKind" @confirm="onAiConfirm" />
   </ElDialog>
 </template>
 
 <script setup lang="ts">
   import { ref, watch } from 'vue'
   import { ElMessage, type InputInstance, type UploadFile } from 'element-plus'
+  import { MagicStick } from '@element-plus/icons-vue'
   import {
     fetchIntelliSopCommonPhrases,
     fetchIntelliSopMaterialGroups,
-    fetchIntelliSopMaterials,
-    polishIntelliSopMaterialInstruction
+    fetchIntelliSopMaterials
   } from '@/api/intelligent-sop'
-  import { MATERIAL_INSTRUCTION_PLACEHOLDER } from '@/constants/intelligent-sop-material-instruction'
   import {
     INTELLI_MATERIAL_KIND_LABEL,
     type IntelliSopCommonPhrase,
@@ -181,13 +155,14 @@
     type SopContentKind,
     type SopSendContentPiece
   } from '@/types/intelligent-sop'
+  import type { HarnessCandidate, HarnessMaterialKind } from '@/types/intelligent-sop-harness'
   import { renderDynamicPhraseBody } from '@/utils/intelligent-sop-dynamic-param'
   import {
     normalizeSendContentPiece,
     sendPieceDedupeKey,
     sendPieceFromMaterial
   } from '@/utils/intelligent-sop-send-content'
-  import MaterialInstructionPrompts from './MaterialInstructionPrompts.vue'
+  import AskXiaoyuanDrawer from './AskXiaoyuanDrawer.vue'
   import MaterialPickerDialog from './MaterialPickerDialog.vue'
   import SendContentMediaPreview from './SendContentMediaPreview.vue'
   import TextInsertToolbar from './TextInsertToolbar.vue'
@@ -211,14 +186,16 @@
   }>()
 
   const local = ref<SopSendContentPiece[]>([])
-  const polishId = ref('')
-  const generateId = ref('')
   const materialPickerOpen = ref(false)
   const materialLoading = ref(false)
   const materials = ref<IntelliSopMaterial[]>([])
   const materialGroups = ref<IntelliSopMaterialGroup[]>([])
   const phrases = ref<IntelliSopCommonPhrase[]>([])
   const pieceInputRefs = ref<Record<string, InputInstance | null>>({})
+  /** AI 助手（问问小源）抽屉：当前正在改写的发送内容块 */
+  const aiChatVisible = ref(false)
+  const aiChatKind = ref<HarnessMaterialKind>('text')
+  const aiTargetId = ref('')
   /** 本会话 createObjectURL；取消关闭时释放；确认时 clear 不 revoke，交给外层持有 */
   const sessionBlobs = new Set<string>()
 
@@ -255,16 +232,12 @@
         revokeSessionBlobs()
         local.value = []
         materialPickerOpen.value = false
+        aiChatVisible.value = false
+        aiTargetId.value = ''
         return
       }
       sessionBlobs.clear()
-      local.value = props.contents.map((item) => {
-        const row = normalizeSendContentPiece({ ...item })
-        if (row.kind === 'image' && !row.refImages?.length && row.media) {
-          row.refImages = [row.media]
-        }
-        return row
-      })
+      local.value = props.contents.map((item) => normalizeSendContentPiece({ ...item }))
       void loadPhrases()
     }
   )
@@ -379,32 +352,6 @@
     item.body = raw.name
   }
 
-  async function polish(item: SopSendContentPiece) {
-    const raw = item.prompt.trim()
-    if (!raw) {
-      ElMessage.warning('请先输入修改提示词')
-      return
-    }
-    polishId.value = item.id
-    try {
-      const kind = item.kind === 'image' ? 'image' : 'text'
-      const res = await polishIntelliSopMaterialInstruction(raw, kind)
-      item.prompt = res.data.instruction
-      ElMessage.success('已润色，确认后点击一键生成并填入')
-    } catch (error) {
-      ElMessage.error(error instanceof Error ? error.message : '润色失败')
-    } finally {
-      polishId.value = ''
-    }
-  }
-
-  function generatedBody(item: SopSendContentPiece, prompt: string) {
-    if (item.kind === 'text') {
-      return `【正文】${prompt}。保留合规提示，不新增收益承诺。`
-    }
-    return `已按「${prompt}」生成${kindLabel(item.kind)}「${item.name}」的发送说明。`
-  }
-
   function onImageAssetUpload(item: SopSendContentPiece, file: UploadFile) {
     const raw = file.raw
     if (!raw) return
@@ -414,6 +361,7 @@
     item.media = url
     item.name = raw.name
     item.body = raw.name
+    item.aigcLabeled = false
     ElMessage.success('已上传图片素材')
   }
 
@@ -422,47 +370,35 @@
     item.media = ''
     item.name = ''
     item.body = ''
+    item.aigcLabeled = false
   }
 
-  function onRefImageUpload(item: SopSendContentPiece, file: UploadFile) {
-    const raw = file.raw
-    if (!raw) return
-    const url = URL.createObjectURL(raw)
-    sessionBlobs.add(url)
-    item.refImages = [...(item.refImages || []), url]
-    ElMessage.success('已添加参考图')
+  /** 打开「问问小源」AI 助手：按内容类型进入图片处理 / 文案润色 */
+  function openAiChat(item: SopSendContentPiece) {
+    aiTargetId.value = item.id
+    aiChatKind.value = item.kind === 'image' ? 'image' : 'text'
+    aiChatVisible.value = true
   }
 
-  function removeRefImage(item: SopSendContentPiece, idx: number) {
-    const refs = [...(item.refImages || [])]
-    const [removed] = refs.splice(idx, 1)
-    if (removed) dropSessionBlob(removed)
-    item.refImages = refs
-  }
-
-  async function generate(item: SopSendContentPiece) {
-    const prompt = item.prompt.trim()
-    if (!prompt) {
-      ElMessage.warning('请先输入或润色修改提示词')
+  /** AI 助手「确认回填」：文本→正文；图片→图片素材（并打 AIGC 标识） */
+  function onAiConfirm(candidate: HarnessCandidate) {
+    const item = local.value.find((row) => row.id === aiTargetId.value)
+    if (!item) {
+      aiChatVisible.value = false
       return
     }
-    if (item.kind === 'image' && !item.refImages?.length) {
-      ElMessage.warning('请先上传至少一张参考图')
-      return
-    }
-    generateId.value = item.id
-    item.body = generatedBody(item, prompt)
-    if (item.kind === 'image') {
-      // 结果图写入 media，参考图列表保留
-      item.media = item.refImages?.[0]
-        ? `${item.refImages[0]}${item.refImages[0].includes('?') ? '&' : '?'}ai=1`
-        : '/sop-materials/schedule-poster.svg?ai=1'
-      item.name = item.name || 'AI改图结果'
-      ElMessage.success(`已根据 ${item.refImages?.length || 0} 张参考图生成并填入，原参考图仍保留`)
+    if (candidate.kind === 'text') {
+      item.body = candidate.content
+      ElMessage.success(`已回填到内容${item.order}正文`)
     } else {
-      ElMessage.success('已生成并填入')
+      if (item.media) dropSessionBlob(item.media)
+      item.media = candidate.content
+      item.name = item.name || 'AI 生成图片'
+      item.body = item.name
+      item.aigcLabeled = true
+      ElMessage.success(`已回填到内容${item.order}图片素材`)
     }
-    generateId.value = ''
+    aiChatVisible.value = false
   }
 
   function confirm() {

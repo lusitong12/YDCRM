@@ -32,9 +32,11 @@ export {
   fetchSubTaskSendListMock,
   saveSubTaskSendReviewMock,
   cancelSubTaskSendMock,
+  cancelRecipientDeliveriesMock,
   saveTemplateMock,
   setIntelliSopTemplateStatusMock,
   batchSetIntelliSopTemplateStatusMock,
+  deleteTemplateMock,
   batchSetIntelliSopPlanEnabledMock,
   listActiveSopRefsByMaterialMock
 } from '@/mock/intelligent-sop/template-plan-seed'

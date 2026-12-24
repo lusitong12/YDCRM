@@ -36,9 +36,11 @@ import {
   fetchSubTaskSendListMock,
   saveSubTaskSendReviewMock,
   cancelSubTaskSendMock,
+  cancelRecipientDeliveriesMock,
   saveTemplateMock,
   setIntelliSopTemplateStatusMock,
   batchSetIntelliSopTemplateStatusMock,
+  deleteTemplateMock,
   batchSetIntelliSopPlanEnabledMock,
   fetchCommonPhrasesMock,
   saveCommonPhraseMock,
@@ -76,6 +78,7 @@ import type {
   IntelliSopSubTaskSendRow,
   SopSendContentPiece,
   IntelliSopRecipientDelivery,
+  SopRecipientCancelReason,
   IntelliSopTemplate,
   SopDefStatus,
   ImagePathKind,
@@ -397,6 +400,12 @@ export function batchUpdateIntelliSopTemplateStatus(ids: string[], status: SopDe
   })
 }
 
+/** 删除 SOP 模板（仅禁用且无生成任务可删） */
+export function deleteIntelliSopTemplate(id: string) {
+  if (USE_MOCK) return mockResponse(() => deleteTemplateMock(id))
+  return request.post({ url: '/intelligent-sop/templates/delete', data: { id } })
+}
+
 /** 批量启用 / 禁用 SOP 实例（禁用后不再自动生成子任务） */
 export function batchUpdateIntelliSopPlanEnabled(ids: string[], enabled: boolean) {
   if (USE_MOCK) return mockResponse(() => batchSetIntelliSopPlanEnabledMock(ids, enabled))
@@ -436,12 +445,30 @@ export function saveIntelliSopSubTaskReview(id: string, contents: SopSendContent
   })
 }
 
-/** 取消未发送任务（支持聚合行 id，可批量） */
-export function cancelIntelliSopSubTaskSend(ids: string[]) {
-  if (USE_MOCK) return mockResponse(() => cancelSubTaskSendMock(ids))
+/** 取消发送（支持聚合行 id，可批量）· 取消原因分类必填，原因说明选填（留空回退为分类文案） */
+export function cancelIntelliSopSubTaskSend(
+  ids: string[],
+  reason: string,
+  reasonType?: SopRecipientCancelReason
+) {
+  if (USE_MOCK) return mockResponse(() => cancelSubTaskSendMock(ids, { reason, reasonType }))
   return request.post<{ cancelled: number; cancelledAt: string }>({
     url: '/intelligent-sop/sub-task-sends/cancel',
-    data: { ids }
+    data: { ids, reason, reasonType }
+  })
+}
+
+/** 客户明细 · 批量取消发送（按客户明细 id）· 取消原因分类必填，原因说明选填（留空回退为分类文案） */
+export function cancelIntelliSopRecipientDeliveries(
+  ids: string[],
+  reason: string,
+  reasonType?: SopRecipientCancelReason
+) {
+  if (USE_MOCK)
+    return mockResponse(() => cancelRecipientDeliveriesMock(ids, { reason, reasonType }))
+  return request.post<{ cancelled: number; cancelledAt: string }>({
+    url: '/intelligent-sop/recipients/cancel',
+    data: { ids, reason, reasonType }
   })
 }
 

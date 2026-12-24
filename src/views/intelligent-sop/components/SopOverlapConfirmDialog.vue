@@ -1,53 +1,36 @@
 <template>
   <ElDialog
     v-model="visible"
-    title="用户范围重合提醒"
+    :title="title"
     width="720px"
     append-to-body
     class="sop-overlap-dialog"
   >
     <p class="overlap-intro">
-      和<strong>{{ overlapNames }}</strong>用户范围重合，满足条件都会执行，是否保存？
-      系统只提示、不阻断、不限流，确认后照常保存。
+      和<strong>{{ overlapNames }}</strong>用户重叠，满足条件都会执行，是否{{ actionText }}？
+      系统只提示、不阻断、不限流，确认后照常{{ actionText }}。
     </p>
 
-    <div v-for="row in rows" :key="row.otherId" class="overlap-card">
+    <div
+      v-for="row in rows"
+      :key="row.selfRef ? `${row.selfRef}-${row.otherId}` : row.otherId"
+      class="overlap-card"
+    >
       <div class="overlap-card__head">
         <span class="overlap-card__name">{{ row.otherName }}</span>
-        <ElTag :type="row.level === 'high' ? 'danger' : 'warning'" size="small">
-          {{ row.level === 'high' ? '高重叠' : '用户范围重合' }}
-        </ElTag>
+        <ElTag type="warning" size="small">用户重叠</ElTag>
       </div>
-      <table class="overlap-table">
-        <thead>
-          <tr>
-            <th>比对项</th>
-            <th>本模板</th>
-            <th>该模板</th>
-            <th class="overlap-table__result">结果</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="f in row.fields.filter((x) => x.group === 'scope')" :key="f.key">
-            <td>{{ f.label }}</td>
-            <td>{{ valueOf(row.otherId, f.key, 'self') }}</td>
-            <td>{{ valueOf(row.otherId, f.key, 'other') }}</td>
-            <td class="overlap-table__result">
-              <ElTag :type="f.same ? 'danger' : 'success'" size="small">
-                {{ f.same ? '一致' : '不同' }}
-              </ElTag>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <p v-if="row.selfRef" class="overlap-card__self">
+        本模板：{{ selfOf(row)?.name || '—' }}
+      </p>
       <p class="overlap-card__note">
-        满足各自条件的客户会分别生成并发送，不做跨模板限流；本提示不影响保存与执行。
+        满足各自条件的客户会分别生成并发送，不做跨模板限流；本提示不影响{{ actionText }}与执行。
       </p>
     </div>
 
     <template #footer>
-      <ElButton @click="onCancel">返回修改</ElButton>
-      <ElButton type="primary" @click="onConfirm">确认保存</ElButton>
+      <ElButton @click="onCancel">{{ cancelText }}</ElButton>
+      <ElButton type="primary" @click="onConfirm">{{ confirmText }}</ElButton>
     </template>
   </ElDialog>
 </template>
@@ -55,16 +38,35 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import type { IntelliSopTemplate } from '@/types/intelligent-sop'
-  import { describeTermScope, type SopOverlapResult } from '@/utils/intelligent-sop-template-overlap'
+  import type { SopOverlapResult } from '@/utils/intelligent-sop-template-overlap'
 
   defineOptions({ name: 'SopOverlapConfirmDialog' })
 
-  const props = defineProps<{
-    modelValue: boolean
-    self: IntelliSopTemplate | null
-    others: IntelliSopTemplate[]
-    results: SopOverlapResult[]
-  }>()
+  /** 批量校验时按 selfRef 区分「本模板」，单模板保存时不传 */
+  type OverlapRow = SopOverlapResult & { selfRef?: string }
+
+  const props = withDefaults(
+    defineProps<{
+      modelValue: boolean
+      self: IntelliSopTemplate | null
+      others: IntelliSopTemplate[]
+      results: SopOverlapResult[]
+      /** 批量场景：参与校验的模板池，按行的 selfRef 取「本模板」 */
+      selfPool?: IntelliSopTemplate[]
+      title?: string
+      /** 动作词，用于文案：保存 / 启用 */
+      actionText?: string
+      confirmText?: string
+      cancelText?: string
+    }>(),
+    {
+      selfPool: () => [],
+      title: '用户重叠提醒',
+      actionText: '保存',
+      confirmText: '确认保存',
+      cancelText: '取消'
+    }
+  )
 
   const emit = defineEmits<{
     'update:modelValue': [value: boolean]
@@ -77,33 +79,13 @@
     set: (v: boolean) => emit('update:modelValue', v)
   })
 
-  const rows = computed(() => props.results)
+  const rows = computed(() => props.results as OverlapRow[])
   const overlapNames = computed(() => rows.value.map((r) => `「${r.otherName}」`).join('、'))
+  const actionText = computed(() => props.actionText)
 
-  function deptText(tpl?: IntelliSopTemplate | null) {
-    if (!tpl) return '—'
-    return tpl.scope.deptNames || tpl.scope.employeeLabels || '—'
-  }
-
-  function valueOf(_otherId: string, key: string, side: 'self' | 'other') {
-    const tpl = side === 'self' ? props.self : props.others.find((o) => o.id === _otherId)
-    if (!tpl) return '—'
-    switch (key) {
-      case 'courseType':
-        return tpl.scope.courseType || '—'
-      case 'termTypes':
-        return (tpl.scope.termTypes || []).join('、') || '—'
-      case 'termScope':
-        return describeTermScope(tpl.scope)
-      case 'isCompletedTerm':
-        return tpl.scope.termCompletedState === 'completed' || tpl.scope.isCompletedTerm === 'yes'
-          ? '已完期'
-          : '未完期'
-      case 'deptIds':
-        return deptText(tpl)
-      default:
-        return '—'
-    }
+  function selfOf(row: OverlapRow) {
+    if (!row.selfRef) return props.self
+    return props.selfPool.find((t) => t.id === row.selfRef) || props.self
   }
 
   function onConfirm() {
@@ -144,33 +126,16 @@
       color: var(--el-text-color-primary);
     }
 
+    &__self {
+      margin: 0 0 8px;
+      font-size: 12px;
+      color: var(--el-text-color-regular);
+    }
+
     &__note {
       margin: 8px 0 0;
       font-size: 12px;
       color: var(--el-text-color-secondary);
-    }
-  }
-
-  .overlap-table {
-    width: 100%;
-    font-size: 12px;
-    border-collapse: collapse;
-
-    th,
-    td {
-      padding: 6px 8px;
-      text-align: left;
-      border-bottom: 1px solid var(--el-border-color-lighter);
-    }
-
-    th {
-      font-weight: 500;
-      color: var(--el-text-color-secondary);
-    }
-
-    &__result {
-      width: 72px;
-      text-align: center;
     }
   }
 </style>

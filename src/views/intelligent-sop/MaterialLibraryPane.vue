@@ -146,6 +146,15 @@
     </div>
 
     <ElDialog v-model="textVisible" :title="materialDialogTitle" width="760px" destroy-on-close>
+      <template #header="{ titleId, titleClass }">
+        <div class="dialog-head">
+          <span :id="titleId" :class="titleClass">{{ materialDialogTitle }}</span>
+          <ElButton type="primary" plain @click="openAiChat('text')">
+            <ElIcon class="ai-entry__icon" :size="14"><MagicStick /></ElIcon>
+            问问小源
+          </ElButton>
+        </div>
+      </template>
       <ElForm label-width="108px">
         <ElFormItem label="素材标题" required>
           <ElInput v-model="editing.title" />
@@ -188,18 +197,6 @@
         <ElFormItem label="渲染预览">
           <pre class="param-preview-box">{{ renderedEditingContent }}</pre>
         </ElFormItem>
-        <ElFormItem label="AI 助手">
-          <div class="ai-entry">
-            <ElButton type="primary" plain @click="openAiChat('text')">
-              <ElIcon class="ai-entry__icon" :size="14"><MagicStick /></ElIcon>
-              问问小源
-            </ElButton>
-            <span class="ai-entry__tip">
-              点开从右侧划出 AI 智能体对话框：可以上传图片、发送提示词、自然语言多轮对话；
-              确认内容无误后回填到上方「正文」，保存素材才入库。
-            </span>
-          </div>
-        </ElFormItem>
       </ElForm>
       <template #footer>
         <ElButton @click="textVisible = false">取消</ElButton>
@@ -208,6 +205,15 @@
     </ElDialog>
 
     <ElDialog v-model="imageVisible" :title="materialDialogTitle" width="700px" destroy-on-close>
+      <template #header="{ titleId, titleClass }">
+        <div class="dialog-head">
+          <span :id="titleId" :class="titleClass">{{ materialDialogTitle }}</span>
+          <ElButton type="primary" plain @click="openAiChat('image')">
+            <ElIcon class="ai-entry__icon" :size="14"><MagicStick /></ElIcon>
+            问问小源
+          </ElButton>
+        </div>
+      </template>
       <ElForm label-width="108px">
         <ElFormItem label="素材标题" required>
           <ElInput v-model="editing.title" />
@@ -281,18 +287,6 @@
             </div>
           </div>
           <ElTag v-if="editing.aigcLabeled" type="warning" size="small">含 AIGC 标识</ElTag>
-        </ElFormItem>
-        <ElFormItem label="AI 助手">
-          <div class="ai-entry">
-            <ElButton type="primary" plain @click="openAiChat('image')">
-              <ElIcon class="ai-entry__icon" :size="14"><MagicStick /></ElIcon>
-              问问小源
-            </ElButton>
-            <span class="ai-entry__tip">
-              点开从右侧划出 AI 智能体对话框：可以上传参考图、发送提示词、自然语言多轮对话；
-              确认内容无误后回填到上方「图片素材」并自动打 AIGC 标识，保存素材才入库。
-            </span>
-          </div>
         </ElFormItem>
       </ElForm>
       <template #footer>
@@ -1135,23 +1129,16 @@
     }
   }
 
-  .ai-entry {
+  .dialog-head {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
     align-items: center;
+    justify-content: space-between;
+    padding-right: 24px;
   }
 
   .ai-entry__icon {
     margin-right: 4px;
-  }
-
-  .ai-entry__tip {
-    flex: 1;
-    min-width: 220px;
-    font-size: 12px;
-    line-height: 1.6;
-    color: var(--el-text-color-secondary);
   }
 
   .preview {

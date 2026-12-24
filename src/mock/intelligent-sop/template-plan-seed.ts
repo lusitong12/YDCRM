@@ -6,9 +6,11 @@ import type {
   IntelliSopRecipientDelivery,
   IntelliSopSubTaskSendRow,
   IntelliSopTemplate,
+  SopRecipientCancelReason,
   SopTemplateDay,
   SopTemplateTask
 } from '@/types/intelligent-sop'
+import { SOP_RECIPIENT_CANCEL_REASON_LABEL } from '@/types/intelligent-sop'
 import {
   canLeaderViewTemplateByStaffDepts,
   INTELLI_SOP_MOCK_VIEWER
@@ -133,7 +135,9 @@ function deliveryStatsForRunIds(runIds: string[], dept?: string) {
       successCount: rows.filter((d) => d.status === 'success').length,
       failCount: rows.filter((d) => d.status === 'failed').length,
       /** 已失效：生成后、发送前 10 分钟冻结前不再满足圈选条件的客户（不发送，不计入成功/失败） */
-      expiredCount: rows.filter((d) => d.status === 'expired').length
+      expiredCount: rows.filter((d) => d.status === 'expired').length,
+      /** 已取消：人工在客户明细批量取消发送的客户（取消后不再发送） */
+      cancelledCount: rows.filter((d) => d.status === 'cancelled').length
     }
   }
   const runs = taskRuns.filter((r) => runIds.includes(r.id))
@@ -142,7 +146,8 @@ function deliveryStatsForRunIds(runIds: string[], dept?: string) {
     targetTotal: scoped.reduce((n, r) => n + (r.targetTotal || 0), 0),
     successCount: scoped.reduce((n, r) => n + (r.successCount || 0), 0),
     failCount: scoped.reduce((n, r) => n + (r.failCount || 0), 0),
-    expiredCount: scoped.reduce((n, r) => n + (r.expiredCount || 0), 0)
+    expiredCount: scoped.reduce((n, r) => n + (r.expiredCount || 0), 0),
+    cancelledCount: scoped.reduce((n, r) => n + (r.cancelledCount || 0), 0)
   }
 }
 
@@ -195,6 +200,7 @@ function buildPlanDeptSlice(
     successCount: touch.successCount,
     failCount: touch.failCount,
     expiredCount: touch.expiredCount,
+    cancelledCount: touch.cancelledCount,
     ...taskStats,
     totalTasks: plan.totalTasks,
     pendingTaskCount: Math.max(0, plan.totalTasks - taskStats.executedTaskCount)
@@ -263,6 +269,7 @@ function expandPlanInstancesByDept(source: IntelliSopPlanInstance[]) {
     hit.successCount = (hit.successCount || 0) + (plan.successCount || 0)
     hit.failCount = (hit.failCount || 0) + (plan.failCount || 0)
     hit.expiredCount = (hit.expiredCount || 0) + (plan.expiredCount || 0)
+    hit.cancelledCount = (hit.cancelledCount || 0) + (plan.cancelledCount || 0)
   }
   return [...byTermSop.values()]
 }
@@ -858,7 +865,7 @@ export function initTemplatePlanSeed() {
   /**
    * 演示「模板重叠提示」的两个对照模板：
    * - tpl-camp-1-clone：与「量化训练营·理念1私聊SOP」范围类 5 项完全一致 → 保存时弹二次确认
-   * - tpl-camp-1-partial：仅课程类型 / 期型 / 是否完期一致 → 列表标记「范围交叉」
+   * - tpl-camp-1-partial：仅课程类型 / 期型 / 是否完期一致 → 列表标记「用户重叠」
    */
   templates.push({
     id: 'tpl-camp-1-clone',
@@ -1674,6 +1681,24 @@ export function initTemplatePlanSeed() {
   ]
   deliveries.push(...recipients)
   backfillDeliveriesForSeedRuns()
+  backfillDeliveryPhones()
+}
+
+/**
+ * 客户明细手机号兜底：明细展示「手机号（隐藏中间 4 位）+ 点击外呼」，
+ * 历史种子未写手机号，这里按客户 ID 稳定派生一个演示号，保证明细每行都有可外呼号码。
+ */
+function backfillDeliveryPhones() {
+  const prefixes = ['138', '139', '150', '151', '158', '159', '186', '187', '188', '199']
+  for (const d of deliveries) {
+    if (d.phone) continue
+    const digits = d.customerId.replace(/\D/g, '')
+    const seed = Number(digits.slice(-6) || 0)
+    const prefix = prefixes[seed % prefixes.length]
+    const tail = String(1000 + (seed % 9000)).padStart(4, '0')
+    const mid = String(1000 + ((seed * 37) % 9000)).padStart(4, '0')
+    d.phone = `${prefix}${mid}${tail}`
+  }
 }
 
 /**
@@ -1858,6 +1883,21 @@ export function batchSetIntelliSopTemplateStatusMock(
   return updated
 }
 
+/**
+ * 删除模板。
+ * 仅「禁用 + 无生成任务」可删；启用中、已生成过任务均服务端拦截（前端也会先提示）。
+ */
+export function deleteTemplateMock(id: string) {
+  initTemplatePlanSeed()
+  const idx = templates.findIndex((t) => t.id === id)
+  if (idx < 0) throw new Error('模板不存在')
+  const hit = templates[idx]
+  if (hit.status === 'enabled') throw new Error('启用状态不可删除')
+  if (templateHasGeneratedTasks(hit.id)) throw new Error('已生成任务的不可删除')
+  templates.splice(idx, 1)
+  return { id }
+}
+
 function resolveInstancePhaseAfterEnable(
   plan: IntelliSopPlanInstance
 ): IntelliSopPlanInstance['instancePhase'] {
@@ -2006,23 +2046,124 @@ export function saveTemplateMock(payload: IntelliSopTemplate) {
   return created
 }
 
-/** 取消待审核/未发送任务（支持聚合 id：SOP+任务） */
-export function cancelSubTaskSendMock(ids: string[]) {
+/**
+ * 待审核发送列表 · 批量取消发送（任务维度，支持聚合 id：SOP + 子任务 + 执行组）。
+ * 「未发送」与「发送中」的行均可取消：
+ * - 取消原因必填，落库到该行下所有未发送客户（cancelReason）；
+ * - 行内未发送客户全部置为「已取消」，后续执行发送时直接跳过；
+ * - 从未发出任何一条的行（未发送）整行状态置为「已取消」；
+ *   已开始发送的行（发送中）保留行状态，仅未发送客户被取消（已发出的不受影响）。
+ */
+export function cancelSubTaskSendMock(
+  ids: string[],
+  options?: { reason?: string; reasonType?: SopRecipientCancelReason; operator?: string }
+) {
   initTemplatePlanSeed()
-  const now = '2026-12-13 15:45'
+  const now = '2026-12-24 11:30'
+  const reason = resolveCancelReason(options?.reason, options?.reasonType)
+  const operator = options?.operator || SOP_MOCK_UPDATER
   let count = 0
   for (const id of ids) {
+    // 聚合行 id 形如 agg:{tplId}|{taskId}|{group}；单条 run 无组信息
+    const groups = id.startsWith('agg:') ? [id.slice(4).split('|')[2]].filter(Boolean) : []
+    const groupFilter = groups[0]
     for (const run of matchAggRuns(id)) {
-      if (!isTaskRunUnsent(run)) continue
-      run.status = 'cancelled'
-      run.cancelledAt = now
+      if (run.status === 'cancelled' && !groupFilter) continue
+      // 该行（该执行组）下仍未发送的客户一并取消；发送中同样只取消未发送客户
+      const pending = deliveries.filter(
+        (d) =>
+          d.taskRunId === run.id &&
+          d.status === 'pending' &&
+          (!groupFilter || d.deptName === groupFilter)
+      )
+      if (!pending.length && groupFilter) continue
+      for (const d of pending) {
+        d.status = 'cancelled'
+        d.cancelReason = reason
+        d.cancelReasonType = options?.reasonType
+        d.cancelledAt = now
+        d.cancelledBy = operator
+        d.sentAt = '—'
+      }
+      // 整行是否还有「未发送客户」：同一 run 可能被多个执行组共享，需按全体判断
+      const hasPendingLeft = hasRemainingDeliveries(run.id)
+      // 从未发出任何一条客户、且再无待发送 → 整行取消；其余（发送中 / 多组共享）仅取本组未发送客户
+      if (!hasPendingLeft && !isRunHasSentDelivery(run.id)) {
+        run.status = 'cancelled'
+        run.cancelledAt = now
+      } else {
+        // 仍有未发送客户（发送中）：同步已取消计数，避免行内数字不一致
+        run.cancelledCount = deliveries.filter(
+          (d) => d.taskRunId === run.id && d.status === 'cancelled'
+        ).length
+      }
       run.updatedAt = now
-      run.updater = SOP_MOCK_UPDATER
+      run.updater = operator
       run.updaterDept = SOP_MOCK_UPDATER_DEPT
       count++
     }
   }
   return { cancelled: count, cancelledAt: now }
+}
+
+/** 该 run 是否已发出过客户（存在成功或失败），用于区分「未发送」与「发送中」 */
+function isRunHasSentDelivery(runId: string) {
+  return deliveries.some(
+    (d) => d.taskRunId === runId && (d.status === 'success' || d.status === 'failed')
+  )
+}
+
+/** 该 run 是否仍有未发送（待发送）客户；用于判断整行是否可置为「已取消」 */
+function hasRemainingDeliveries(runId: string) {
+  return deliveries.some((d) => d.taskRunId === runId && d.status === 'pending')
+}
+
+/**
+ * 客户明细 · 批量取消发送（单客户维度）。
+ * 圈定名单后有的客户圈错了，可在明细里勾选未发送客户取消本次发送：
+ * - 仅「待发送」客户可取消；已发送 / 已失效 / 已取消不重复处理；
+ * - 取消原因必填，落库到 cancelReason + cancelReasonType；
+ * - 取消后发送状态变为「已取消」，后续执行发送时直接跳过该客户。
+ */
+export function cancelRecipientDeliveriesMock(
+  ids: string[],
+  options: { reason: string; reasonType?: SopRecipientCancelReason; operator?: string }
+) {
+  initTemplatePlanSeed()
+  const reason = resolveCancelReason(options.reason, options.reasonType)
+  const now = '2026-12-24 11:30'
+  const idSet = new Set(ids)
+  const operator = options.operator || SOP_MOCK_UPDATER
+  let count = 0
+  for (const d of deliveries) {
+    if (!idSet.has(d.id)) continue
+    if (!canCancelDelivery(d)) continue
+    d.status = 'cancelled'
+    d.cancelReason = reason
+    d.cancelReasonType = options.reasonType
+    d.cancelledAt = now
+    d.cancelledBy = operator
+    d.sentAt = '—'
+    count++
+  }
+  return { cancelled: count, cancelledAt: now }
+}
+
+/** 单客户是否可取消：仅待发送、且未被发送 / 失效 / 取消 */
+export function canCancelDelivery(d: IntelliSopRecipientDelivery) {
+  return d.status === 'pending'
+}
+
+/**
+ * 统一取消原因口径：**原因分类必填、说明文本选填**。
+ * 说明留空时回退为该分类的中文文案（前端弹窗允许「非其他原因」不写说明），
+ * 保证明细 / 待审核列表在任何入口下都能展示可读的取消原因。
+ */
+function resolveCancelReason(reason?: string, reasonType?: SopRecipientCancelReason) {
+  const text = String(reason || '').trim()
+  if (text) return text
+  if (reasonType) return SOP_RECIPIENT_CANCEL_REASON_LABEL[reasonType]
+  return '人工取消发送'
 }
 
 function runAutoSopSync() {
@@ -2234,6 +2375,8 @@ function buildTaskReportRow(
   let successCount = touch.successCount
   let failCount = touch.failCount
   let expiredCount = touch.expiredCount
+  /** 已取消客户数：人工在明细/待审核列表取消，取消后不发送，独立于审核状态统计 */
+  const cancelledCount = touch.cancelledCount
   if (reviewPending) {
     endedAt = '—'
     successCount = 0
@@ -2271,6 +2414,7 @@ function buildTaskReportRow(
     successCount,
     failCount,
     expiredCount,
+    cancelledCount,
     cancelledAt: scopedRuns.map((r) => r.cancelledAt).find((v) => v) || first.cancelledAt,
     reviewedAt,
     updatedAt:
@@ -2903,14 +3047,19 @@ export function fetchSubTaskSendListMock(): IntelliSopSubTaskSendRow[] {
       .at(-1)
     const reviewPending = contentConfirmStatus === 'pending'
     const activeRuns = runs.filter((r) => r.status !== 'cancelled')
-    /** 本行仅统计「该执行组」范围内的投递，避免一格一组时数字重复累加 */
+    /**
+     * 本行仅统计「该执行组」范围内的投递，避免一格一组时数字重复累加。
+     * 注意：必须用「全部 run」而非 activeRuns —— 整行被取消的 run 其客户明细
+     * 仍要计入「已取消客户数」，否则取消后数字会归零、状态回退成「未发送」。
+     */
     const groupStats = deliveryStatsForRunIds(
-      activeRuns.map((r) => r.id),
+      runs.map((r) => r.id),
       group
     )
     let aggSuccess = groupStats.successCount
     let aggFail = groupStats.failCount
     let aggExpired = groupStats.expiredCount
+    let aggCancelled = groupStats.cancelledCount
     let aggExecutedAt = latestEnded || '—'
     let aggStatus = allCancelled ? 'cancelled' : earliest.status
     if (reviewPending) {
@@ -2918,7 +3067,7 @@ export function fetchSubTaskSendListMock(): IntelliSopSubTaskSendRow[] {
       aggFail = 0
       aggExpired = 0
       aggExecutedAt = '—'
-      aggStatus = 'pending'
+      aggStatus = activeRuns.length ? 'pending' : 'cancelled'
     }
     rows.push({
       id: bucket.key,
@@ -2960,6 +3109,7 @@ export function fetchSubTaskSendListMock(): IntelliSopSubTaskSendRow[] {
       successCount: aggSuccess,
       failCount: aggFail,
       expiredCount: aggExpired,
+      cancelledCount: aggCancelled,
       /** 一格一组：本行仅承载该执行组（适用部门） */
       execGroup: group,
       reviewAssignment,

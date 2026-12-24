@@ -191,12 +191,16 @@
     padding: 4px 4px 8px;
 
     &__head {
+      position: sticky;
+      top: 0;
+      z-index: 2;
       display: flex;
       gap: 8px;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 12px;
       padding-bottom: 8px;
+      background: var(--el-bg-color);
       border-bottom: 1px solid var(--el-border-color-lighter);
     }
 

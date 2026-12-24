@@ -61,7 +61,13 @@
         @selection-change="onSelectionChange"
       >
         <ElTableColumn type="selection" width="44" />
-        <ElTableColumn prop="name" label="私聊SOP名称" min-width="160" />
+        <ElTableColumn label="私聊SOP名称" min-width="160">
+          <template #default="{ row }">
+            <ElButton link type="primary" class="name-link" @click="goView(row.id)">
+              {{ row.name }}
+            </ElButton>
+          </template>
+        </ElTableColumn>
         <ElTableColumn label="课程类型" width="88">
           <template #default="{ row }">{{ row.scope?.courseType || '—' }}</template>
         </ElTableColumn>
@@ -86,7 +92,7 @@
             <SopTextEllipsis :text="row.audienceSummary" :max-chars="10" />
           </template>
         </ElTableColumn>
-        <ElTableColumn label="范围交叉" width="104" align="center">
+        <ElTableColumn label="用户重叠" width="104" align="center">
           <template #default="{ row }">
             <ElTooltip
               v-if="crossCount(row)"
@@ -110,11 +116,12 @@
           <template #default="{ row }">{{ row.updater || row.creator || '—' }}</template>
         </ElTableColumn>
         <ElTableColumn prop="updatedAt" label="更新时间" width="110" />
-        <ElTableColumn label="操作" width="260" fixed="right">
+        <ElTableColumn label="操作" width="300" fixed="right">
           <template #default="{ row }">
             <ElButton link type="primary" @click="goView(row.id)">查看</ElButton>
             <ElButton link type="primary" @click="goEdit(row.id)">编排子任务</ElButton>
             <ElButton link type="primary" @click="goCopy(row.id)">复制</ElButton>
+            <ElButton link type="danger" @click="onDelete(row)">删除</ElButton>
           </template>
         </ElTableColumn>
       </ElTable>
@@ -129,6 +136,19 @@
         />
       </div>
     </ElCard>
+
+    <SopOverlapConfirmDialog
+      v-model="overlapDialogOpen"
+      :self="null"
+      :others="overlapOthers"
+      :results="overlapResults"
+      :self-pool="overlapSelfPool"
+      title="用户重叠提醒"
+      action-text="启用"
+      confirm-text="确认启用"
+      cancel-text="返回修改"
+      @confirm="confirmBatchEnable"
+    />
   </div>
 </template>
 
@@ -140,6 +160,7 @@
   import { ElMessage, ElMessageBox } from 'element-plus'
   import {
     batchUpdateIntelliSopTemplateStatus,
+    deleteIntelliSopTemplate,
     fetchIntelliSopTemplates
   } from '@/api/intelligent-sop'
   import { INTELLI_SOP_DEPT_TREE } from '@/constants/intelligent-sop-dept-tree'
@@ -150,7 +171,11 @@
   import type { RuleDeptNode } from '@/types/mini-program-ops'
   import { useClientPagination } from './composables/use-client-pagination'
   import SopTextEllipsis from './components/SopTextEllipsis.vue'
-  import { compareTemplateOverlap } from '@/utils/intelligent-sop-template-overlap'
+  import SopOverlapConfirmDialog from './components/SopOverlapConfirmDialog.vue'
+  import {
+    compareTemplateOverlap,
+    type SopOverlapResult
+  } from '@/utils/intelligent-sop-template-overlap'
 
   const router = useRouter()
   const loading = ref(false)
@@ -162,6 +187,13 @@
     deptId: '',
     status: '' as '' | SopDefStatus
   })
+
+  /** 启用前范围重叠提示（复用统一组件） */
+  const overlapDialogOpen = ref(false)
+  const overlapOthers = ref<IntelliSopTemplate[]>([])
+  const overlapResults = ref<SopOverlapResult[]>([])
+  const overlapSelfPool = ref<IntelliSopTemplate[]>([])
+  const pendingEnableIds = ref<string[]>([])
 
   const courseTypeOptions = [...SOP_TEMPLATE_COURSE_TYPES]
 
@@ -198,7 +230,7 @@
     return SOP_DEF_STATUS_LABEL[status]
   }
 
-  /** 范围交叉标记：只统计启用中的模板，避免禁用模板产生噪音 */
+  /** 用户重叠标记：只统计启用中的模板，避免禁用模板产生噪音 */
   const overlapMap = computed(() => {
     const map = new Map<string, { count: number; names: string[] }>()
     const enabled = list.value.filter((t) => t.status === 'enabled')
@@ -219,7 +251,7 @@
 
   function crossTip(row: IntelliSopTemplate) {
     const names = overlapMap.value.get(row.id)?.names || []
-    return `与 ${names.map((n) => `「${n}」`).join('、')} 存在适用范围交叉，可能重复触达同一批客户`
+    return `与 ${names.map((n) => `「${n}」`).join('、')} 用户重叠，可能重复触达同一批客户`
   }
 
   /** 权限后续配置；原型阶段全部操作均展示 */
@@ -254,13 +286,88 @@
       await ElMessageBox.confirm(`确定批量${action}所选 ${ids.length} 个模板？`, `批量${action}`, {
         type: 'warning'
       })
+    } catch {
+      return /* cancel */
+    }
+    // 启用前按 2.6 做范围重叠校验：只提示、不阻断
+    if (status === 'enabled') {
+      const picked = collectEnabledOverlap(ids)
+      if (picked.results.length) {
+        overlapOthers.value = picked.others
+        overlapResults.value = picked.results
+        overlapSelfPool.value = picked.selfPool
+        pendingEnableIds.value = ids
+        overlapDialogOpen.value = true
+        return
+      }
+    }
+    await applyBatchStatus(ids, status)
+  }
+
+  /** 收集「本次待启用模板」与「其余模板」的重合项，用于启用前提示 */
+  function collectEnabledOverlap(ids: string[]) {
+    const selfPool = list.value.filter((t) => ids.includes(t.id))
+    // 与全部其他模板（含本次一起启用的）比对，避免同一批同时启用时互相重合漏检
+    const all = list.value
+    const rows: (SopOverlapResult & { selfRef?: string })[] = []
+    for (const tpl of selfPool) {
+      for (const r of compareTemplateOverlap(tpl, all)) {
+        rows.push({ ...r, selfRef: tpl.id })
+      }
+    }
+    return { selfPool, others: all, results: rows }
+  }
+
+  async function confirmBatchEnable() {
+    const ids = pendingEnableIds.value
+    if (!ids.length) return
+    pendingEnableIds.value = []
+    await applyBatchStatus(ids, 'enabled')
+  }
+
+  async function applyBatchStatus(ids: string[], status: SopDefStatus) {
+    const action = status === 'enabled' ? '启用' : '禁用'
+    try {
       await batchUpdateIntelliSopTemplateStatus(ids, status)
       selectedRows.value.forEach((row) => {
         if (ids.includes(row.id)) row.status = status
       })
       ElMessage.success(`已批量${action}`)
+    } catch (e) {
+      ElMessage.error((e as Error)?.message || `批量${action}失败`)
+    }
+  }
+
+  /**
+   * 删除模板：先校权限（原型阶段开放），再按三种情形分别提示。
+   * 1）启用状态不可删除；2）已生成任务的不可删除；
+   * 3）仅禁用且无引用时二次确认，取消关闭、确定删除并提示「删除成功」。
+   */
+  async function onDelete(row: IntelliSopTemplate) {
+    if (row.status === 'enabled') {
+      ElMessage.warning('启用状态不可删除')
+      return
+    }
+    if (row.hasGeneratedTasks) {
+      ElMessage.warning('已生成任务的不可删除')
+      return
+    }
+    try {
+      await ElMessageBox.confirm('确定要删除 SOP 吗？删除后无法恢复', '删除确认', {
+        type: 'warning',
+        confirmButtonText: '确定',
+        cancelButtonText: '取消'
+      })
     } catch {
-      /* cancel */
+      return /* 取消关闭 */
+    }
+    try {
+      await deleteIntelliSopTemplate(row.id)
+      list.value = list.value.filter((t) => t.id !== row.id)
+      selectedRows.value = selectedRows.value.filter((t) => t.id !== row.id)
+      ElMessage.success('删除成功')
+    } catch (e) {
+      ElMessage.error((e as Error)?.message || '删除失败')
     }
   }
 
@@ -289,5 +396,15 @@
     flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 12px;
+  }
+
+  .name-link {
+    max-width: 100%;
+    height: auto;
+    padding: 0;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 </style>

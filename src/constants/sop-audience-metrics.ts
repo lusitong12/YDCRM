@@ -23,7 +23,8 @@ export const SOP_AUDIENCE_METRICS: SopAudienceMetricDef[] = [
     field: 'booking_status',
     label: '约课状态',
     category: 'interaction',
-    description: '客户是否已预约指定课程阶段的某一节课（可按阶段+节课筛选）。'
+    description:
+      '在班的客户，在班期间在【课程阶段】的【第N节课】的约课状态（该天任意课次已约课即达标，包含手动约课成功、链接约课成功、AI 外呼约课成功、行为抓取约课成功等）。激活时间：取配置的【课程阶段】的【第N节课】（即第 N 个有课日）当天 00:00:00；当前时间 ≤ 激活时间或未找到对应课，该条件未激活、不作判断；当前时间 > 激活时间，该条件激活并纳入判断。到达激活时间后自动纳入动态重判。'
   },
   {
     field: 'live_room_status',
@@ -48,7 +49,8 @@ export const SOP_AUDIENCE_METRICS: SopAudienceMetricDef[] = [
     field: 'classroom_reply',
     label: '课堂回复',
     category: 'interaction',
-    description: '客户在课堂互动中的回复情况；可选阶段、节课，并可配置回复关键字。'
+    description:
+      '客户在课堂互动中的回复情况；可选阶段、节课，并可配置回复关键字。激活时间：取配置的【课程阶段】的【第N节课】（即第 N 个有课日）当天第一节课的开课时间；当前时间 ≤ 激活时间或未找到对应课，该条件未激活、不作判断；当前时间 > 激活时间，该条件激活并纳入判断。到达激活时间后自动纳入动态重判。'
   },
   {
     field: 'dm_code_reply',
@@ -66,7 +68,8 @@ export const SOP_AUDIENCE_METRICS: SopAudienceMetricDef[] = [
     field: 'class_booking',
     label: '课堂预约',
     category: 'interaction',
-    description: '直播间期间的活动预约状态：客户是否预约了直播间内开展的活动（非约课本身）。'
+    description:
+      '客户在该节课直播期间的活动预约状态：是否预约了该节直播间内开展的活动（非约课本身）。激活时间：取配置的【课程阶段】的【第N节课】（即第 N 个有课日）当天第一节课的开课时间；当前时间 ≤ 激活时间或未找到对应课，该条件未激活、不作判断；当前时间 > 激活时间，该条件激活并纳入判断。到达激活时间后自动纳入动态重判。'
   },
   {
     field: 'call_duration',
@@ -78,13 +81,15 @@ export const SOP_AUDIENCE_METRICS: SopAudienceMetricDef[] = [
     field: 'watch_status',
     label: '到课状态',
     category: 'learning',
-    description: '客户在指定课程阶段某一节课的到课/未到课结果。'
+    description:
+      '客户在指定课程阶段某一节课的到课/未到课结果。激活时间：取配置的【课程阶段】的【第N节课】（即第 N 个有课日）当天第一节课的开课时间；当前时间 ≤ 激活时间或未找到对应课，该条件未激活、不作判断；当前时间 > 激活时间，该条件激活并纳入判断。到达激活时间后自动纳入动态重判。'
   },
   {
     field: 'homework_status',
     label: '作业情况',
     category: 'learning',
-    description: '客户在指定课程阶段某一节课的作业提交与批改结果。'
+    description:
+      '客户在指定课程阶段某一节课的作业提交与批改结果。激活时间：取配置的【课程阶段】的【第N节课】（即第 N 个有课日）当天第一节课的开课时间；当前时间 ≤ 激活时间或未找到对应课，该条件未激活、不作判断；当前时间 > 激活时间，该条件激活并纳入判断。到达激活时间后自动纳入动态重判。'
   },
   {
     field: 'resource_type',
@@ -193,12 +198,13 @@ export const SOP_AUDIENCE_FIELD_ALIASES: Record<string, string> = {
 export const SOP_CLASSROOM_REPLY_FIELD = 'classroom_reply'
 export const SOP_DM_REPLY_FIELD = 'dm_code_reply'
 
-/** 需配置课程阶段 + 节课的指标（直播间状态、课堂预约不需要） */
+/** 需配置课程阶段 + 节课的指标（仅「直播间状态」为发送时点判定，不需要） */
 export const SOP_STAGE_LESSON_FIELDS = new Set([
   'booking_status',
   'watch_status',
   'classroom_reply',
-  'homework_status'
+  'homework_status',
+  'class_booking'
 ])
 
 /** 标签多选候选（原型 Mock，可搜索） */

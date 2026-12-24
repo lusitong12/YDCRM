@@ -363,8 +363,8 @@ export function resetAudienceRowOnFieldChange(row: SopAudienceFilterRow) {
     row.operator = 'eq'
     const opts = audienceEnumOptions('class_booking')
     row.value = opts.some((o) => o.value === row.value) ? row.value : '已预约活动'
-    row.stage = undefined
-    row.lessonNo = undefined
+    row.stage = row.stage || '种草期'
+    row.lessonNo = row.lessonNo || 1
     row.keywords = undefined
     row.checkSchedule = undefined
     row.homeworkCorrect = ''
@@ -497,7 +497,7 @@ export function isAudienceRowFilled(row: SopAudienceFilterRow) {
     return row.value === '是' || row.value === '否'
   }
   if (field === 'class_booking') {
-    return Boolean(row.value.trim())
+    return Boolean(hasStageLesson(row) && row.value.trim())
   }
   if (field === 'tags' || isMultiValueAudienceField(field)) {
     if (!(row.keywords?.length ?? 0)) return false

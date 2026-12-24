@@ -10,7 +10,9 @@
 
   .more-tag,
   .employee-org-picker .more-tag,
-  .readonly-tags {
+  .readonly-tags,
+  .scope-entry__btn,
+  .scope-entry__help {
     pointer-events: auto;
   }
 }
@@ -186,6 +188,80 @@
 .term-state-hint-wrap {
   margin-top: -8px;
   padding-left: 168px;
+}
+
+/* 「客户圈选条件设置」入口 + 三块摘要回显 */
+.scope-entry {
+  padding: 12px 14px;
+  background: var(--el-fill-color-blank);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  &__title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  &__help {
+    color: var(--el-text-color-secondary);
+    cursor: help;
+  }
+
+  &__lock {
+    padding: 1px 8px;
+    font-size: 12px;
+    color: var(--el-color-warning-dark-2);
+    background: var(--el-color-warning-light-9);
+    border-radius: 10px;
+  }
+
+  &__btn {
+    flex-shrink: 0;
+  }
+}
+
+.scope-echo {
+  padding: 10px 12px;
+  background: var(--el-fill-color-lighter);
+  border-radius: 8px;
+
+  &__row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin-bottom: 6px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  &__label {
+    flex-shrink: 0;
+    width: 72px;
+    color: var(--el-text-color-secondary);
+  }
+
+  &__value {
+    flex: 1;
+    min-width: 0;
+    color: var(--el-text-color-primary);
+    word-break: break-word;
+  }
+
+  &__hint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--el-text-color-secondary);
+  }
 }
 
 .audience-block {

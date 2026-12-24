@@ -15,6 +15,15 @@
         enable-tag-trigger
         :readonly="isViewMode"
         :lock-scope-fields="scopeLockedByTasks"
+      />
+    </ElCard>
+
+    <ElCard shadow="never" class="section-card scope-card">
+      <template #header>客户圈选</template>
+      <SopTemplateScopeCard
+        :form="form"
+        :readonly="isViewMode"
+        :lock-scope-fields="scopeLockedByTasks"
         @scope-change="onBasicScopeChange"
       />
     </ElCard>
@@ -67,9 +76,9 @@
       </ElRow>
     </ElCard>
 
-    <div class="footer-bar">
-      <ElButton @click="goBack">{{ isViewMode ? '关闭' : '取消' }}</ElButton>
-      <ElButton v-if="!isViewMode" type="primary" :loading="saving" @click="save">保存模板</ElButton>
+    <div v-if="!isViewMode" class="footer-bar">
+      <ElButton @click="goBack">取消</ElButton>
+      <ElButton type="primary" :loading="saving" @click="save">保存模板</ElButton>
     </div>
 
     <MaterialPickerDialog
@@ -152,6 +161,7 @@
     normalizeTaskGenRemindConfig
   } from '@/constants/intelligent-sop-task-gen-remind'
   import SopTemplateBasicInfoForm from './components/SopTemplateBasicInfoForm.vue'
+  import SopTemplateScopeCard from './components/SopTemplateScopeCard.vue'
   import SopTemplateDayPanel from './components/SopTemplateDayPanel.vue'
   import SopTemplateTaskCard from './components/SopTemplateTaskCard.vue'
   import MaterialPickerDialog from './components/MaterialPickerDialog.vue'
@@ -210,7 +220,7 @@
   )
   const pageTitle = computed(() => {
     const name = form.name?.trim()
-    if (isViewMode.value) return name ? `${name}（查看）` : '查看私聊SOP模板'
+    if (isViewMode.value) return name || '私聊SOP模板'
     if (name) return name
     if (isCopy.value) return '复制私聊SOP模板'
     return isNew.value ? '新增私聊SOP模板' : '编辑私聊SOP模板'
@@ -246,6 +256,8 @@
   }
 
   function onBasicScopeChange() {
+    // 「客户圈选」确认为独立卡片后，范围变更仍需联动触发条件的可选口径
+    basicInfoRef.value?.normalizePlanStart()
     normalizeTemplateDays(form.days, form.scope)
   }
 
@@ -515,7 +527,7 @@
   }
 
   /**
-   * 保存前检查模板重叠：只要用户范围重合就提示，不阻断。
+   * 保存前检查用户重叠：只要用户重叠就提示，不阻断。
    * 弹窗逐条列出重合模板名称，确认后照常保存；各模板独立执行、不做限流。
    */
   async function checkOverlapThenSave() {
@@ -627,17 +639,51 @@
 
   .task-settings-card {
     margin-bottom: 8px;
+    /* ElCard 默认 overflow:hidden 会让内部 sticky 失效（退化为普通流），需放开 */
+    overflow: visible;
+  }
+
+  /* 需求6：滚动到「任务设置」后卡片头吸顶，左「任务日」/ 右「私聊子任务」双栏各自滚动 */
+  .task-settings-card :deep(.el-card__header) {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    background: var(--el-card-bg-color);
+    border-bottom: 1px solid var(--el-border-color-lighter);
+  }
+
+  .task-settings-card :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 需求6：任务设置区域限定为一屏高度，左「任务日」/ 右「私聊子任务」各自独立滚动，互不影响 */
+  .task-settings-card .editor-body {
+    flex: 1;
+    height: calc(100vh - 330px);
+    min-height: 340px;
+    margin-top: 0;
+    overflow: hidden;
+  }
+
+  .task-settings-card .editor-body :deep(.el-col) {
+    height: 100%;
+    overflow-y: auto;
   }
 
   .task-channel {
     min-height: 200px;
 
     &__title {
+      position: sticky;
+      top: 0;
+      z-index: 2;
       margin-bottom: 12px;
       padding-bottom: 8px;
       font-size: 13px;
       font-weight: 600;
       color: var(--el-text-color-primary);
+      background: var(--el-bg-color);
       border-bottom: 1px solid var(--el-border-color-lighter);
     }
   }
@@ -681,10 +727,18 @@
     margin-top: 8px;
   }
 
+  /* 需求5：保存 / 取消吸底展示 */
   .footer-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 8;
     display: flex;
     gap: 12px;
     justify-content: flex-end;
-    padding: 16px 0;
+    padding: 14px 20px;
+    background: var(--el-bg-color);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 12px;
+    box-shadow: 0 -2px 10px rgb(0 0 0 / 6%);
   }
 </style>
